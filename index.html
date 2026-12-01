@@ -2900,7 +2900,7 @@
 <input id="cadWldInput" type="file" multiple accept=".wld,.wld3,.prj,.txt,.tfw,.jgw,.pgw,.dxw" style="display:none">
 <input id="refInput" type="file" accept=".zip,.shp,.geojson,.json,.gpx" style="display:none">
 <input id="refReplaceInput" type="file" accept=".zip,.shp,.geojson,.json,.gpx" style="display:none">
-<input id="cadReviseInput" type="file" multiple accept=".dxf,.wld,.wld3,.prj,image/vnd.dxf,application/dxf" style="display:none">
+<input id="cadReviseInput" type="file" multiple accept=".dxf,.dwg,.wld,.wld3,.prj,image/vnd.dxf,application/dxf,image/vnd.dwg" style="display:none">
 <div class="repobar" id="drawBar">
   <span class="msg" id="drawMsg">—</span>
   <button class="alt" onclick="undoDrawPt()">Undo</button>
@@ -3120,7 +3120,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-11-28 · v247";
+const APP_BUILD  = "2026-12-01 · v248";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -24045,7 +24045,7 @@ function cadOcs(g){ const z = dxfNum(g, 230); return z != null && z < 0 ? -1 : 1
 function cadFlatten(doc, opt){
   opt = opt || {};
   const L = {}, MAXV = opt.maxVerts || 600000; let nv = 0, cut = false;
-  const lay = (nm) => L[nm] || (L[nm] = { lines:[], blines:[], polys:[], bpolys:[], texts:[], pts:[], blocks:0, n:0 });
+  const lay = (nm) => L[nm] || (L[nm] = { lines:[], blines:[], polys:[], bpolys:[], texts:[], pts:[], ins:[], blocks:0, n:0 });
   const M0 = [1, 0, 0, 0, 1, 0];                         // [a b c; d e f]: x' = a x + b y + c
   const mul = (A, B) => [A[0]*B[0] + A[1]*B[3], A[0]*B[1] + A[1]*B[4], A[0]*B[2] + A[1]*B[5] + A[2],
                          A[3]*B[0] + A[4]*B[3], A[3]*B[1] + A[4]*B[4], A[3]*B[2] + A[4]*B[5] + A[5]];
@@ -24149,7 +24149,10 @@ function cadFlatten(doc, opt){
             const Mb = mul(mul(Mo, Mi), [1, 0, -B.bx, 0, 1, -B.by]), was = blk;
             blk = true; ents(B.ents, Mb, ln, col, depth + 1, seen.concat(bn)); blk = was;
           }
-          if(depth === 0) lay(ln).blocks++;              // symbols placed on the drawing, not their nested parts
+          if(depth === 0){ const l0 = lay(ln); l0.blocks++;      // symbols placed on the drawing, not their nested parts
+            /* v248: where each symbol sits — a surveyor's trees are usually a tree symbol
+               (Chris's OPLAN: 427 on TRH-SURVEY-TREE), not a POINT. */
+            const q = tf(Mo, [ix, iy]); l0.ins.push(q[0], q[1]); }
           (e.attribs || []).forEach(a => ents([a], M, ln, col, depth + 1, seen));
           break;
         }
@@ -24165,7 +24168,34 @@ function cadFlatten(doc, opt){
   Object.keys(L).forEach(nm => { const l = L[nm]; l.lines.forEach(grow); l.blines.forEach(grow); l.polys.forEach(p => p.forEach(grow)); l.bpolys.forEach(p => p.forEach(grow)); l.texts.forEach(t => grow([t.x, t.y])); grow(l.pts);
     const d = doc.layers[nm] || { color:7 }; l.color = d.tc != null ? tcHex(d.tc) : aciHex(d.color || 7);
     l.off = !!d.off; l.frozen = !!d.frozen; });
-  return { layers:L, ext: isFinite(x0) ? { x0, y0, x1, y1 } : null, verts:nv, cut };
+  /* v248 — THE EXTENT OF THE DRAWING, NOT OF ITS STRAYS. Chris's OPLAN (409,389 points)
+     has two texts at 0,0 on a layer called "0-to-discard"; the plain extent ran from
+     there to Richmond Hill, so the coordinate system could not be recognised (the
+     world file's result looked like no Ontario grid) and the middle of the drawing —
+     the origin everything is measured from — was 4,800 km south of the site. The
+     working extent leaves out the farthest 0.2 % at each edge whenever the whole
+     extent is more than three times wider or taller than that. */
+  const all = isFinite(x0) ? { x0, y0, x1, y1 } : null;
+  let ext = all;
+  if(all){
+    const xs = [], ys = [];
+    let tot = 0; Object.keys(L).forEach(nm => { const l = L[nm]; tot += l.lines.reduce((a, b) => a + b.length, 0) + l.blines.reduce((a, b) => a + b.length, 0) + l.texts.length * 2 + l.pts.length + l.ins.length; });
+    const step = Math.max(1, Math.floor(tot / 2 / 200000)) * 2;
+    const take = a => { for(let k = 0; k < a.length; k += step){ const x = a[k], y = a[k + 1]; if(isFinite(x) && isFinite(y)){ xs.push(x); ys.push(y); } } };
+    Object.keys(L).forEach(nm => { const l = L[nm]; l.lines.forEach(take); l.blines.forEach(take); l.polys.forEach(p => p.forEach(take)); l.bpolys.forEach(p => p.forEach(take));
+      l.texts.forEach(t => take([t.x, t.y])); take(l.pts); take(l.ins); });
+    if(xs.length >= 50){
+      xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+      const q = (a, f) => a[Math.min(a.length - 1, Math.max(0, Math.round(f * (a.length - 1))))];
+      const c = { x0:q(xs, 0.002), x1:q(xs, 0.998), y0:q(ys, 0.002), y1:q(ys, 0.998) };
+      const cw = Math.max(c.x1 - c.x0, 1e-9), ch = Math.max(c.y1 - c.y0, 1e-9);
+      if((all.x1 - all.x0) > 3 * cw || (all.y1 - all.y0) > 3 * ch){
+        const px = cw * 0.05, py = ch * 0.05;
+        ext = { x0:c.x0 - px, x1:c.x1 + px, y0:c.y0 - py, y1:c.y1 + py };
+      }
+    }
+  }
+  return { layers:L, ext, extAll:all, verts:nv, cut };
 }
 /* A hatch's boundary paths, each a ring. Polyline paths (with bulges) and edge paths —
    lines, arcs, elliptic arcs and splines — are both read. */
@@ -24340,11 +24370,67 @@ const cadGeo = (O, e, n) => [O[0] + n / CAD_KY(O[0]), O[1] + e / CAD_KX(O[0])];
 
 function cadPick(){ try{ closeMenu(); }catch(e){} const i = $("cadInput"); if(i) i.click(); }
 /* v247: reading a DXF, shared by a new drawing and a revision. */
-async function cadReadFile(file){
+/* ---- DWG, read on the device (v248) -------------------------------------------------
+   Chris: "this is my private app. can you build it in?" A DWG is turned into a DXF here,
+   on the phone or computer — nothing is uploaded — by LibreDWG (GNU GPL v3), compiled to
+   WebAssembly by @mlightcad/libredwg-web. The reader (about 8 MB) is fetched from jsDelivr
+   the first time a DWG is opened and kept by the service worker for use offline after.
+   It runs in a worker so the screen doesn't freeze. 17 MB of DWG → 22 MB of DXF in ~2 s
+   on a desktop. */
+const CAD_DWG_LIB = "https://cdn.jsdelivr.net/npm/@mlightcad/libredwg-web@0.9.7/wasm/libredwg-web.js";
+const CAD_DWG_WORKER = `self.onmessage = async (e) => {
+  try{
+    const m = await import(e.data.lib), M = await m.default();
+    M.FS.writeFile("in.dwg", new Uint8Array(e.data.buf));
+    const err = M.dwg_write_dxf("in.dwg", "out.dxf");
+    const has = M.FS.analyzePath("out.dxf", false).exists;
+    if(!has || err >= 128) throw new Error("LibreDWG error " + err);
+    const out = M.FS.readFile("out.dxf");
+    self.postMessage({ ok:true, out:out.buffer, err }, [out.buffer]);
+  }catch(x){ self.postMessage({ ok:false, msg:String((x && x.message) || x) }); }
+};`;
+function cadIsDwg(name, buf){ const head = new TextDecoder("latin1").decode(new Uint8Array(buf.slice(0, 6))); return /^AC10\d\d/.test(head) || /\.dwg$/i.test(name); }
+/* the same on the page itself — for a browser that can't start the worker */
+async function cadDwgHere(buf){
+  const m = await import(CAD_DWG_LIB), M = await m.default();
+  M.FS.writeFile("in.dwg", new Uint8Array(buf));
+  try{
+    const err = M.dwg_write_dxf("in.dwg", "out.dxf");
+    if(!M.FS.analyzePath("out.dxf", false).exists || err >= 128) throw new Error("LibreDWG error " + err);
+    return M.FS.readFile("out.dxf").buffer;
+  }finally{ ["in.dwg", "out.dxf"].forEach(f => { try{ M.FS.unlink(f); }catch(e){} }); }
+}
+async function cadDwgToDxf(buf){
+  const copy = buf.slice(0);                       // the worker takes the original
+  try{ return await cadDwgWorker(buf); }
+  catch(e){ if(!/couldn't start|Worker|module/i.test(String(e.message || e))) throw e; return await cadDwgHere(copy); }
+}
+function cadDwgWorker(buf){
+  return new Promise((res, rej) => {
+    let wk, url, done = false;
+    const end = (f, v) => { if(done) return; done = true; clearTimeout(tm); try{ wk && wk.terminate(); }catch(e){} try{ url && URL.revokeObjectURL(url); }catch(e){} f(v); };
+    const tm = setTimeout(() => end(rej, new Error("took too long")), 180000);
+    try{
+      url = URL.createObjectURL(new Blob([CAD_DWG_WORKER], { type:"text/javascript" }));
+      wk = new Worker(url, { type:"module" });
+      wk.onmessage = (e) => e.data && e.data.ok ? end(res, e.data.out) : end(rej, new Error((e.data && e.data.msg) || "failed"));
+      wk.onerror = (e) => { e.preventDefault && e.preventDefault(); end(rej, new Error(e.message || "the reader couldn't start")); };
+      wk.postMessage({ lib:CAD_DWG_LIB, buf }, [buf]);
+    }catch(e){ end(rej, e); }
+  });
+}
+/* the file's bytes as a DXF: a DXF as it is, a DWG converted; null (and said) if not */
+async function cadFileBuf(file){
   let buf;
   try{ buf = await file.arrayBuffer(); }catch(e){ toast("Couldn't read that file", true); return null; }
+  if(!cadIsDwg(file.name, buf)) return buf;
+  toast("Converting the DWG on this device… (the first time fetches the 8 MB reader)");
+  try{ const out = await cadDwgToDxf(buf); toast("DWG converted — reading the drawing…"); return out; }
+  catch(e){ cadDwgHelp(file.name, navigator.onLine === false ? "offline" : String(e.message || e)); return null; }
+}
+async function cadReadFile(file){
+  const buf = await cadFileBuf(file); if(!buf) return null;
   const head = new TextDecoder("latin1").decode(new Uint8Array(buf.slice(0, 24)));
-  if(/^AC10\d\d/.test(head) || /\.dwg$/i.test(file.name)){ cadDwgHelp(file.name); return null; }
   if(/^AutoCAD Binary DXF/.test(head)){ toast("That is a binary DXF — save it as an ASCII DXF and try again", true); return null; }
   let text = new TextDecoder("utf-8").decode(buf);
   if(text.indexOf("\ufffd") >= 0) text = new TextDecoder("windows-1252").decode(buf);
@@ -24358,8 +24444,8 @@ async function cadReviseFiles(files){
   const key = lgReplaceKey; lgReplaceKey = "";
   const cid = key.replace(/^cad:/, ""), rec = cadDocs[cid];
   if(!rec){ toast("That drawing isn't on this device", true); return; }
-  const dx = files.find(f => /\.dxf$/i.test(f.name)) || files.find(f => !/\.(wld3?|prj)$/i.test(f.name));
-  if(!dx){ toast("Pick the revised DXF (with its .wld / .prj if there are new ones)", true); return; }
+  const dx = files.find(f => /\.(dxf|dwg)$/i.test(f.name)) || files.find(f => !/\.(wld3?|prj)$/i.test(f.name));
+  if(!dx){ toast("Pick the revised DXF or DWG (with its .wld / .prj if there are new ones)", true); return; }
   toast("Reading the revision…");
   const r = await cadReadFile(dx); if(!r) return;
   const w = cadFromRec(rec);
@@ -24387,10 +24473,8 @@ async function cadReviseFiles(files){
 }
 async function cadOpenFile(file){
   toast("Reading the drawing…");
-  let buf;
-  try{ buf = await file.arrayBuffer(); }catch(e){ toast("Couldn't read that file", true); return; }
+  const buf = await cadFileBuf(file); if(!buf) return;
   const head = new TextDecoder("latin1").decode(new Uint8Array(buf.slice(0, 24)));
-  if(/^AC10\d\d/.test(head) || /\.dwg$/i.test(file.name)){ cadDwgHelp(file.name); return; }
   if(/^AutoCAD Binary DXF/.test(head)){ toast("That is a binary DXF — save it as an ASCII DXF and try again", true); return; }
   let text = new TextDecoder("utf-8").decode(buf);
   if(text.indexOf("�") >= 0) text = new TextDecoder("windows-1252").decode(buf);    // older DXFs are ANSI
@@ -24496,7 +24580,7 @@ function cadWorldOff(){ const w = cadW; if(!w) return; delete w.wld; delete w.pr
 async function cadOpenFiles(files){
   const dx = files.find(f => /\.(dxf|dwg)$/i.test(f.name)) || files.find(f => !/\.(wld3?|prj|tfw|jgw|pgw|dxw|txt)$/i.test(f.name));
   const rest = files.filter(f => f !== dx);
-  if(!dx){ if(cadW) return cadWorldFiles(rest); toast("Pick the DXF drawing too — the world file goes with it", true); return; }
+  if(!dx){ if(cadW) return cadWorldFiles(rest); toast("Pick the drawing (DXF or DWG) too — the world file goes with it", true); return; }
   await cadOpenFile(dx);
   if(cadW && rest.length) await cadWorldFiles(rest);
 }
@@ -24508,10 +24592,12 @@ function cadRefPoint(){
   if(typeof fmap !== "undefined" && fmap){ const c = fmap.getCenter(); return [c.lat, c.lng]; }
   return null;
 }
-function cadDwgHelp(name){
+function cadDwgHelp(name, why){
   cadW = null;
   $("cadTitle").textContent = "A DWG drawing";
-  $("cadBody").innerHTML = `<div class="hint"><b>${esc(name)}</b> is AutoCAD's own DWG format, which this app can't read yet. Save it as a <b>DXF</b> and bring that in — the layers, linework, text, blocks and hatches all come across:</div>
+  const said = why === "offline" ? "The DWG reader is fetched the first time a DWG is opened, and this device is offline. Try again with a connection — after that it works offline too. Or save it as a <b>DXF</b>:"
+    : `This DWG couldn't be converted here${why ? ` (${esc(why)})` : ""}. Save it as a <b>DXF</b> and bring that in — the layers, linework, text, blocks and hatches all come across:`;
+  $("cadBody").innerHTML = `<div class="hint"><b>${esc(name)}</b> — ${said}</div>
     <ul class="mini" style="font-size:13.5px;line-height:1.5;padding-left:18px">
       <li><b>AutoCAD / Civil 3D:</b> Save As → <i>AutoCAD 2018 DXF</i> (any version works).</li>
       <li><b>ArcGIS Pro:</b> open the DWG, then <i>Export CAD</i> with output type DXF.</li>
@@ -24562,11 +24648,15 @@ function cadPaint(){
        have tree points. Can these be used as … locations at which to capture tree
        data?" — the trees drawn as simple points, location only. */
     const pl = cadPointLayers(w);
-    if(!w.ptPick){ w.ptPick = {}; const treeish = pl.filter(nm => /tree|tre\b|veg|plant|shrub/i.test(nm)); (treeish.length ? treeish : pl).forEach(nm => w.ptPick[nm] = true); }
-    const nPick = pl.filter(nm => w.ptPick[nm]).reduce((a, nm) => a + w.layers[nm].pts.length / 2, 0);
+    /* Tree-named layers ticked first — but not their description / label layers, whose
+       symbols sit beside the tree, not on it. With none, only plain points are ticked
+       (a drawing's other symbols are signs, valves and poles). */
+    if(!w.ptPick){ w.ptPick = {}; const treeish = pl.filter(cadTreeish);
+      (treeish.length ? treeish : pl.filter(nm => (w.layers[nm].pts || []).length)).forEach(nm => w.ptPick[nm] = true); }
+    const nPick = pl.filter(nm => w.ptPick[nm]).reduce((a, nm) => a + cadPtCount(w, nm), 0);
     h += `<div class="stath" style="margin-top:12px">Trees from its points</div>
-      <div class="mini" style="margin-bottom:6px">Each point on the layers ticked becomes a tree in <b>${esc(settings.project || "— choose a project first —")}</b>, with nothing filled in — open each one on site and record it. A point within half a metre of a tree already there is skipped.</div>` +
-      pl.map((nm, k) => `<label class="cadlyr"><input type="checkbox" ${w.ptPick[nm] ? "checked" : ""} onchange="cadPtPick(${k}, this.checked)"><span class="sw" style="background:${w.layers[nm].color}"></span><span><b>${esc(nm)}</b><small>${w.layers[nm].pts.length / 2} point(s)</small></span></label>`).join("") +
+      <div class="mini" style="margin-bottom:6px">Each point or tree symbol on the layers ticked becomes a tree in <b>${esc(settings.project || "— choose a project first —")}</b>, with nothing filled in — open each one on site and record it. A point within half a metre of a tree already there is skipped.</div>` +
+      pl.map((nm, k) => `<label class="cadlyr"><input type="checkbox" ${w.ptPick[nm] ? "checked" : ""} onchange="cadPtPick(${k}, this.checked)"><span class="sw" style="background:${w.layers[nm].color}"></span><span><b>${esc(nm)}</b><small>${[(w.layers[nm].pts || []).length ? (w.layers[nm].pts.length / 2) + " point(s)" : "", (w.layers[nm].ins || []).length ? (w.layers[nm].ins.length / 2) + " symbol(s)" : ""].filter(Boolean).join(" · ")}</small></span></label>`).join("") +
       `<div class="btnrow"><button type="button" class="alt" id="cadTreesBtn" ${nPick && settings.project ? "" : "disabled"} onclick="cadMakeTrees()">🌳 Make ${nPick} tree${nPick === 1 ? "" : "s"} from these points</button></div>`;
   }
   if(!w.isNew){
@@ -24578,15 +24668,21 @@ function cadPaint(){
     ? `<button type="button" class="primary" onclick="cadBringIn()">${w.crs === "local" ? "Next: place it" : "Bring it in"}</button><button type="button" onclick="cadW=null;closeCad()">Cancel</button>`
     : `<button type="button" class="primary" onclick="cadApply()">Apply</button><button type="button" onclick="closeCad()">Close</button><button type="button" class="alt" onclick="cadRemove('${w.cid}')">Remove this drawing</button>`;
 }
-function cadPointLayers(w){ return cadLayerNames(w).filter(nm => (w.layers[nm].pts || []).length); }
+/* Tree-named layers at the top of the list — a surveyor's drawing can carry a hundred
+   layers of symbols (signs, valves, poles) below them. */
+function cadTreeish(nm){ return /tree|tre\b|veg|plant|shrub/i.test(nm) && !/desc|text|txt|label|lbl|tag|note/i.test(nm); }
+function cadPointLayers(w){ const all = cadLayerNames(w).filter(nm => (w.layers[nm].pts || []).length || (w.layers[nm].ins || []).length);
+  return all.filter(cadTreeish).concat(all.filter(nm => !cadTreeish(nm))); }
+function cadPtCount(w, nm){ const l = w.layers[nm]; return ((l.pts || []).length + (l.ins || []).length) / 2; }
 function cadPtPick(k, on){ const w = cadW; if(!w) return; w.ptPick[cadPointLayers(w)[k]] = !!on; cadPaint(); }
 /* Where each picked point is, through the drawing's placement — the same path its
    lines take to the map, so a tree sits exactly on the point you see. */
 function cadPointLatLons(w){
   cadPrepare(w);
   const A = w.T || CAD_I, out = [];
-  cadPointLayers(w).filter(nm => w.ptPick && w.ptPick[nm]).forEach(nm => { const b = w.base[nm]; if(!b || !b.pts) return;
-    for(let q = 0; q < b.pts.length; q += 2){ const x = b.pts[q], y = b.pts[q + 1];
+  cadPointLayers(w).filter(nm => w.ptPick && w.ptPick[nm]).forEach(nm => { const b = w.base[nm]; if(!b) return;
+    const P2 = (b.pts || []).concat(b.ins || []);
+    for(let q = 0; q < P2.length; q += 2){ const x = P2[q], y = P2[q + 1];
       const g = cadGeo(w.O, A[0] * x + A[1] * y + A[2], A[3] * x + A[4] * y + A[5]); out.push({ lat:g[0], lon:g[1], layer:nm }); } });
   return out;
 }
@@ -24658,7 +24754,7 @@ function cadBase(w){
   const base = {};
   Object.keys(w.layers).forEach(nm => { const l = w.layers[nm];
     base[nm] = { lines: l.lines.map(pts), blines: (l.blines || []).map(pts), polys: l.polys.map(p => p.map(pts)), bpolys: (l.bpolys || []).map(p => p.map(pts)),
-                 pts: pts(l.pts || []),
+                 pts: pts(l.pts || []), ins: pts(l.ins || []),
                  texts: l.texts.map(t => { const p = fn(t.x, t.y); return { x:p[0], y:p[1], s:t.s, h:t.h * hs, r:t.r + (w.wld && crs && crs.P ? w.wld.rot : 0) }; }) }; });
   return { O, base };
 }
@@ -24749,10 +24845,14 @@ function cadApply(){
   cadMakeLayers(w); cadSave(w); toast("Drawing updated"); if(w.placed === "world") cadZoom(w);
 }
 function cadZoom(w){
-  const fs = refLayers.filter(L2 => L2.cadId === w.cid).flatMap(L2 => L2.features);
-  let n = -90, s = 90, e = -180, wv = 180;
-  fs.forEach(f => { const bb = featureBBox(f); if(!bb) return; n = Math.max(n, bb.n); s = Math.min(s, bb.s); e = Math.max(e, bb.e); wv = Math.min(wv, bb.w); });
-  if(n > s) fmap.fitBounds([[s, wv], [n, e]], { padding:[30, 30] });
+  /* v248: to the drawing, not to a stray text at the drawing's origin — the edges are
+     taken at the 1st and 99th percentile of what is on the map. */
+  const bbs = refLayers.filter(L2 => L2.cadId === w.cid).flatMap(L2 => L2.features).map(featureBBox).filter(Boolean);
+  if(!bbs.length) return;
+  const q = (arr, f) => { arr.sort((a, b) => a - b); return arr[Math.min(arr.length - 1, Math.max(0, Math.round(f * (arr.length - 1))))]; };
+  const lo = bbs.length >= 50 ? 0.01 : 0, hi = bbs.length >= 50 ? 0.99 : 1;
+  const s = q(bbs.map(b => b.s), lo), n = q(bbs.map(b => b.n), hi), wv = q(bbs.map(b => b.w), lo), e = q(bbs.map(b => b.e), hi);
+  if(n > s || e > wv) fmap.fitBounds([[s, wv], [n, e]], { padding:[30, 30] });
 }
 /* After it lands: does it line up? Three ways to put it right, or done. */
 function cadCheckBar(w){
