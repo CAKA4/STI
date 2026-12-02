@@ -235,6 +235,10 @@
   .rp-sw.on::after{ left:23px }
   .rp-row.active{ background:#e7f4ec; border-radius:10px }
   /* v256 — layer switches in the Layers panel */
+  #labelCadBox .mini{ margin:2px 0 6px } #labelCadBox input{ width:100%; box-sizing:border-box } #labelCadBox .row2 select{ width:100% }
+  .tpop .lmean{ display:block; font-size:12.5px; color:#1d4f33; margin:2px 0 4px; font-weight:600 } .tpop .lmean i{ font-style:normal; font-weight:400; color:#5a7062 }
+  .layerrow .lmean2{ display:inline-block; font-size:12.5px; color:#1d4f33; font-weight:600; margin-top:2px } .layerrow .lmean2 i{ font-style:normal; font-weight:400; color:#5a7062 }
+  .lgsub .lghead button.tpp{ background:#d7eadf; color:#155e34; border-color:#1d7a45 }
   .cmpsum{ display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:10px 0 }
   .cmpsum > div{ background:#f3f7f4; border-radius:10px; padding:8px; text-align:center } .cmpsum b{ display:block; font-size:20px } .cmpsum small{ font-size:11.5px; color:#5a7062 }
   .cmptree{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:none; border-bottom:1px solid #e3e9e4; padding:9px 2px; cursor:pointer; color:inherit }
@@ -1976,6 +1980,19 @@
       <label>Fields to show — tap in the order you want them</label>
       <div class="chips" id="labelFields"></div>
     </div>
+    <div class="fld cadlblbox" id="labelCadBox" style="display:none">
+      <div class="mini">A drawing feature carries no data of its own — only its layer. Label each one with
+        <b>Nearest drawing text</b> (e.g. the pole tag beside a pole), <b>What it is</b> (the layer in words) or
+        <b>My own words</b> — tap any of them above, in the order you want.</div>
+      <label>My own words for this layer</label>
+      <input id="labelOwn" maxlength="60" placeholder="e.g. Streetlight" oninput="labelCadSet('own', this.value)">
+      <label>Nearest drawing text — from</label>
+      <div class="row2">
+        <select id="labelNearLyr" onchange="labelCadSet('nearLyr', this.value)"></select>
+        <select id="labelNearM" onchange="labelCadSet('nearM', this.value)"></select>
+      </div>
+      <div class="mini" id="labelCadNoText" style="display:none">This drawing's text wasn't brought in, so there is no drawing text to borrow — bring the drawing in again with Text ticked.</div>
+    </div>
     <div class="row2">
       <div class="fld">
         <label>Arrangement</label>
@@ -3220,7 +3237,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-02 · v257";
+const APP_BUILD  = "2026-12-02 · v259";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -4146,7 +4163,7 @@ function persistRefLayers(){
   refLayers.forEach(l=>{
     const rec = layerStyleOf(l, { id:l.id, src:l.src || "", visible:l.visible,
                                   xfer:l.xfer||null, features:l.features });
-    if(l.cadId){ rec.cadId = l.cadId; if(l.textOnly) rec.textOnly = true; }     // v237
+    if(l.cadId){ rec.cadId = l.cadId; if(l.textOnly) rec.textOnly = true; if(l.marks) rec.marks = l.marks; }     // v237; v259 marks
     if(l.grp){ rec.grp = l.grp; rec.grpName = l.grpName || ""; }                  // v247: which file it came in with
     idbPutLayer(rec)
       .catch(()=>toast("Could not save "+l.name+" to this device",true));
@@ -4865,6 +4882,7 @@ function labelHaloDark(cfg){
 }
 // Tree columns get proper names; a reference layer's own columns are title-cased.
 const FIELD_LABELS = {
+  _NEAR:"Nearest drawing text", _MEANING:"What it is", _OWN:"My own words",       // v259: drawing layers
   TREE_ID:"Tree ID (long record key)", TREE_NO:"Tree # (T1, T2…)", EXT_ID:"Existing ID", SPECIES:"Species", DBH:"DBH", STEMS:"Stems",
   HEALTH:"Health", HLTH_CODE:"Health #", NOTES:"Notes", LAT:"Lat", LON:"Lon",
   ADDRESS:"Address", PHOTOS:"Photos", PHOTO_LINK:"Photo link", CRUISER:"Recorded by",
@@ -4931,7 +4949,7 @@ function renderLabels(){
     if(!L2.visible) return;
     const c = cfgFor(L2.id);
     if(c.on === false || !c.fields.length || z < c.minZoom) return;
-    for(const f of L2.features){
+    for(const f of (cadLblFeats(L2, c) || L2.features)){
       if(nl>=LABEL_MAX) break;
       /* Inside the polygon, not the mean of its corners — the screen had the same
          fault the plan did, and an address shown on the neighbouring lot is wrong
@@ -5872,6 +5890,8 @@ const CAD_WORDS = { PR:"Proposed", PROP:"Proposed", EX:"Existing", EXIST:"Existi
   BANK:"bank", UTIL:"utility", PILLAR:"pedestal", DITCH:"ditch", SILT:"silt fence", TREE:"tree", PARTIAL:"partial", LEFT:"left", RIGHT:"right",
   CONCRETE:"concrete", ESC:"erosion control", SEDIMENT:"sediment", TRAPS:"traps", STAGE:"stage",
   /* v254: utility locate (SUE) and electrical layer words */
+  TEXT:"labels", TXT:"labels", DESC:"descriptions", FARROW:"flow arrows", ANNO:"annotation", NOTES:"notes", GR:"grades", GRADES:"grades",
+  CONT:"continuation", VEG:"vegetation", VEGETATION:"vegetation", ROAD:"road", NOT:"not", SURVEYED:"surveyed",
   SUE:"", QLA:"(QL-A)", QLB:"(QL-B)", QLC:"(QL-C)", QLD:"(QL-D)", BE:"buried electric", BT:"Bell", TV:"cable TV", FOC:"fibre", GAS:"gas",
   UNK:"unknown utility", SYM:"symbols", WV:"valve", CS:"curb stop", MH:"manhole", CB:"catch basin", PED:"pedestal", HP:"hydro pole",
   LS:"light standard", TL:"traffic light", WIDTH:"width", OVERHEAD:"overhead", EL:"electrical", PRO:"proposed", CCT:"circuit",
@@ -5955,12 +5975,173 @@ function cadLblRender(){
   });
 }
 function cadTypeOfLayer(L2){ return cadTypeOf(cadLayerName(L2), !!L2.textOnly); }
+/* v259 — LABELLING DRAWING FEATURES THAT CARRY NO LABEL. Chris, of a street-light layer:
+   "does this layer have a label? Wondering if we should be able to label features even
+   if they dont have a label in the layer." It hasn't: a CAD feature knows only its layer,
+   and the pole numbers on the plan are a separate text layer (POLE TAG) lying beside the
+   poles. Three things a feature can be labelled with, chosen per layer in Labels (his
+   pick: all three) — and they combine and order like any other fields:
+     _NEAR     the nearest piece of drawing text (from one text layer, or any) within a
+               few metres — a pole picks up its pole tag;
+     _MEANING  what the layer is, in words — "Power pole";
+     _OWN      his own words for that layer, the same on every feature.
+   Each feature is one spot: a symbol where it was inserted, a point, or the middle of
+   a line (L2.marks). A layer brought in before v259 has none kept, so its spots are
+   worked out from what is drawn — symbol pieces within 1.5 m count as one. */
+const CAD_MARKS_MAX = 3000;
+const CAD_VFIELDS = ["_MEANING", "_NEAR", "_OWN"];
+const CAD_NEAR_M = [2, 5, 10, 20];
+function cadMidOf(a){
+  let tot = 0; for(let k = 2; k < a.length; k += 2) tot += Math.hypot(a[k] - a[k - 2], a[k + 1] - a[k - 1]);
+  let run = 0, half = tot / 2;
+  for(let k = 2; k < a.length; k += 2){ const sl = Math.hypot(a[k] - a[k - 2], a[k + 1] - a[k - 1]);
+    if(run + sl >= half && sl){ const t = (half - run) / sl; return [a[k - 2] + (a[k] - a[k - 2]) * t, a[k - 1] + (a[k + 1] - a[k - 1]) * t]; } run += sl; }
+  return [a[0], a[1]];
+}
+/* One spot per thing drawn, in metres: a closed shape (a pole's circle) at its middle,
+   an open line at half its length; spots within 1.5 m of one already taken are the same
+   thing, and so is a line that starts or ends there (the OPLAN's poles are a circle and a
+   2 m leader off its edge — one pole, not two). */
+function cadSpots(arrs){
+  const out = [], seen = new Map(), D = 1.5;
+  const near = (x, y) => { const ix = Math.floor(x / D), iy = Math.floor(y / D);
+    for(let i = -1; i <= 1; i++) for(let j = -1; j <= 1; j++){ const a = seen.get((ix + i) + "," + (iy + j)); if(a && a.some(q => Math.hypot(q[0] - x, q[1] - y) < D)) return true; }
+    return false; };
+  const take = (x, y) => { const k = Math.floor(x / D) + "," + Math.floor(y / D); (seen.get(k) || seen.set(k, []).get(k)).push([x, y]); out.push([x, y]); };
+  const one = a => { if(a.length < 4) return null; const n = a.length;
+    if(Math.hypot(a[0] - a[n - 2], a[1] - a[n - 1]) < 1e-6 && n >= 8){ let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for(let k = 0; k < n; k += 2){ x0 = Math.min(x0, a[k]); x1 = Math.max(x1, a[k]); y0 = Math.min(y0, a[k + 1]); y1 = Math.max(y1, a[k + 1]); }
+      return [(x0 + x1) / 2, (y0 + y1) / 2, 1]; }
+    const m = cadMidOf(a); return [m[0], m[1], 0, a[0], a[1], a[n - 2], a[n - 1]]; };
+  /* closed shapes first, so a symbol's spot is its circle's middle */
+  const sp = arrs.map(one).filter(Boolean).sort((a, b) => b[2] - a[2]);
+  for(const q of sp){ if(out.length >= CAD_MARKS_MAX) break;
+    if(near(q[0], q[1]) || (q.length > 3 && (near(q[3], q[4]) || near(q[5], q[6])))) continue; take(q[0], q[1]); }
+  return out;
+}
+function cadMarksOf(L2){
+  if(L2.marks && L2.marks.length) return L2.marks;
+  if(L2._marks) return L2._marks;
+  let la0 = null; const arrs = [], pts = [];
+  (L2.features || []).forEach(f => { const g = f.geom; if(!g) return;
+    if(g.t === "pt") pts.push(g.c);
+    else if(g.t === "ln") eachRing(g.c, r => { if(r.length < 2) return; if(la0 == null) la0 = r[0][1]; arrs.push(r); }); });
+  if(la0 == null) la0 = pts.length ? pts[0][1] : 0;
+  const kx = 111320 * Math.cos(la0 * Math.PI / 180), ky = 111130;
+  const sp = cadSpots(pts.map(c => [c[0] * kx, c[1] * ky, c[0] * kx + 1e-9, c[1] * ky]).concat(arrs.map(r => { const o = []; r.forEach(c => o.push(c[0] * kx, c[1] * ky)); return o; })));
+  return (L2._marks = sp.map(q => [q[0] / kx, q[1] / ky]));
+}
+function cadIsVField(f){ return CAD_VFIELDS.indexOf(f) >= 0; }
+function cadTextLayersOf(L2){ return refLayers.filter(x => x.cadId === L2.cadId && x.textOnly); }
+/* which text layer a layer's own labels most likely are: the one sharing a word of its
+   name — V-POWR-POLE → POLE TAG (the bigger, if two do) */
+const CAD_NEAR_SKIP = /^(TRH|EX|PR|PRO|P|V|C|0|TEXT|TXT|TAG|TAGS|LBL|LABEL|LABELS|ANNO|DESC|SYM|S|HATCH|PHASE\d*)$/;
+function cadNearGuess(L2){
+  const toks = L2x => cadLayerName(L2x).toUpperCase().split("$0$").pop().split(/[-_ .]+/).filter(t => t && !CAD_NEAR_SKIP.test(t));
+  const mine = toks(L2); let best = null, bs = 0;
+  cadTextLayersOf(L2).forEach(T => { const n = toks(T).filter(t => mine.indexOf(t) >= 0).length;
+    if(n > bs || (n === bs && n && best && T.features.length > best.features.length)){ best = T; bs = n; } });
+  return best && bs ? best.id : "";
+}
+let cadNearIdx = new Map();
+function cadNearIndex(ids){
+  const key = ids.join(",") + "|" + ids.map(id => { const T = refLayers.find(x => x.id === id); return T ? T.features.length : 0; }).join(",");
+  if(cadNearIdx.has(key)) return cadNearIdx.get(key);
+  const cell = new Map(), C = 10;
+  ids.forEach(id => { const T = refLayers.find(x => x.id === id); if(!T) return;
+    T.features.forEach(f => { if(!f.geom || f.geom.t !== "pt") return; const v = f.props && f.props.TEXT; if(v == null || !String(v).trim()) return;
+      const la = f.geom.c[1], x = f.geom.c[0] * 111320 * Math.cos(la * Math.PI / 180), y = la * 111130;
+      const k = Math.floor(x / C) + "," + Math.floor(y / C); (cell.get(k) || cell.set(k, []).get(k)).push({ x, y, s:String(v).trim() }); }); });
+  const ix = { cell, C }; if(cadNearIdx.size > 20) cadNearIdx.clear(); cadNearIdx.set(key, ix); return ix;
+}
+function cadNearText(ix, lon, lat, maxM){
+  const x = lon * 111320 * Math.cos(lat * Math.PI / 180), y = lat * 111130, r = Math.ceil(maxM / ix.C);
+  const cx = Math.floor(x / ix.C), cy = Math.floor(y / ix.C); let best = null, bd = maxM;
+  for(let i = -r; i <= r; i++) for(let j = -r; j <= r; j++){ const a = ix.cell.get((cx + i) + "," + (cy + j)); if(!a) continue;
+    a.forEach(t => { const d = Math.hypot(t.x - x, t.y - y); if(d <= bd){ bd = d; best = t.s; } }); }
+  return best;
+}
+/* The features to label for a drawing layer that uses any of the three: one point per
+   spot, its props holding the three values. null → label its features as usual. */
+let cadLblFeatCache = new Map();
+function cadLblFeats(L2, c){
+  if(!L2 || !L2.cadId || L2.textOnly || !c || !(c.fields || []).some(cadIsVField)) return null;
+  const nearIds = c.nearLyr ? [c.nearLyr] : cadTextLayersOf(L2).map(T => T.id);
+  const marks = cadMarksOf(L2), nearM = +c.nearM || 5, own = String(c.own || "").trim(), mean = cadMeaning(L2), nm = cadLayerName(L2).toUpperCase();
+  const wantNear = (c.fields || []).indexOf("_NEAR") >= 0;
+  const key = [L2.id, marks.length, wantNear ? nearIds.join(",") : "", wantNear ? nearIds.map(id => { const T = refLayers.find(x => x.id === id); return T ? T.features.length : 0; }).join(",") : "", nearM, own, mean].join("|");
+  const hit = cadLblFeatCache.get(L2.id); if(hit && hit.key === key) return hit.feats;
+  const ix = wantNear ? cadNearIndex(nearIds) : null;
+  const feats = marks.map(m => ({ geom:{ t:"pt", c:m }, props:{ CAD_LAYER:nm, _MEANING:mean, _OWN:own, _NEAR: ix ? (cadNearText(ix, m[0], m[1], nearM) || "") : "" } }));
+  cadLblFeatCache.set(L2.id, { key, feats });
+  return feats;
+}
+/* Labels sheet: the extra settings for a drawing layer */
+function labelCadBoxPaint(){
+  const box = $("labelCadBox"); if(!box) return;
+  const L2 = refLayers.find(x => x.id === labelTarget);
+  if(!L2 || !L2.cadId || L2.textOnly){ box.style.display = "none"; return; }
+  const c = cfgFor(labelTarget), T = cadTextLayersOf(L2);
+  if(c.nearLyr === undefined) c.nearLyr = cadNearGuess(L2);
+  if(c.nearLyr && !T.some(t => t.id === c.nearLyr)) c.nearLyr = "";
+  box.style.display = "";
+  $("labelOwn").value = c.own || "";
+  $("labelNearLyr").innerHTML = `<option value="">Any drawing text</option>` + T.map(t => `<option value="${esc(t.id)}">${esc(cadLayerName(t).toUpperCase().split("$0$").pop())} (${t.features.length})</option>`).join("");
+  $("labelNearLyr").value = c.nearLyr || "";
+  $("labelNearM").innerHTML = CAD_NEAR_M.map(m => `<option value="${m}">within ${m} m</option>`).join("");
+  $("labelNearM").value = String(+c.nearM || 5);
+  $("labelCadNoText").style.display = T.length ? "none" : "";
+}
+function labelCadSet(k, v){
+  const c = cfgFor(labelTarget);
+  if(k === "own") c.own = String(v).slice(0, 60);
+  if(k === "nearLyr") c.nearLyr = v;
+  if(k === "nearM") c.nearM = +v || 5;
+  labelPreview();
+}
+/* v258 — ON → SOME → OFF. Chris: "we have ON, SOME, ALL — the some should focus on
+   layers that affect tree protection, i noticed SOME does not appear again after
+   selected." It only ever meant "a few happen to be on", and a tap went straight to all
+   off or all on. Now a type cycles: ON (every layer) → SOME (only the layers that bear
+   on tree protection — cadTppLayer: the works, limits, removals, services, trees; not
+   their labels, arrows or survey shots) → OFF → ON. A type with nothing to leave out
+   goes ON → OFF. A mix he set by hand reads "SOME" too and goes to ON. */
+function lgTypeState(ls){
+  const on = ls.filter(L2 => L2.visible).length;
+  if(!on) return "off";
+  if(on === ls.length) return "on";
+  const tpp = ls.filter(L2 => cadTppLayer(cadLayerName(L2)));
+  if(tpp.length && ls.every(L2 => !!L2.visible === tpp.indexOf(L2) >= 0)) return "tpp";
+  return "mixed";
+}
 function lgTypeVis(key, t){
   const ls = lgLayers(key).filter(L2 => cadTypeOfLayer(L2) === t); if(!ls.length) return;
-  const on = !ls.some(L2 => L2.visible);                    // any on → all off; all off → all on
-  ls.forEach(L2 => L2.visible = on);
+  const tpp = ls.filter(L2 => cadTppLayer(cadLayerName(L2))), st = lgTypeState(ls);
+  let next = st === "on" ? (tpp.length && tpp.length < ls.length ? "tpp" : "off") : st === "tpp" ? "off" : "on";
+  ls.forEach(L2 => L2.visible = next === "on" ? true : next === "off" ? false : tpp.indexOf(L2) >= 0);
   persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend();
-  toast(`${cadTypeLabel(t)}: ${ls.length} layer(s) ${on ? "on" : "off"}`);
+  toast(next === "tpp" ? `${cadTypeLabel(t)}: SOME — only the ${tpp.length} of ${ls.length} layers that bear on tree protection`
+                       : `${cadTypeLabel(t)}: ${ls.length} layer(s) ${next === "on" ? "on" : "off"}`);
+}
+function lgTypeWord(ls){ const st = lgTypeState(ls); return st === "on" ? "ON" : st === "off" ? "OFF" : "SOME"; }
+/* the whole drawing: only what bears on tree protection */
+function lgTppOnly(key){
+  const ls = lgLayers(key); let n = 0;
+  ls.forEach(L2 => { L2.visible = !!cadTppLayer(cadLayerName(L2)) && !L2.textOnly; if(L2.visible) n++; });
+  persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend();
+  toast(`${n} of ${ls.length} layers on — the ones that bear on tree protection`);
+}
+/* v258 — WHAT A LAYER MEANS. Chris: "in the popup and layers can you note the general
+   name ie what the layer means e.g 'TRH-EX-SAN-STR-TEXT'." The CAD name, read out:
+   "Existing sanitary structure — labels", and its kind. */
+function cadMeaning(L2){
+  let w = cadLblText(L2, "plain");
+  w = w.replace(/\s+labels$/i, " — labels").replace(/\s+descriptions$/i, " — descriptions").replace(/\s+flow arrows$/i, " — flow arrows");
+  return w;
+}
+function cadMeaningHtml(L2, cls){
+  if(!L2 || !L2.cadId) return "";
+  return `<span class="${cls || "lmean"}">${esc(cadMeaning(L2))} <i>· ${esc(cadTypeLabel(cadTypeOfLayer(L2)).replace(/^[^A-Za-z]+/, ""))}${cadTppLayer(cadLayerName(L2)) ? " · tree protection" : ""}</i></span>`;
 }
 /* The legend, the same way: every drawing layer not already in one of his groups joins
    a group named for its type (shown as a heading with its layers under it). Only layers
@@ -6141,7 +6322,7 @@ function renderLayerList(){
     <div class="layerrow lr2${lsSel && lsSel.has(L2.id) ? " sel" : ""}" id="lr_${L2.id}">
       ${lsSel ? `<input type="checkbox" class="lrchk" ${lsSel.has(L2.id) ? "checked" : ""} onchange="lsSelPick('${L2.id}', this.checked)">` : ""}
       <span class="sw sq" style="width:14px;height:14px;background:${L2.color};border:1px solid #fff"></span>
-      <span class="nm">${esc(L2.name)}<br><span class="ct">${L2.features.length} features · ${withLbl(L2.id)}</span></span>
+      <span class="nm">${esc(L2.name)}${L2.cadId ? "<br>" + cadMeaningHtml(L2, "lmean2") : ""}<br><span class="ct">${L2.features.length} features · ${withLbl(L2.id)}</span></span>
       ${lsSel ? "" : `<div class="lrbtns">
       <button class="${L2.visible?"on":""}" onclick="toggleRef('${L2.id}')">${L2.visible?"ON":"OFF"}</button>
       <button onclick="zoomToRef('${L2.id}')" title="Zoom to it">⤢</button>
@@ -6170,6 +6351,7 @@ function renderLayerList(){
         ${g.kind === "cad" ? ((cadByType[g.cid] || {}).on
             ? `<button type="button" onclick="cadStyleCad('${g.cid}')" title="Put back the colours the drawing came with">↺ CAD colours</button>`
             : `<button type="button" onclick="cadStyleByType('${g.cid}')" title="One colour and line style per type, on the map, the plan and the legend">🎨 Style by type</button>`) : ""}
+        ${g.kind === "cad" ? `<button type="button" onclick="lgTppOnly('${g.key}')" title="Only the layers that bear on tree protection">🌳 Tree protection only</button>` : ""}
         ${g.kind === "cad" ? `<button type="button" onclick="cmpStart('${g.cid}')" title="Which changes in a revised drawing reach the trees">⇄ Compare with a revision…</button>` : ""}
         <button type="button" onclick="lgRemove('${g.key}')">✕ Remove all</button></div>`}
       ${g.kind === "cad" && !lsSel ? cadFadeHtml(g.cid) : ""}
@@ -6178,7 +6360,7 @@ function renderLayerList(){
         const by = {}; g.layers.forEach(L2 => (by[cadTypeOfLayer(L2)] = by[cadTypeOfLayer(L2)] || []).push(L2));
         return `<div class="lgtypes">` + CAD_TYPES.filter(([t]) => by[t]).map(([t, lab]) => { const n = by[t].length, v = by[t].filter(l => l.visible).length;
           const sw = (cadByType[g.cid] || {}).on ? `<i class="tsw" style="border-color:${(CAD_TYPE_STYLE[t] || CAD_TYPE_STYLE.other).color};border-style:${(CAD_TYPE_STYLE[t] || {}).pat ? "dashed" : "solid"}"></i>` : "";
-          return `<button type="button" class="${v === n ? "on" : v ? "some" : ""}" onclick="lgTypeVis('${g.key}','${t}')" title="${v} of ${n} on">${sw}${esc(lab)} · ${n}</button>`; }).join("") + `</div>` +
+          return `<button type="button" class="${v === n ? "on" : v ? "some" : ""}" onclick="lgTypeVis('${g.key}','${t}')" title="${v} of ${n} on · tap: ON → SOME (tree protection only) → OFF">${sw}${esc(lab)} · ${n}${lgTypeState(by[t]) === "tpp" ? " 🌳" : ""}</button>`; }).join("") + `</div>` +
           (() => { const c = cadLblOf(g.cid), ex = g.layers.find(L2 => !L2.textOnly && /(^|[$_ -])PR[-_].*SEWER/i.test(cadLayerName(L2))) || g.layers.find(L2 => !L2.textOnly && /(^|[$_ -])(PR|EX)[-_]/i.test(cadLayerName(L2))) || g.layers.find(L2 => !L2.textOnly) || g.layers[0];
             return `<div class="lglbl"><b>Line labels</b>
               <button type="button" class="${c.on ? "on" : ""}" onclick="cadLblSet('${g.cid}','on',${!c.on})">${c.on ? "ON" : "OFF"}</button>
@@ -6192,7 +6374,7 @@ function renderLayerList(){
         return CAD_TYPES.filter(([t]) => by[t]).map(([t, lab]) => { const sk = g.key + "|" + t, so = !!lgOpen[sk] || !!lsSel || !!layerFindQ, ls = by[t], v = ls.filter(l => l.visible).length;
           return `<div class="lgsub"><div class="lghead" onclick="lgToggle('${sk}')"><span class="lgtw">${so ? "▾" : "▸"}</span>
             <span class="nm">${esc(lab)} <span class="ct">· ${ls.length} layer${ls.length === 1 ? "" : "s"} · ${v} on</span></span>
-            ${lsSel ? "" : `<button type="button" class="${v ? "on" : ""}" onclick="event.stopPropagation();lgTypeVis('${g.key}','${t}')">${v === ls.length ? "ON" : v ? "SOME" : "OFF"}</button>`}</div>
+            ${lsSel ? "" : `<button type="button" class="${v ? "on" : ""}${lgTypeState(ls) === "tpp" ? " tpp" : ""}" title="Tap: ON → SOME (only the layers that bear on tree protection) → OFF" onclick="event.stopPropagation();lgTypeVis('${g.key}','${t}')">${lgTypeWord(ls)}${lgTypeState(ls) === "tpp" ? " 🌳" : ""}</button>`}</div>
             ${so ? ls.map(row).join("") : ""}</div>`; }).join(""); })() : g.layers.map(row).join("")) : ""}
     </div>`;
   });
@@ -8163,7 +8345,7 @@ function refPopupHtml(layerId, fi){
   const rows = keys.map(k=>popRow(prettyField(k), f.props[k])).join("");
   const mapped = Object.keys(L2.xfer||{}).filter(k=>L2.xfer[k]).length;
   return `<div class="tpop">
-    <span class="lyr">${esc(L2.name)}</span>
+    <span class="lyr">${esc(L2.name)}</span>${cadMeaningHtml(L2, "lmean")}
     <div class="rpop"><table>${rows || `<tr><td class="k">no attributes</td></tr>`}</table></div>
     <div class="acts">
       <a href="javascript:void(0)" onclick="treeFromRef()">＋ Tree here</a>
@@ -8364,12 +8546,15 @@ function fieldsFor(id){
   }
   const L2=refLayers.find(x=>x.id===id); if(!L2) return [];
   const keys=[]; L2.features.slice(0,300).forEach(f=>{ for(const k in f.props) if(keys.indexOf(k)<0) keys.push(k); });
+  if(L2.cadId && !L2.textOnly) return CAD_VFIELDS.concat(keys.filter(k=>!cadIsVField(k)));   // v259
   return keys;
 }
 // A real record to preview against, so the user sees their actual data, not placeholders.
 function sampleFor(id){
   if(id==="trees") return trees.length ? trees[0] : null;
   const L2=refLayers.find(x=>x.id===id);
+  const cf = cadLblFeats(L2, labelCfg[id]);                                             // v259
+  if(cf && cf.length) return (cf.find(f=>f.props._NEAR) || cf[0]).props;
   return (L2&&L2.features.length) ? L2.features[0].props : null;
 }
 
@@ -8399,6 +8584,7 @@ function loadLabelCfg(){
   $("labelUnits").value = String(c.units === 0 ? 0 : 1);
   $("labelZoom").value = String(c.minZoom||17);
   renderFieldChips();
+  labelCadBoxPaint();
   labelPreview();
 }
 function renderFieldChips(){
@@ -24794,6 +24980,11 @@ function cadFlatten(doc, opt){
             /* v248: where each symbol sits — a surveyor's trees are usually a tree symbol
                (Chris's OPLAN: 427 on TRH-SURVEY-TREE), not a POINT. */
             const q = tf(Mo, [ix, iy]); l0.ins.push(q[0], q[1]); }
+          /* v259: a symbol inside a bound xref (Chris's electrical layout, attached to the
+             OPLAN: "Electrical Layout from 2026-11-13$0$V-POWR-POLE") sits one level down, on
+             a layer of its own — where each pole is, too. Not the parts of a symbol, which
+             take the symbol's layer. */
+          else if(ln !== inhLayer && /\$0\$|\|/.test(ln)){ const q = tf(Mo, [ix, iy]); lay(ln).ins.push(q[0], q[1]); }
           (e.attribs || []).forEach(a => ents([a], M, ln, col, depth + 1, seen));
           break;
         }
@@ -25645,12 +25836,18 @@ function cadMakeLayers(w){
     Object.values(tl).forEach(rs => feats.push({ geom:{ t:"ln", c:rs }, props:{ CAD_LAYER:nm } }));
     Object.values(tp).forEach(ps => feats.push({ geom:{ t:"pg", c:ps }, props:{ CAD_LAYER:nm } }));
     for(let q = 0; q < (b.pts || []).length; q += 2) feats.push({ geom:{ t:"pt", c:ll(b.pts[q], b.pts[q + 1]) }, props:{ CAD_LAYER:nm } });
+    /* v259: one spot per feature to label it at — each symbol where it was inserted,
+       each point, or (a layer of lines only) the middle of each line. */
+    const marks = [];
+    const pi = (b.ins || []).concat(b.pts || []);
+    for(let q = 0; q < pi.length && marks.length < CAD_MARKS_MAX; q += 2) marks.push(ll(pi[q], pi[q + 1]));
+    if(!marks.length) cadSpots(b.lines.concat(b.blines || [])).forEach(m => marks.push(ll(m[0], m[1])));
     const src = "cad:" + w.cid + ":" + nm.toLowerCase();
     if(feats.length){
       const was = oldBy[src];
       const L2 = Object.assign({ name:nm.slice(0, 40), color:l.color === "#ffffff" ? "#f4f4f4" : l.color, visible:true, legend:false,
                                  weight:2, opacity:95, fill: polys.length ? 35 : 10 }, was ? layerStyleOf(was, {}) : {},
-                               { id: was ? was.id : freshId("cad" + w.cid + "_" + k), src, cadId:w.cid, features:feats });
+                               { id: was ? was.id : freshId("cad" + w.cid + "_" + k), src, cadId:w.cid, features:feats, marks });
       if(was) L2.visible = was.visible;
       refLayers.push(L2); made.push(L2.id);
     }
@@ -26457,13 +26654,15 @@ function railLayerRows(){
     const find = [L2.name, nm, code, L2.cadId ? cadLayerName(L2) : ""].join(" ");
     return `<button type="button" class="rp-lr leaf${sub ? " sub" : ""}" data-find="${esc(find)}" onclick="toggleRef('${L2.id}');renderRail()" role="switch" aria-checked="${!!L2.visible}">
       <i class="rp-lsw" style="border-color:${L2.color};${L2.dashed ? "border-top-style:dashed;" : ""}"></i>
-      <span class="t">${esc(L2.cadId && String(L2.name || "").toLowerCase() !== cadLayerName(L2).toLowerCase() ? L2.name : nm)}${code && code !== nm ? `<small>${esc(code)}</small>` : ""}</span>${railLyrSw(L2.visible)}</button>`;
+      <span class="t">${esc(L2.cadId && String(L2.name || "").toLowerCase() !== cadLayerName(L2).toLowerCase() ? L2.name : (L2.cadId ? cadMeaning(L2) : nm))}${code && code !== nm ? `<small>${esc(code)}${L2.cadId && cadTppLayer(cadLayerName(L2)) ? " · 🌳" : ""}</small>` : ""}</span>${railLyrSw(L2.visible)}</button>`;
   };
   layerGroups().forEach(g => {
     if(g.kind === "cad"){
       const on = g.layers.filter(l => l.visible).length, all = g.layers.length;
       h += `<div class="rp-lrdraw"><button type="button" class="rp-lr head" onclick="lgVis('${g.key}', ${on ? "false" : "true"});renderRail()" role="switch" aria-checked="${on > 0}">
-        <span class="ic">📐</span><span class="t">${esc(g.label)}<small>CAD drawing · ${on} of ${all} layers on — tap to turn ${on ? "all off" : "all on"}</small></span>${railLyrSw(on === all, on > 0)}</button>` + cadFadeHtml(g.cid);
+        <span class="ic">📐</span><span class="t">${esc(g.label)}<small>CAD drawing · ${on} of ${all} layers on — tap to turn ${on ? "all off" : "all on"}</small></span>${railLyrSw(on === all, on > 0)}</button>` + cadFadeHtml(g.cid) +
+        `<button type="button" class="rp-lr cmpdrw" onclick="lgTppOnly('${g.key}');renderRail()"><span class="ic">🌳</span><span class="t">Tree protection layers only<small>The works, limits, removals, services and trees — no labels or survey shots</small></span></button>` +
+        `<div class="rp-cap">A type's switch: ON → SOME (only its tree-protection layers) → OFF</div>`;
       const by = {}; g.layers.forEach(L2 => (by[cadTypeOfLayer(L2)] = by[cadTypeOfLayer(L2)] || []).push(L2));
       CAD_TYPES.filter(([t]) => by[t]).forEach(([t, lab]) => {
         const ls = by[t], v = ls.filter(l => l.visible).length, k = g.cid + "|" + t, op = !!railLyrOpen[k];
@@ -26472,7 +26671,7 @@ function railLayerRows(){
           <button type="button" class="rp-lrx" onclick="railLyrToggle('${k}')" aria-label="${op ? "Close" : "Open"} ${esc(lab)}">${op ? "▾" : "▸"}</button>
           <button type="button" class="rp-lr typ" onclick="lgTypeVis('${g.key}','${t}');renderRail()" role="switch" aria-checked="${v > 0}">
             ${S ? `<i class="rp-lsw" style="border-color:${S.color};${S.pat ? "border-top-style:dashed;" : ""}"></i>` : ""}
-            <span class="t">${esc(lab)}<small>${ls.length} layer${ls.length === 1 ? "" : "s"}${v && v < ls.length ? ` · ${v} on` : ""}</small></span>${railLyrSw(v === ls.length, v > 0)}</button></div>
+            <span class="t">${esc(lab)}<small>${ls.length} layer${ls.length === 1 ? "" : "s"}${lgTypeState(ls) === "tpp" ? ` · SOME 🌳 — the ${v} that bear on tree protection` : v && v < ls.length ? ` · ${v} on` : ""}</small></span>${railLyrSw(v === ls.length, v > 0)}</button></div>
           <div class="rp-lrsub" data-open="${op ? 1 : 0}" style="${op ? "" : "display:none"}">${ls.map(L2 => leaf(L2, true)).join("")}</div>`;
       });
       h += `<button type="button" class="rp-lr cmpdrw" onclick="cmpStart('${g.cid}')"><span class="ic">⇄</span><span class="t">Compare with a revision…<small>Which changes reach the trees' protection zones</small></span><span class="go">›</span></button>`;
@@ -27536,7 +27735,7 @@ async function runSingleExport(opt){
          features per candidate position is not a thing a phone can do. Tens on a
          sheet, and their pixel boxes cached. */
       const vis = [];
-      L2.features.forEach(f=>{
+      (cadLblFeats(L2, c) || L2.features).forEach(f=>{
         const bb = featureBBox(f);
         if(bb && (bb.s > b.getNorth() || bb.n < b.getSouth() ||
                   bb.w > b.getEast()  || bb.e < b.getWest())) return;
