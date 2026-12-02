@@ -648,6 +648,14 @@
   .wotab .over{ color:#b3261e; font-weight:700 }
   /* v237: CAD drawings */
   .cadopt, .cadlyr{ display:flex; gap:10px; align-items:flex-start; padding:8px 4px; border-bottom:1px solid #e3e9e4; cursor:pointer }
+  /* v249 — quick picks for a drawing with hundreds of layers */
+  .cadquick{ display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 8px }
+  .cadquick button{ flex:1 1 200px; min-height:42px; border-radius:10px; font-weight:700; font-size:14px; padding:8px 10px }
+  .cadquick button small{ font-weight:600; opacity:.85 }
+  .cadquick button.primary{ background:#1d7a45; color:#fff; border:1px solid #155e34 }
+  .cadfind{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; position:sticky; top:0; z-index:2; background:var(--surface); padding:4px 0 }
+  .cadfind input{ flex:1 1 220px; min-width:0; font-size:16px; padding:9px 10px; border:1px solid #c9d3cc; border-radius:9px }
+  .cadfind small{ color:#5b6b60; min-width:52px }
   .cadopt input, .cadlyr input{ width:20px; height:20px; margin-top:2px; flex:0 0 auto }
   .cadopt small, .cadlyr small{ display:block; font:12.5px var(--sans); color:#5a7062; margin-top:1px }
   .cadlyr .sw{ flex:0 0 14px; height:14px; margin-top:4px; border:1px solid #9fb0a5; border-radius:3px }
@@ -3120,7 +3128,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-01 · v248";
+const APP_BUILD  = "2026-12-01 · v250";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -5531,6 +5539,7 @@ function removeRefLayers(ids, what, quiet){
   const folder = !!proj && !showAllProjects;
   if(!quiet && !confirm(`Remove ${what}? Trees are not affected.` +
       (folder ? `\n\n${ids.length === 1 ? "It is" : "They are"} also taken out of the project folder, so your other devices drop ${ids.length === 1 ? "it" : "them"} too.` : ""))) return false;
+  cadStyleRemember(refLayers.filter(l => ids.indexOf(l.id) >= 0));     // v249: a later copy of the drawing takes them back
   refLayers = refLayers.filter(l => ids.indexOf(l.id) < 0);
   ids.forEach(id => { delete labelCfg[id]; idbDelLayer(id); if(lsSel) lsSel.delete(id); });
   persistLabelCfg(); drawRefLayers(); renderLayerList(); buildLegend();
@@ -24636,7 +24645,15 @@ function cadPaint(){
   if(!opts.length) h += `<div class="mini">The coordinates aren't a UTM or MTM position in Ontario, so it is drawn on a local grid — you place it by matching points.</div>`;
   h += `<div class="row2" style="margin-top:6px"><div class="fld"><label>Drawing units${w.wld ? " <small>(set by the world file)</small>" : ""}</label><select ${w.wld ? "disabled " : ""}onchange="cadSet('units', this.value)">${CAD_UNIT_NAMES.map(([k, n]) => `<option value="${k}"${+w.unitsCode === k ? " selected" : ""}>${n}${k === 6 && w.noUnits ? " (not stated in the file)" : ""}</option>`).join("")}</select></div>
     <div class="fld"><label>Bring in</label><div class="pschips" style="margin:0">${[["text", "Text"], ["hatch", "Fills"], ["blocks", "Symbols"]].map(([k, l]) => `<button type="button" class="${w.what[k] ? "on" : ""}" onclick="cadSet('what','${k}')">${l}</button>`).join("")}</div></div></div>`;
-  h += `<div class="stath" style="margin-top:10px">Layers <small id="cadNOn">${nOn} of ${names.length} ticked</small> <button type="button" class="wchip" onclick="cadAll(1)">All</button> <button type="button" class="wchip" onclick="cadAll(0)">None</button></div><div id="cadLayers">`;
+  h += `<div class="stath" style="margin-top:10px">Layers <small id="cadNOn">${nOn} of ${names.length} ticked</small> <button type="button" class="wchip" onclick="cadAll(1)">All</button> <button type="button" class="wchip" onclick="cadAll(0)">None</button></div>`;
+  { const known = cadKnownNames(w), nSame = names.filter(nm => known.has(nm.toLowerCase()) && w.layers[nm].n > 0).length;
+    h += `<div class="cadquick">` +
+      (nSame ? `<button type="button" class="primary" onclick="cadSameAsBefore()">⚡ Same as last time <small>(${nSame} layer${nSame === 1 ? "" : "s"})</small></button>` : "") +
+      `<button type="button" class="alt" onclick="cadTppPick()">🌳 Tree protection plan</button>` +
+      `<button type="button" class="alt" onclick="cadSkipClutter()">✂ Skip labels, arrows &amp; survey points</button></div>
+      <div class="cadfind"><input id="cadFilter" type="search" placeholder="Find layers — e.g. PR-CURB, SAN, phase2" value="${esc(w.filter || "")}" oninput="cadFilterSet(this.value)" autocomplete="off">
+      <small id="cadShown"></small><button type="button" class="wchip" onclick="cadTickShown(1)">Tick shown</button><button type="button" class="wchip" onclick="cadTickShown(0)">Untick shown</button></div>`; }
+  h += `<div id="cadLayers">`;
   h += names.map((nm, k) => { const l = w.layers[nm], why = [l.off ? "off in the drawing" : "", l.frozen ? "frozen" : "", /^defpoints$/i.test(nm) ? "construction points" : ""].filter(Boolean).join(", ");
     const parts = [l.lines.length ? l.lines.length + " line" + (l.lines.length === 1 ? "" : "s") : "", l.polys.length ? l.polys.length + " fill" + (l.polys.length === 1 ? "" : "s") : "",
                    l.texts.length ? l.texts.length + " text" : "", l.blocks ? l.blocks + " symbol" + (l.blocks === 1 ? "" : "s") : "",
@@ -24664,6 +24681,7 @@ function cadPaint(){
       <div class="btnrow"><button type="button" class="alt" onclick="cadMatchStart()">⌖ Match points…</button><button type="button" class="alt" onclick="cadNudgeStart()">⤧ Shift / rotate…</button></div>`;
   }
   $("cadBody").innerHTML = h;
+  if(w.filter) cadFilterRows();
   $("cadBtns").innerHTML = w.isNew
     ? `<button type="button" class="primary" onclick="cadBringIn()">${w.crs === "local" ? "Next: place it" : "Bring it in"}</button><button type="button" onclick="cadW=null;closeCad()">Cancel</button>`
     : `<button type="button" class="primary" onclick="cadApply()">Apply</button><button type="button" onclick="closeCad()">Close</button><button type="button" class="alt" onclick="cadRemove('${w.cid}')">Remove this drawing</button>`;
@@ -24828,6 +24846,136 @@ function cadSave(w){
   return idbPutLayer(rec).catch(() => toast("Drawing shown, but too large to keep on this device", true));
 }
 function cadFromRec(rec){ return Object.assign({}, rec, { isNew:false, base:null }); }
+/* ---- v249: A NEW COPY OF A DRAWING PICKS UP WHERE THE OLD ONE LEFT OFF -----------------
+   Chris removed the original OPLAN, then brought in the revision as a new drawing. A CAD
+   layer's key is "cad:<drawing id>:<layer name>", so the legend groups ("Existing
+   features", "Proposed features"), the names he gave them, his saved map set-ups and the
+   layers' colours all pointed at the drawing that was gone. Now:
+   · each CAD layer's style is remembered by its LAYER NAME when it is removed
+     (st_cadstyle), and a later drawing's layer of the same name takes it back;
+   · keys for a drawing no longer on the device are moved to the new drawing's layer of
+     the same name — in the legend (titles, hidden, groups) and in every saved set-up;
+   · "Same as last time" ticks the layers this project used before, from all of that and
+     from the layers ticked when a drawing was last brought in (st_cadpicks). */
+const CAD_STYLE_KEY = "st_cadstyle", CAD_PICKS_KEY = "st_cadpicks";
+function cadMem(k){ try{ return JSON.parse((STORE && STORE.getItem(k)) || "{}") || {}; }catch(e){ return {}; } }
+function cadMemPut(k, v){ try{ STORE && STORE.setItem(k, JSON.stringify(v)); }catch(e){} }
+/* "cad:c1x:trh-pr-ep-phase1" (or "lyr:cad:…", or "…:text") → { cid, name } */
+function cadKeyParts(k){ const m = /^(?:lyr:)?cad:([^:]+):(.+)$/.exec(String(k || "")); return m ? { cid:m[1], name:m[2] } : null; }
+function cadStyleRemember(layers){
+  const mem = cadMem(CAD_STYLE_KEY); let n = 0;
+  layers.forEach(L2 => { const q = L2.cadId && cadKeyParts(L2.src); if(!q) return; mem[q.name] = layerStyleOf(L2); n++; });
+  if(n) cadMemPut(CAD_STYLE_KEY, mem);
+}
+function cadPicksRemember(w){
+  const proj = lcName(currentProject() || "") || "*", mem = cadMem(CAD_PICKS_KEY), had = new Set(mem[proj] || []);
+  cadLayerNames(w).forEach(nm => { if(w.picks[nm]) had.add(nm.toLowerCase()); });
+  mem[proj] = [...had].slice(-600); cadMemPut(CAD_PICKS_KEY, mem);
+}
+/* Layer names this project has used before — what "Same as last time" ticks. */
+function cadKnownNames(w){
+  const out = new Set(), live = new Set(Object.keys(cadDocs || {}).filter(c => !w || c !== w.cid));
+  const take = k => { const q = cadKeyParts(k); if(q) out.add(q.name.replace(/:text$/, "")); };
+  Object.keys(legendCfg.titles || {}).forEach(take); Object.keys(legendCfg.hidden || {}).forEach(take);
+  (legendCfg.groups || []).forEach(gp => (gp.keys || []).forEach(take));
+  presetsFor(currentProject() || "").forEach(st => (st.layers || []).forEach(take));
+  (cadMem(CAD_PICKS_KEY)[lcName(currentProject() || "") || "*"] || []).forEach(n => out.add(n));
+  Object.keys(cadMem(CAD_STYLE_KEY)).forEach(n => out.add(n.replace(/:text$/, "")));
+  refLayers.filter(L2 => L2.cadId && live.has(L2.cadId)).forEach(L2 => take(L2.src));
+  return out;
+}
+function cadSameAsBefore(){
+  const w = cadW; if(!w) return;
+  const known = cadKnownNames(w), names = cadLayerNames(w);
+  const hit = names.filter(nm => known.has(nm.toLowerCase()) && w.layers[nm].n > 0);
+  if(!hit.length){ toast("Nothing to go on yet — this project hasn't used a drawing's layers before", true); return; }
+  names.forEach(nm => w.picks[nm] = hit.indexOf(nm) >= 0);
+  cadPaint(); toast(`${hit.length} layer(s) ticked — the ones this project used before`);
+}
+/* One tap off for what a plan never wants: labels, notes, flow arrows, survey shots,
+   construction and no-plot layers, viewports. A tree layer's size labels are kept. */
+function cadClutter(nm){
+  if(/tree.*desc/i.test(nm)) return false;
+  return /(^|\$)0$|^0-|defpoints|no ?plot|xref|viewport|(^|[-_ $])(text|txt|anno|notes?|label|lbl|desc|tag)([-_ $]|$)|-text|text-|farrow|flow arrow|continuation arrow|survey-points|-points$|hatch-text|sheet|title ?block|border|legend/i.test(nm);
+}
+/* v250 — 🌳 TREE PROTECTION PLAN: the layers a TPP is drawn from, by what their names say.
+   Chris: "will this identify the layers best suited to a tree preservation plan?" — and
+   he chose Phase 2, utility locates (SUE), the electrical layout and trees-not-surveyed
+   on top of the core. Core: trees and their size labels; limits of disturbance, project
+   and grading limits, hoarding, silt fence / sediment control, ditches; removals; lot,
+   street and easement lines; proposed and existing curb, gutter, edge of pavement, top of
+   curb, sidewalk, driveways, asphalt, gravel, grass, fences, walls, buildings; sanitary,
+   storm and water mains and their structures; surveyed utilities and pedestals; overhead
+   wires. Never: labels and the rest of cadClutter, his own silv-econ layers, legend
+   symbols, pavement markings, alignments, spot grades, parcel-fabric working layers. */
+function cadTppLayer(nm){
+  if(/requested removals/i.test(nm)) return true;
+  if(cadClutter(nm)) return false;
+  if(/silv-econ|c-util-.*symb|bars used|pavemarks|tactile|p-align|loss of signal|limit of investigation|sue-misc|streetname|house no|original property|before adjusting|parcel fabric|grade-spot/i.test(nm)) return false;
+  if(/tree|tre\b|veg|shrub|hedge/i.test(nm)) return true;
+  if(/limit|grading|hoard|protect|silt|sediment|esc-|ditch|overhead/i.test(nm)) return true;
+  if(/remov|demo/i.test(nm)) return true;
+  if(/lot line|lot-line|property|prop-line|easement|row-line/i.test(nm)) return true;
+  if(/sue-/i.test(nm)) return true;
+  if(/electrical layout|^elec-|powr|pole|light|duct|cct|sl-line|-db$/i.test(nm)) return true;
+  const works = /curb|gut|(^|[-_$ ])ep([-_ ]|$)|edge|swalk|sidewalk|walk|dwy|driveway|asph|pav|grass|sod|blvd|boulevard|san|stm|storm|wtr|water|wm\b|culv|sewer|main|str([-_ ]|$)|mh\b|cb\b|catch|valve|hydrant|retain|wall|fence|bldg|build|hatch|cut|pipe|gravel|(^|[-_ ])tc([-_ ]|$)|util|pillar/i;
+  if(/(^|[$_ -])(pr|ex|prop|exist|survey)[-_]/i.test(nm) && works.test(nm)) return true;
+  if(/^p-stm-pipe$/i.test(nm)) return true;
+  return false;
+}
+function cadTppPick(){
+  const w = cadW; if(!w) return;
+  const names = cadLayerNames(w), hit = names.filter(nm => cadTppLayer(nm) && w.layers[nm].n > 0);
+  if(!hit.length){ toast("No layer names here say trees, works, services or limits — pick them with Find", true); return; }
+  names.forEach(nm => w.picks[nm] = hit.indexOf(nm) >= 0);
+  w.filter = ""; cadPaint();
+  toast(`${hit.length} of ${names.length} layers ticked for a tree protection plan — check the list, and add or drop with Find`);
+}
+function cadSkipClutter(){
+  const w = cadW; if(!w) return; let n = 0;
+  cadLayerNames(w).forEach(nm => { if(w.picks[nm] && cadClutter(nm)){ w.picks[nm] = false; n++; } });
+  cadPaint(); toast(n ? `${n} layer(s) of labels, arrows, survey points and the like unticked` : "Nothing like that is ticked");
+}
+function cadFilterSet(v){ if(!cadW) return; cadW.filter = String(v || ""); cadFilterRows(); }
+function cadFilterMatch(nm, f){ const ws = String(f || "").toLowerCase().split(/\s+/).filter(Boolean); const n = nm.toLowerCase(); return ws.every(x => n.indexOf(x) >= 0); }
+function cadFilterRows(){
+  const w = cadW; if(!w) return; const names = cadLayerNames(w); let shown = 0;
+  document.querySelectorAll("#cadLayers .cadlyr").forEach((el, k) => { const on = cadFilterMatch(names[k], w.filter); el.style.display = on ? "" : "none"; if(on) shown++; });
+  const s = $("cadShown"); if(s) s.textContent = w.filter ? `${shown} shown` : "";
+}
+function cadTickShown(on){
+  const w = cadW; if(!w) return;
+  cadLayerNames(w).forEach(nm => { if(cadFilterMatch(nm, w.filter)) w.picks[nm] = !!on && w.layers[nm].n > 0; });
+  cadPaint();
+}
+/* After a NEW drawing's layers are made: give it what a removed drawing's layers had. */
+function cadRebind(w){
+  const live = new Set(Object.keys(cadDocs || {}).filter(c => c !== w.cid));
+  const mine = refLayers.filter(L2 => L2.cadId === w.cid), byName = {};
+  mine.forEach(L2 => { const q = cadKeyParts(L2.src); if(q) byName[q.name] = L2; });
+  const move = k => { const pre = /^lyr:/.test(k) ? "lyr:" : "", q = cadKeyParts(k);
+    if(!q || q.cid === w.cid || live.has(q.cid) || !byName[q.name]) return k;
+    return pre + layerKitKey(byName[q.name]); };
+  let moved = 0;
+  const T = legendCfg.titles || {}, H = legendCfg.hidden || {};
+  Object.keys(T).forEach(k => { const n = move(k); if(n !== k){ if(!(n in T)) T[n] = T[k]; delete T[k]; moved++; } });
+  Object.keys(H).forEach(k => { const n = move(k); if(n !== k){ H[n] = H[k]; delete H[k]; moved++; } });
+  (legendCfg.groups || []).forEach(gp => { gp.keys = [...new Set((gp.keys || []).map(k => { const n = move(k); if(n !== k) moved++; return n; }))]; });
+  Object.keys(mapPresets).forEach(pk => (mapPresets[pk] || []).forEach(st => { if(Array.isArray(st.layers)) st.layers = [...new Set(st.layers.map(k => { const n = move(k); if(n !== k) moved++; return n; }))]; }));
+  /* styles: the device's memory first, then the project setup's last agreed copy */
+  const mem = cadMem(CAD_STYLE_KEY), kb = (kitBase[currentProject() || ""] || {}).json;
+  let kitL = {}; try{ kitL = (JSON.parse(kb || "{}").layers) || {}; }catch(e){}
+  const kitBy = {}; Object.keys(kitL).forEach(k => { const q = cadKeyParts(k); if(q && !live.has(q.cid) && q.cid !== w.cid) kitBy[q.name] = kitL[k]; });
+  let styled = 0;
+  Object.keys(byName).forEach(nm => { const v = mem[nm] || kitBy[nm]; if(v){ layerStyleInto(byName[nm], v); styled++; } });
+  /* a group's own colour and dashes, and its members shown in the key */
+  (legendCfg.groups || []).forEach(gp => { const keys = gp.keys || [];
+    mine.forEach(L2 => { if(keys.indexOf("lyr:" + layerKitKey(L2)) < 0) return;
+      if(gp.color) L2.color = gp.color; if(!gp.vary) L2.dashed = !!gp.dashed; L2.legend = true; }); });
+  if(moved){ persistLegendCfg(); persistMapPresets(); }
+  if(moved || styled){ persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend(); }
+  return { moved, styled };
+}
 function cadBringIn(){
   const w = cadW; if(!w) return;
   if(!cadLayerNames(w).some(n => w.picks[n])){ toast("Tick at least one layer", true); return; }
@@ -24835,14 +24983,16 @@ function cadBringIn(){
   cadPrepare(w);
   if(w.crs === "local"){ w.isNew = false; w.T = null; cadSave(w); cadMatchStart(); return; }
   w.T = CAD_I.slice(); w.placed = w.wld ? "world" : "crs"; w.isNew = false;
-  cadMakeLayers(w); cadSave(w); cadZoom(w);
+  cadMakeLayers(w); cadSave(w); cadZoom(w); cadPicksRemember(w);
+  const rb = cadRebind(w);
   cadCheckBar(w);
+  if(rb.moved || rb.styled) toast(`Picked up from before: ${rb.styled} layer style(s)${rb.moved ? ", your legend groups and saved set-ups" : ""}`);
 }
 function cadApply(){
   const w = cadW; if(!w) return;
   closeCad(); cadPrepare(w);
   if(!w.T){ if(w.crs === "local"){ cadSave(w); cadMatchStart(); return; } w.T = CAD_I.slice(); w.placed = w.wld ? "world" : "crs"; }
-  cadMakeLayers(w); cadSave(w); toast("Drawing updated"); if(w.placed === "world") cadZoom(w);
+  cadMakeLayers(w); cadSave(w); cadPicksRemember(w); cadRebind(w); toast("Drawing updated"); if(w.placed === "world") cadZoom(w);
 }
 function cadZoom(w){
   /* v248: to the drawing, not to a stray text at the drawing's origin — the edges are
@@ -24856,10 +25006,12 @@ function cadZoom(w){
 }
 /* After it lands: does it line up? Three ways to put it right, or done. */
 function cadCheckBar(w){
+  cadBarCid = w.cid;
   $("cadBarMsg").textContent = `${w.name} — does it line up with the aerial?`;
   $("cadBarBtns").innerHTML = `<button type="button" onclick="cadBarClose()">✓ Looks right</button><button type="button" class="alt" onclick="cadBarClose();cadNudgeStart('${w.cid}')">⤧ Shift / rotate</button><button type="button" class="alt" onclick="cadBarClose();cadMatchStart('${w.cid}')">⌖ Match points</button>`;
   $("cadBar").classList.add("show");
 }
+let cadBarCid = "";
 function cadBarClose(){ $("cadBar").classList.remove("show"); }
 function openCadManage(cid){
   const rec = cadDocs[cid]; if(!rec){ toast("That drawing isn't on this phone", true); return; }
@@ -24874,6 +25026,7 @@ function cadRemove(cid){
   /* v247: through the one remover, so the drawing's layers leave the project folder too. */
   removeRefLayers(refLayers.filter(L2 => L2.cadId === cid).map(L2 => L2.id), "", true);
   idbDelLayer("__cad_" + cid); delete cadDocs[cid];
+  if(cadBarCid === cid) cadBarClose();          // v249: not "does it line up?" for a drawing that's gone
   closeCad(); cadW = null; drawRefLayers(); renderLayerList(); buildLegend();
   toast("Drawing removed");
 }
