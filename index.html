@@ -75,6 +75,35 @@
   .lgroup{ border:1px solid #9fb0a5; border-radius:12px; padding:8px; margin-bottom:9px; background:rgba(29,122,69,.05) }
   .lgroup .lghead{ display:flex; gap:8px; align-items:flex-start; cursor:pointer; padding:2px 2px 4px }
   .lgroup .lghead .nm{ font-size:14px; font-weight:600; line-height:1.3 } .lgroup .lgtw{ width:14px; flex:0 0 auto }
+  /* v251 — a drawing's layers by type: chips to switch a whole type, and sub-groups */
+  .tzctype{ border-top:1px solid #e3e9e4; padding:6px 0 }
+  .tzcopt{ margin:8px 0 10px } .tzcopt label, .tzctype > label{ display:flex; gap:9px; align-items:center; text-transform:none; letter-spacing:0; font-size:14px; font-weight:500; color:inherit }
+  .tzcopt input, .tzctype input{ width:20px; height:20px; flex:0 0 auto }
+  .tzctype details{ margin:4px 0 2px 26px } .tzctype summary{ font-size:13px; color:#1d7a45; cursor:pointer; padding:3px 0 }
+  .tzctype .tzcl{ display:block; font-size:13px; padding:3px 0 } .tzctype .tzcl .mini{ margin-left:4px }
+  table.tzcex{ width:100%; border-collapse:collapse; font-size:12.5px } table.tzcex th, table.tzcex td{ border:1px solid #c9d3cc; padding:4px 6px; text-align:left; vertical-align:top }
+  .tpzhits{ margin:6px 0 8px; padding:7px 8px; border:1px solid #f0c36d; background:#fff8e6; border-radius:9px; font-size:12.5px; color:#3a2f12 }
+  .tpzhits > b{ display:block; margin-bottom:4px; font-size:12.5px }
+  .tpzhits .tzrow{ display:flex; align-items:center; gap:7px; padding:2px 0; border-top:1px dashed #efd9a3 }
+  .tpzhits .tzrow:first-of-type{ border-top:0 }
+  .tpzhits .sw{ width:12px; height:12px; border-radius:3px; flex:0 0 auto; border:1px solid rgba(0,0,0,.25) }
+  .tpzhits .tzn{ flex:1; font-weight:700; word-break:break-word } .tpzhits .tzn small{ display:block; font-weight:500; color:#7a6a3f }
+  .tpzhits .tzd{ font-weight:800; white-space:nowrap }
+  .annrow.annfocus{ outline:3px solid #1d7a45; outline-offset:3px; border-radius:10px; background:rgba(29,122,69,.06) }
+  .cadlbl{ white-space:nowrap; font-weight:700; letter-spacing:.02em; line-height:1; pointer-events:none;
+    text-shadow:0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff }
+  .lglbl{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:2px 0 6px; font-size:13px }
+  .lglbl select{ font-size:14px; padding:5px 6px; border-radius:8px; border:1px solid #9fb0a5; width:auto !important; flex:0 1 auto; max-width:100%; min-height:34px }
+  .lglbl button.on{ background:#1d7a45; color:#fff; border-color:#155e34 }
+  .lgtypes{ display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 6px }
+  .lgtypes button{ font-size:12.5px; font-weight:700; padding:6px 10px; border-radius:16px; border:1px solid #9fb0a5; background:#fff; color:#5b6b60; min-height:32px }
+  .lgtypes button.on{ background:#1d7a45; color:#fff; border-color:#155e34 }
+  .lgtypes .tsw{ display:inline-block; width:18px; height:0; border-top-width:3px; vertical-align:middle; margin-right:6px; background:#fff; border-radius:1px }
+  .lgtypes button.some{ background:#d7eadf; color:#155e34; border-color:#1d7a45 }
+  .lgsub{ border-left:3px solid #c9d3cc; margin:6px 0 6px 4px; padding-left:8px }
+  .lgsub .lghead{ display:flex; gap:8px; align-items:center; cursor:pointer; padding:4px 2px }
+  .lgsub .lghead .nm{ font-size:13.5px; font-weight:700; flex:1 }
+  .lgsub .lghead button{ min-width:52px; font-weight:700 }
   .lgroup .lrbtns{ padding-left:22px; margin:2px 0 8px } .lgroup .lrbtns button, .lsbar button{ padding:7px 10px; font-size:12px; border-radius:8px; border:1px solid var(--line2); background:#fff; color:#0d1a13 }
   .lsbar{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 9px } .lsbar button.danger{ color:#b3261e; border-color:#e2a49e }
   .lsbar button:disabled{ opacity:.45 }
@@ -1341,6 +1370,7 @@
         <button class="menuitem" onclick="openAnn()">Notes &amp; arrows on the map</button>
         <div class="mini" style="padding:10px 4px 8px">Report tables</div>
         <button class="menuitem" onclick="exportScheduleA()">Schedule A<small class="msub"><span class="msep"> — </span>tree inventory table</small></button>
+        <button class="menuitem" onclick="closeMenu();openTzc()">Drawing layers in the TPZ<small class="msub"><span class="msep"> — </span>a column for the tree table</small></button>
         <button class="menuitem" onclick="exportSpeciesByLocation()">Table 1<small class="msub"><span class="msep"> — </span>species by location</small></button>
         <button class="menuitem" onclick="exportPlantList()">Landscaping plant list</button>
         <button class="menuitem" onclick="exportYRCompensation()">York Region compensation table</button>
@@ -1717,7 +1747,7 @@
       fence does not say 340 m.</div>
     <div class="stath" style="margin:14px 0 6px">Groups</div>
     <div id="legGroups"></div>
-    <div class="btnrow"><button class="alt" onclick="legGroupAdd()">＋ New group</button></div>
+    <div class="btnrow"><button class="alt" onclick="legGroupAdd()">＋ New group</button><button class="alt" onclick="legGroupByType()">Group drawing layers by type</button></div>
     <div class="stath" style="margin:14px 0 6px">Every legend item</div>
     <div id="legItems"></div>
     <div class="btnrow"><button onclick="closeLegendCfg()">Close</button></div>
@@ -2205,6 +2235,15 @@
 </div>
 
 <!-- ===== document assembly ===== -->
+<div class="sheet" id="tzcSheet">
+  <div class="sheet-inner">
+    <div class="grab"></div>
+    <h2>Drawing layers in the TPZ</h2>
+    <div class="hint">A column for the tree table: the proposed works from the CAD drawing that come inside each tree's protection zone, and how close. It counts the layers chosen here, whether or not they are switched on on the map.</div>
+    <div id="tzcBody"></div>
+    <div class="btnrow"><button class="primary" onclick="closeTzc()">Done</button></div>
+  </div>
+</div>
 <div class="sheet" id="docSheet">
   <div class="sheet-inner">
     <div class="grab"></div>
@@ -3128,7 +3167,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-01 · v250";
+const APP_BUILD  = "2026-12-02 · v254";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -4132,8 +4171,10 @@ async function initMap(){
   fmap.getPane("labelPane").style.pointerEvents = "none";
 
   pinRenderer = L.canvas({ padding: 0.4, pane: "pinPane" });
-  refRenderer = L.canvas({ padding: 0.4, pane: "refPane" });
+  /* v251: a few pixels either side of a thin line count as a tap on it */
+  refRenderer = L.canvas({ padding: 0.4, pane: "refPane", tolerance: 6 });
   refGroup = L.layerGroup().addTo(fmap);
+  fmap.on("click", refTapFallback);
   pinLayer = L.layerGroup().addTo(fmap);
   labelLayer = L.layerGroup().addTo(fmap);
   const lui=$("layerUpInput");
@@ -4685,6 +4726,7 @@ const LABEL_MAX = 90;
    plan showed T8. */
 function treeLabelValue(t, f, seq, units){
   if(f === "HLTH_CODE") return healthCode(t.HEALTH);
+  if(f === "TPZ_LAYERS") return tzcText(t);          // v253: as set in "Drawing layers in the TPZ"
   if(f === "TREE_NO"){
     /* seq is the export's north-to-south position, the same fallback Schedule A
        uses when a tree recorded before TREE_NO existed has none. On screen there
@@ -4803,6 +4845,7 @@ function prettyField(f){
 function renderLabels(){
   if(!labelLayer || !fmap) return;
   labelLayer.clearLayers();
+  try{ cadLblRender(); }catch(e){}            // v251: drawing line labels, under the trees' own
   const z = fmap.getZoom(), bb = fmap.getBounds();
   let n = 0;
 
@@ -4987,6 +5030,37 @@ function drawRefLayers(){
   });
   if(skipped) setStatus(`Showing ${drawn} of the layer features here — zoom in for the rest`);
   renderLabels();
+}
+/* v251 — A TAP ON A DRAWING'S LINE OPENS IT. Chris: "when i tap on a feature nothing
+   happens, i want to be able to see what the layer is and feature." The trees are drawn
+   on their own canvas in a pane above the reference layers, and that canvas covers the
+   whole map — so it took every tap, and a tap that missed a tree went to the map, never
+   to the line beneath. Now the map's own click (which only fires when no tree was hit)
+   looks for the topmost reference feature under the finger — a line or point before a
+   fill — and opens its pop-up: layer name, CAD layer, ＋ Tree here, Set fields. Not
+   while a map tool (draw, notes, identify, measure, select…) or Place is listening. */
+function refTapFallback(e){
+  if(placeMode) return;
+  /* a map tool that owns the tap (draw, note, identify, measure, select, quick draw,
+     work area) — not the rail's own close-on-tap, which is always there */
+  const TOOLS = ["annClick", "drawClick", "identClick", "measClick", "qdClick", "selClick", "waClick"];
+  const ev = (fmap._events && fmap._events.click) || [];
+  if(ev.some(h => h.fn && TOOLS.indexOf(h.fn.name) >= 0)) return;
+  /* v251: a note or arrow being moved goes where the finger lands; a tap ON a note or
+     arrow opens it — they sit over everything, so they are looked for first. */
+  if(annMoving){ annMoveTo(e.latlng); return; }
+  const an = annHitAt(e.containerPoint);
+  if(an){ annOpenOne(an.id); return; }
+  const lp = fmap.latLngToLayerPoint(e.latlng); let hitLine = null, hitPoly = null;
+  const ls = refGroup.getLayers();
+  for(let k = ls.length - 1; k >= 0; k--){
+    const l = ls[k]; if(!l._containsPoint) continue;
+    let inside = false; try{ inside = l._containsPoint(lp); }catch(x){}
+    if(!inside) continue;
+    if(l instanceof L.Polygon){ if(!hitPoly) hitPoly = l; } else { hitLine = l; break; }
+  }
+  const l = hitLine || hitPoly; if(!l) return;
+  l.fire("click", { latlng:e.latlng, layerPoint:lp, containerPoint:e.containerPoint, originalEvent:e.originalEvent });
 }
 function eachRing(co,fn){ if(typeof co[0][0]==="number") fn(co); else co.forEach(c=>eachRing(c,fn)); }
 function eachPoly(co,fn){ if(typeof co[0][0][0]==="number") fn(co); else co.forEach(c=>eachPoly(c,fn)); }
@@ -5348,11 +5422,15 @@ function saveGroupStyle(){
     if(gp.vary){
       l.dashPat = DASH_SET[i % DASH_SET.length].slice();
       l.dashed = l.dashPat.length > 0;
+    } else if(gp.dashed && Array.isArray(gp.dash) && gp.dash.length){
+      /* v254: a type group keeps its own pattern (dash-dot for limits, dotted for SUE) */
+      l.dashPat = gp.dash.slice(); l.dashed = true;
     } else {
       delete l.dashPat;
       l.dashed = !!gp.dashed;
     }
   });
+  if(!gp.dashed) gp.dash = null;
   persistLegendCfg();
   if(mine.length){ persistRefLayers(); drawRefLayers(); }
   renderLayerList(); buildLegend();
@@ -5621,6 +5699,243 @@ function layerGroups(){
   });
   return out;
 }
+/* v251 — A DRAWING'S LAYERS BY TYPE. Chris: "I thought the features would be grouped by
+   type in the legend or layers list … it would be good to turn groups of layers on and
+   off so i can differentiate between them." Sorted by the CAD layer's own name (not the
+   name he may have given it), in the order a tree protection plan reads. */
+const CAD_TYPES = [
+  ["trees", "🌳 Trees"], ["limits", "🚧 Limits & sediment control"], ["removals", "✂ Removals"],
+  ["prsurf", "Proposed — road, curb, sidewalk & driveways"], ["prserv", "Proposed — sewers & watermain"],
+  ["exserv", "Existing — sewers & watermain"], ["exsurf", "Existing — surveyed features"],
+  ["lines", "Lot, street & easement lines"], ["sue", "Utility locates (SUE)"], ["elec", "Electrical & lighting"],
+  ["text", "Text & labels"], ["other", "Other"]];
+function cadTypeLabel(t){ const r = CAD_TYPES.find(x => x[0] === t); return r ? r[1] : "Other"; }
+function cadLayerName(L2){ const q = cadKeyParts(L2.src); return q ? q.name.replace(/:text$/, "") : String(L2.name || ""); }
+function cadTypeOf(nm, textOnly){
+  if(textOnly) return "text";
+  const n = String(nm || "");
+  if(/electrical layout|^elec-|powr|pole|light|duct|cct|sl-line|-db$/i.test(n)) return "elec";
+  if(/sue-|t2ue sue|c-util-overhead|overhead/i.test(n)) return "sue";
+  if(/remov|demo/i.test(n)) return "removals";          // v254: "REMOVALS-VEGETATION" is a removal
+  if(CAD_TREE_RE.test(n) || /silv-econ/i.test(n)) return "trees";
+  if(/limit|grading|hoard|protect|silt|sediment|esc-|ditch/i.test(n)) return "limits";
+  if(/lot line|lot-line|property|prop-line|easement|row-line|streetline|parcel/i.test(n)) return "lines";
+  const serv = /san|stm|storm|wtr|water|wm\b|culv|sewer|main|mh\b|cb\b|catch|valve|hydrant|pipe|cipp/i;
+  if(/(^|[$_ -])(pr|prop)[-_]|^p-/i.test(n)) return serv.test(n) ? "prserv" : "prsurf";
+  if(/(^|[$_ -])(ex|exist)[-_]/i.test(n)) return serv.test(n) ? "exserv" : "exsurf";
+  if(/(^|[$_ -])survey[-_]/i.test(n)) return "exsurf";
+  return "other";
+}
+/* v251 — LINE LABELS FROM THE LAYER NAME. Chris: "can the app auto label the dxf features
+   with the type such as "TRH-PR-SAN-SEWER" would be labeled along its line as
+   "PR-SAN-SEWER" … the label sizes etc should be adjustable and be able to turn on off."
+   Per drawing (st_cadlbl): on/off, size, and the wording — the short code (the CAD layer
+   without the xref prefix and the TRH- the Town of Richmond Hill puts on its layers), in
+   plain words ("Proposed sanitary sewer"), or the full CAD name. Drawn along each line
+   on screen, turned to it and kept right way up, repeated along long lines, never on top
+   of another; only for layers that are switched on. The plan PDF draws them the same. */
+const CAD_LBL_KEY = "st_cadlbl";
+let cadLbl = {}; try{ cadLbl = JSON.parse((STORE && STORE.getItem(CAD_LBL_KEY)) || "{}") || {}; }catch(e){ cadLbl = {}; }
+function cadLblOf(cid){ return Object.assign({ on:false, size:11, mode:"short" }, cadLbl[cid] || {}); }
+function cadLblSet(cid, k, v){
+  const c = cadLblOf(cid); c[k] = k === "size" ? Math.max(7, Math.min(28, +v || 11)) : k === "on" ? !!v : v; cadLbl[cid] = c;
+  try{ STORE && STORE.setItem(CAD_LBL_KEY, JSON.stringify(cadLbl)); }catch(e){}
+  renderLabels(); renderLayerList();
+}
+const CAD_WORDS = { PR:"Proposed", PROP:"Proposed", EX:"Existing", EXIST:"Existing", SAN:"sanitary", STM:"storm", WTR:"water", WM:"watermain",
+  SWALK:"sidewalk", DWY:"driveway", EP:"edge of pavement", TC:"top of curb", GUT:"gutter", STR:"structure", CULV:"culvert", ASH:"asphalt",
+  ASPH:"asphalt", ASPHALT:"asphalt", CONC:"concrete", REMOVALS:"Removal –", SURVEY:"Surveyed", CIPP:"CIPP", LINING:"lining", MAIN:"main",
+  SEWER:"sewer", CURB:"curb", CUT:"cut", GRASS:"grass", GRAVEL:"gravel", FENCE:"fence", LIMIT:"limit", OF:"of", DISTURBANCE:"disturbance",
+  PROJECT:"project", LIMITS:"limits", LOT:"lot", LINE:"line", STREETLINE:"street line", INTERLOCK:"interlock", PIPE:"pipe", STRUCTURE:"structure",
+  BANK:"bank", UTIL:"utility", PILLAR:"pedestal", DITCH:"ditch", SILT:"silt fence", TREE:"tree", PARTIAL:"partial", LEFT:"left", RIGHT:"right",
+  CONCRETE:"concrete", ESC:"erosion control", SEDIMENT:"sediment", TRAPS:"traps", STAGE:"stage",
+  /* v254: utility locate (SUE) and electrical layer words */
+  SUE:"", QLA:"(QL-A)", QLB:"(QL-B)", QLC:"(QL-C)", QLD:"(QL-D)", BE:"buried electric", BT:"Bell", TV:"cable TV", FOC:"fibre", GAS:"gas",
+  UNK:"unknown utility", SYM:"symbols", WV:"valve", CS:"curb stop", MH:"manhole", CB:"catch basin", PED:"pedestal", HP:"hydro pole",
+  LS:"light standard", TL:"traffic light", WIDTH:"width", OVERHEAD:"overhead", EL:"electrical", PRO:"proposed", CCT:"circuit",
+  BRK:"break", POWR:"power", POLE:"pole", SL:"streetlight", GND:"ground", PTRSYM:"symbols", LIGHTING:"lighting", GV:"gas valve", DB:"DB" };
+function cadLblText(L2, mode){
+  const full = cadLayerName(L2).toUpperCase(), tail = full.split("$0$").pop();
+  if(mode === "full") return full;
+  const short = tail.replace(/^TRH[-_ ]/, "");
+  if(mode !== "plain") return short;
+  /* v253: a leading "0-" (a layer parked on 0) is dropped; P- is proposed; REMOVALS reads
+     "Removal –" only in front ("0-REQUESTED REMOVALS" → "Requested removals") */
+  const words = short.replace(/^0[-_ ]+/, "").split(/[-_ ]+/).filter(w => w && !/^(HATCH|DUMB|S)$/.test(w)).map((w, k) => {
+    const ph = /^PHASE(\d+)$/.exec(w); if(ph) return "(Phase " + ph[1] + ")";
+    if(w === "P" && k === 0) return "Proposed";
+    if((w === "C" || w === "V") && k === 0) return "";             // CAD discipline prefixes (C- civil, V- survey)
+    if(w === "WM") return "watermain";
+    if(w === "REMOVALS" && k > 0) return "removals";
+    return Object.prototype.hasOwnProperty.call(CAD_WORDS, w) ? CAD_WORDS[w] : w.toLowerCase(); });
+  const t = words.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : short;
+}
+/* Where the labels go along a set of screen polylines: every `gap` px, on the segment
+   there, turned to it (never upside down), skipped where the segment is shorter than the
+   text or where another label already sits. measure(text) → width in px. */
+function cadLblPlace(lines, size, measure, bounds, max){
+  const out = [], cells = new Map(), C = Math.max(16, size * 2.2);
+  const free = (x, y, w) => { const r = Math.ceil(w / 2 / C); const cx = Math.floor(x / C), cy = Math.floor(y / C);
+    for(let i = -r; i <= r; i++) for(let j = -1; j <= 1; j++) if(cells.has((cx + i) + "," + (cy + j))) return false; return true; };
+  const take = (x, y, w) => { const r = Math.ceil(w / 2 / C); const cx = Math.floor(x / C), cy = Math.floor(y / C);
+    for(let i = -r; i <= r; i++) cells.set((cx + i) + "," + cy, 1); };
+  for(const ln of lines){
+    if(out.length >= max) break;
+    const w = measure(ln.text), gap = Math.max(w * 3, size * 28);
+    let next = gap * 0.5, run = 0;
+    for(let k = 0; k + 1 < ln.pts.length && out.length < max; k++){
+      const a = ln.pts[k], b = ln.pts[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], sl = Math.hypot(dx, dy);
+      if(!sl){ continue; }
+      while(next <= run + sl){
+        const t = (next - run) / sl, x = a[0] + dx * t, y = a[1] + dy * t;
+        next += gap;
+        if(sl < w * 0.9) continue;
+        if(bounds && (x < bounds[0] + w / 2 || y < bounds[1] + size || x > bounds[2] - w / 2 || y > bounds[3] - size)) continue;
+        if(!free(x, y, w)) continue;
+        let ang = Math.atan2(dy, dx) * 180 / Math.PI; if(ang > 90) ang -= 180; if(ang < -90) ang += 180;
+        take(x, y, w); out.push({ x, y, ang, text:ln.text, color:ln.color });
+      }
+      run += sl;
+    }
+  }
+  return out;
+}
+/* The drawing lines to label, in some projection: proj(lat, lon) → [x, y]. */
+function cadLblLines(proj, inView){
+  const lines = [];
+  refLayers.forEach(L2 => {
+    if(!L2.visible || !L2.cadId || L2.textOnly) return;
+    const c = cadLblOf(L2.cadId); if(!c.on) return;
+    const text = cadLblText(L2, c.mode); if(!text) return;
+    L2.features.forEach(f => {
+      if(!f.geom || f.geom.t !== "ln") return;
+      if(inView && !inView(featureBBox(f))) return;
+      eachRing(f.geom.c, r => { if(r.length > 1) lines.push({ text, color:L2.color, size:c.size, pts:r.map(q => proj(q[1], q[0])) }); });
+    });
+  });
+  return lines;
+}
+function cadLblRender(){
+  if(!fmap || !labelLayer || !Object.keys(cadLbl).some(k => cadLbl[k] && cadLbl[k].on)) return;
+  const bb = fmap.getBounds(), sz = fmap.getSize();
+  const inView = b => !b || !(b.s > bb.getNorth() || b.n < bb.getSouth() || b.w > bb.getEast() || b.e < bb.getWest());
+  const lines = cadLblLines((la, lo) => { const p = fmap.latLngToContainerPoint([la, lo]); return [p.x, p.y]; }, inView);
+  const bySize = {}; lines.forEach(l => (bySize[l.size] = bySize[l.size] || []).push(l));
+  const cv = document.createElement("canvas").getContext("2d");
+  Object.keys(bySize).forEach(size => {
+    cv.font = `700 ${size}px sans-serif`;
+    cadLblPlace(bySize[size], +size, t => cv.measureText(t).width, [0, 0, sz.x, sz.y], 350).forEach(q => {
+      const ll = fmap.containerPointToLatLng([q.x, q.y]);
+      L.marker(ll, { pane:"labelPane", interactive:false, icon:L.divIcon({ className:"", iconSize:null, iconAnchor:[0, 0],
+        html:`<div class="cadlbl" style="font-size:${size}px;color:${q.color};transform:translate(-50%,-50%) rotate(${q.ang.toFixed(1)}deg)">${esc(q.text)}</div>` }) }).addTo(labelLayer);
+    });
+  });
+}
+function cadTypeOfLayer(L2){ return cadTypeOf(cadLayerName(L2), !!L2.textOnly); }
+function lgTypeVis(key, t){
+  const ls = lgLayers(key).filter(L2 => cadTypeOfLayer(L2) === t); if(!ls.length) return;
+  const on = !ls.some(L2 => L2.visible);                    // any on → all off; all off → all on
+  ls.forEach(L2 => L2.visible = on);
+  persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend();
+  toast(`${cadTypeLabel(t)}: ${ls.length} layer(s) ${on ? "on" : "off"}`);
+}
+/* The legend, the same way: every drawing layer not already in one of his groups joins
+   a group named for its type (shown as a heading with its layers under it). Only layers
+   switched into the legend print, so this sorts them; it doesn't add 100 rows. */
+function legGroupByType(){
+  let n = 0, made = 0;
+  refLayers.filter(L2 => L2.cadId).forEach(L2 => {
+    const key = "lyr:" + layerKitKey(L2); if(legendGroupOf(key)) return;
+    const t = cadTypeOfLayer(L2); if(t === "text") return;
+    let gp = legendCfg.groups.find(g => g && g.auto === t);
+    if(!gp){ gp = { id:"g" + Date.now().toString(36) + t, name:cadTypeLabel(t).replace(/^[^A-Za-z]+/, ""), keys:[], color:"", kind:"", dashed:false, merge:false, auto:t };
+      legendCfg.groups.push(gp); made++; }
+    gp.keys.push(key); n++;
+  });
+  persistLegendCfg(); if(typeof renderLegendCfg === "function") renderLegendCfg(); buildLegend();
+  toast(n ? `${n} drawing layer(s) sorted into ${made ? made + " new " : ""}type group(s) — layers you show in the legend print under them` : "Every drawing layer is already in a group");
+}
+/* v254 — STYLE BY TYPE. Chris: "When I import the DXF file for a tree protection plan
+   can you confirm that the app groups the various layers [and] symbolizes them by group
+   for easy interpretation and allows for this to be modified." It grouped them; it did
+   not symbolize them — every layer kept the engineer's CAD colour, dozens of reds and
+   blues that meant nothing to a reader of the plan. Now each type has one look on the
+   map, the plan and its legend, applied automatically when the drawing is brought in
+   with 🌳 Tree protection plan (his choice), and by a button otherwise. The legend gets
+   one row per type with its layers listed after it (his choice): "Proposed sewers &
+   watermain — sanitary sewer, storm sewer, water main". Everything stays editable — ✎ on
+   a layer, 🎨 on the legend group — and "CAD colours" puts the drawing's own back. */
+const CAD_TYPE_STYLE = {
+  trees:    { color:"#2e7d32", pat:0, weight:2, fill:10 },
+  limits:   { color:"#ff00ff", pat:3, weight:4, fill:0 },     // magenta: reads over an aerial and on the dark key, where black vanished
+  removals: { color:"#d32f2f", pat:1, weight:2, fill:20 },
+  prsurf:   { color:"#ef6c00", pat:0, weight:2, fill:18 },
+  prserv:   { color:"#8e24aa", pat:0, weight:3, fill:10 },
+  exserv:   { color:"#1e6fd9", pat:1, weight:2, fill:10 },
+  exsurf:   { color:"#7a7a7a", pat:0, weight:1, fill:6 },
+  lines:    { color:"#b0bec5", pat:4, weight:1, fill:0 },
+  sue:      { color:"#00897b", pat:2, weight:2, fill:0 },
+  elec:     { color:"#fbc02d", pat:5, weight:2, fill:0 },
+  other:    { color:"#9e9e9e", pat:0, weight:1, fill:5 } };
+const CAD_TYPE_LEGEND = { trees:"Trees on the drawing", limits:"Limits & sediment control", removals:"Removals",
+  prsurf:"Proposed road, curb, sidewalk & driveways", prserv:"Proposed sewers & watermain", exserv:"Existing sewers & watermain",
+  exsurf:"Existing surveyed features", lines:"Lot, street & easement lines", sue:"Utility locates (SUE)", elec:"Electrical & lighting", other:"Other drawing features" };
+const CAD_BYTYPE_KEY = "st_cadbytype";
+let cadByType = {}; try{ cadByType = JSON.parse((STORE && STORE.getItem(CAD_BYTYPE_KEY)) || "{}") || {}; }catch(e){ cadByType = {}; }
+function cadByTypeSave(){ try{ STORE && STORE.setItem(CAD_BYTYPE_KEY, JSON.stringify(cadByType)); }catch(e){} }
+/* A layer's name in its type's legend row: the plain words without the word the row
+   already says ("Proposed", "Existing", "Removal –"). */
+function cadLegendMember(L2, t){
+  let w = cadLblText(L2, "plain");
+  if(t === "prsurf" || t === "prserv") w = w.replace(/^Proposed\s+/i, "");
+  else if(t === "exserv" || t === "exsurf") w = w.replace(/^(Existing|Surveyed)\s+/i, "");
+  else if(t === "removals") w = w.replace(/^Removal\s+–\s*/i, "");
+  w = w.replace(/^P\s+/, "");
+  return w ? w.charAt(0).toUpperCase() + w.slice(1) : cadLblText(L2, "short");
+}
+function cadStyleByType(cid, quiet){
+  const ls = refLayers.filter(L2 => L2.cadId === cid && !L2.textOnly); if(!ls.length) return 0;
+  const st = cadByType[cid] || (cadByType[cid] = { on:false, orig:{} });
+  ls.forEach(L2 => {
+    const nm = cadLayerName(L2), t = cadTypeOfLayer(L2), S = CAD_TYPE_STYLE[t] || CAD_TYPE_STYLE.other;
+    if(!st.orig[nm]) st.orig[nm] = { color:L2.color, dashed:!!L2.dashed, dashPat:Array.isArray(L2.dashPat) ? L2.dashPat.slice() : null, weight:L2.weight, fill:L2.fill, legend:!!L2.legend };
+    L2.color = S.color; L2.weight = S.weight; L2.fill = S.fill; L2.dashed = S.pat > 0; L2.dashPat = S.pat > 0 ? DASH_SET[S.pat].slice() : null;
+    L2.legend = !!L2.visible;
+    /* its legend group: one per type, shared by every drawing, unless he put the layer
+       in a group of his own */
+    const key = "lyr:" + layerKitKey(L2), own = legendGroupOf(key);
+    if(own && !own.auto) return;
+    let gp = legendCfg.groups.find(g => g && g.auto === t);
+    if(!gp){ gp = { id:"g" + Date.now().toString(36) + t, name:CAD_TYPE_LEGEND[t] || cadTypeLabel(t).replace(/^[^A-Za-z]+/, ""), keys:[], color:"", kind:"line", dashed:false, merge:true, auto:t };
+      legendCfg.groups.push(gp); }
+    if(own && own !== gp) own.keys = own.keys.filter(k => k !== key);
+    gp.merge = true; gp.color = S.color; gp.dashed = S.pat > 0; gp.dash = S.pat > 0 ? DASH_SET[S.pat].slice() : null;
+    if(gp.keys.indexOf(key) < 0) gp.keys.push(key);
+    if(legendCfg.titles[key] == null || legendCfg.titles[key] === "") legendCfg.titles[key] = cadLegendMember(L2, t);
+  });
+  /* the types in the order a tree protection plan reads */
+  const order = CAD_TYPES.map(x => x[0]);
+  const auto = legendCfg.groups.filter(g => g && g.auto).sort((a, b) => order.indexOf(a.auto) - order.indexOf(b.auto));
+  legendCfg.groups = legendCfg.groups.filter(g => !(g && g.auto)).concat(auto);
+  st.on = true; cadByTypeSave();
+  persistLegendCfg(); persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend();
+  if(!quiet) toast(`${ls.length} drawing layers styled by type — change a type with 🎨 in Legend, a layer with ✎`);
+  return ls.length;
+}
+function cadStyleCad(cid){
+  const st = cadByType[cid]; if(!st) return;
+  refLayers.filter(L2 => L2.cadId === cid && !L2.textOnly).forEach(L2 => {
+    const o = st.orig[cadLayerName(L2)]; if(!o) return;
+    L2.color = o.color; L2.dashed = o.dashed; L2.dashPat = o.dashPat; L2.weight = o.weight; L2.fill = o.fill; L2.legend = o.legend;
+    const key = "lyr:" + layerKitKey(L2), gp = legendGroupOf(key);
+    if(gp && gp.auto){ gp.keys = gp.keys.filter(k => k !== key); if(legendCfg.titles[key] === cadLegendMember(L2, cadTypeOfLayer(L2))) delete legendCfg.titles[key]; }
+  });
+  legendCfg.groups = legendCfg.groups.filter(g => !(g && g.auto && !(g.keys || []).length));
+  st.on = false; cadByTypeSave();
+  persistLegendCfg(); persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend();
+  toast("The drawing's own CAD colours are back");
+}
 function lgLayers(key){ return refLayers.filter(L2 => layerGroupKey(L2) === key); }
 function lgToggle(key){ lgOpen[key] = !lgOpen[key]; renderLayerList(); }
 function lgVis(key, on){ lgLayers(key).forEach(L2 => L2.visible = !!on); persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend(); }
@@ -5723,8 +6038,31 @@ function renderLayerList(){
         <button type="button" onclick="lgVis('${g.key}', false)">All off</button>
         <button type="button" onclick="lgReplace('${g.key}')">⟳ Replace with a revision…</button>
         ${g.kind === "cad" ? `<button type="button" onclick="closeLayers();openCadManage('${g.cid}')">Manage</button>` : ""}
+        ${g.kind === "cad" ? ((cadByType[g.cid] || {}).on
+            ? `<button type="button" onclick="cadStyleCad('${g.cid}')" title="Put back the colours the drawing came with">↺ CAD colours</button>`
+            : `<button type="button" onclick="cadStyleByType('${g.cid}')" title="One colour and line style per type, on the map, the plan and the legend">🎨 Style by type</button>`) : ""}
         <button type="button" onclick="lgRemove('${g.key}')">✕ Remove all</button></div>`}
-      ${open ? g.layers.map(row).join("") : ""}
+      ${g.kind === "cad" && !lsSel ? (() => {
+        /* v251: one chip per type — tap to switch the whole type on or off */
+        const by = {}; g.layers.forEach(L2 => (by[cadTypeOfLayer(L2)] = by[cadTypeOfLayer(L2)] || []).push(L2));
+        return `<div class="lgtypes">` + CAD_TYPES.filter(([t]) => by[t]).map(([t, lab]) => { const n = by[t].length, v = by[t].filter(l => l.visible).length;
+          const sw = (cadByType[g.cid] || {}).on ? `<i class="tsw" style="border-color:${(CAD_TYPE_STYLE[t] || CAD_TYPE_STYLE.other).color};border-style:${(CAD_TYPE_STYLE[t] || {}).pat ? "dashed" : "solid"}"></i>` : "";
+          return `<button type="button" class="${v === n ? "on" : v ? "some" : ""}" onclick="lgTypeVis('${g.key}','${t}')" title="${v} of ${n} on">${sw}${esc(lab)} · ${n}</button>`; }).join("") + `</div>` +
+          (() => { const c = cadLblOf(g.cid), ex = g.layers.find(L2 => !L2.textOnly && /(^|[$_ -])PR[-_].*SEWER/i.test(cadLayerName(L2))) || g.layers.find(L2 => !L2.textOnly && /(^|[$_ -])(PR|EX)[-_]/i.test(cadLayerName(L2))) || g.layers.find(L2 => !L2.textOnly) || g.layers[0];
+            return `<div class="lglbl"><b>Line labels</b>
+              <button type="button" class="${c.on ? "on" : ""}" onclick="cadLblSet('${g.cid}','on',${!c.on})">${c.on ? "ON" : "OFF"}</button>
+              <select onchange="cadLblSet('${g.cid}','size',this.value)" title="Size">${[8, 9, 10, 11, 12, 14, 16, 18, 22].map(z => `<option value="${z}" ${z === c.size ? "selected" : ""}>${z} px</option>`).join("")}</select>
+              <select onchange="cadLblSet('${g.cid}','mode',this.value)" title="Wording">
+                <option value="short" ${c.mode === "short" ? "selected" : ""}>Code — ${esc(cadLblText(ex, "short"))}</option>
+                <option value="plain" ${c.mode === "plain" ? "selected" : ""}>Words — ${esc(cadLblText(ex, "plain"))}</option>
+                <option value="full" ${c.mode === "full" ? "selected" : ""}>Full CAD name</option></select></div>`; })(); })() : ""}
+      ${open ? (g.kind === "cad" ? (() => {
+        const by = {}; g.layers.forEach(L2 => (by[cadTypeOfLayer(L2)] = by[cadTypeOfLayer(L2)] || []).push(L2));
+        return CAD_TYPES.filter(([t]) => by[t]).map(([t, lab]) => { const sk = g.key + "|" + t, so = !!lgOpen[sk] || !!lsSel, ls = by[t], v = ls.filter(l => l.visible).length;
+          return `<div class="lgsub"><div class="lghead" onclick="lgToggle('${sk}')"><span class="lgtw">${so ? "▾" : "▸"}</span>
+            <span class="nm">${esc(lab)} <span class="ct">· ${ls.length} layer${ls.length === 1 ? "" : "s"} · ${v} on</span></span>
+            ${lsSel ? "" : `<button type="button" class="${v ? "on" : ""}" onclick="event.stopPropagation();lgTypeVis('${g.key}','${t}')">${v === ls.length ? "ON" : v ? "SOME" : "OFF"}</button>`}</div>
+            ${so ? ls.map(row).join("") : ""}</div>`; }).join(""); })() : g.layers.map(row).join("")) : ""}
     </div>`;
   });
   /* THE FENCE AND THE EXCAVATION LINE, listed where every other drawn thing is listed,
@@ -8204,6 +8542,108 @@ function popRow(k,v){ return (v==null||String(v).trim()==="") ? "" : `<tr><td cl
 
 // Everything collected, in schema order, with every photo — the popup is the record.
 const POPUP_SKIP = { TREE_ID:1, SPECIES:1, HEALTH:1, PHOTOS:1, PHOTO_LINK:1, HLTH_CODE:1, LAT:1, LON:1, SOURCE:1, ACCURACY:1, EMAIL:1 };
+/* v252 — WHAT OF THE DRAWING IS INSIDE THIS TREE'S PROTECTION ZONE. Chris: "When I
+   select a tree point from my tree layer, can we show the distance to any layers from
+   the DXF that are within the tree protection zone of that tree." Every drawing layer
+   that is switched on (not its text) is measured from the tree: the nearest point of
+   its lines, the edge of its fills (0 m when the tree stands inside one), its points.
+   Those closer than the TPZ (stored, or from DBH) are listed nearest first, named the
+   way the drawing's line labels are, with their type and colour. */
+function tpzHits(t, pick){
+  const la = num(t.LAT), lo = num(t.LON); if(la == null || lo == null) return null;
+  const R = parseFloat(t.TPZ_M) || tpzFor(t.DBH); if(!R) return { R:null, hits:[] };
+  const kx = 111320 * Math.cos(la * Math.PI / 180), ky = 110574;
+  const X = c => [(c[0] - lo) * kx, (c[1] - la) * ky];
+  const dSeg = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; let u = L2 ? -(a[0] * dx + a[1] * dy) / L2 : 0; u = Math.max(0, Math.min(1, u)); return Math.hypot(a[0] + u * dx, a[1] + u * dy); };
+  const ringD = r => { let m = 1e9; for(let k = 0; k + 1 < r.length; k++) m = Math.min(m, dSeg(X(r[k]), X(r[k + 1]))); return m; };
+  const inside = r => { let c = false; for(let k = 0, j = r.length - 1; k < r.length; j = k++){ const a = X(r[k]), b = X(r[j]);
+    if(((a[1] > 0) !== (b[1] > 0)) && (0 < (b[0] - a[0]) * (0 - a[1]) / ((b[1] - a[1]) || 1e-12) + a[0])) c = !c; } return c; };
+  const dla = R / ky * 1.05, dlo = R / kx * 1.05, hits = [];
+  refLayers.forEach(L2 => {
+    if(!L2.cadId || L2.textOnly || !(pick ? pick(L2) : L2.visible)) return;
+    let best = 1e9, within = false;
+    L2.features.forEach(f => {
+      const bb = featureBBox(f); if(bb && (bb.s > la + dla || bb.n < la - dla || bb.w > lo + dlo || bb.e < lo - dlo)) return;
+      const g = f.geom; if(!g) return;
+      if(g.t === "pt"){ const q = X(g.c); best = Math.min(best, Math.hypot(q[0], q[1])); }
+      else if(g.t === "ln") eachRing(g.c, r => { best = Math.min(best, ringD(r)); });
+      else eachPoly(g.c, rings => { if(rings[0] && inside(rings[0])){ within = true; best = 0; } rings.forEach(r => { if(!within) best = Math.min(best, ringD(r)); }); });
+    });
+    if(best <= R) hits.push({ L2, d: best, within });
+  });
+  hits.sort((a, b) => a.d - b.d);
+  return { R, hits };
+}
+function tpzHitsHtml(t){
+  if(!refLayers.some(L2 => L2.cadId && L2.visible && !L2.textOnly)) return "";
+  const h = tpzHits(t); if(!h) return "";
+  if(!h.R) return `<div class="tpzhits"><b>In the protection zone</b><div class="mini">No TPZ yet — enter the DBH to measure the drawing against it.</div></div>`;
+  if(!h.hits.length) return `<div class="tpzhits"><b>In the protection zone (${h.R} m)</b><div class="mini">Nothing from the drawing's layers that are switched on.</div></div>`;
+  const show = h.hits.slice(0, 14);
+  return `<div class="tpzhits"><b>In the protection zone (${h.R} m) · ${h.hits.length} layer${h.hits.length === 1 ? "" : "s"}</b>` +
+    show.map(x => { const c = cadLblOf(x.L2.cadId), nm = cadLblText(x.L2, c.mode === "full" ? "full" : c.mode);
+      return `<div class="tzrow"><span class="sw" style="background:${x.L2.color}"></span><span class="tzn">${esc(nm)}<small>${esc(cadTypeLabel(cadTypeOfLayer(x.L2)).replace(/^[^A-Za-z]+/, ""))}</small></span>` +
+        `<span class="tzd">${x.within ? "tree inside" : x.d < 0.05 ? "0 m" : x.d.toFixed(1) + " m"}</span></div>`; }).join("") +
+    (h.hits.length > show.length ? `<div class="mini">…and ${h.hits.length - show.length} more</div>` : "") + `</div>`;
+}
+/* v253 — THE SAME, AS A COLUMN IN THE TREE TABLE. Chris: "If we add information about
+   which layers from the [CAD] fall within the tree protection zone, it would only be
+   those that are relevant to the impacts on the trees, such as proposed waterline or
+   sewer, and that information should be customizable and be able to turn on and off."
+   Per project (st_tzc): on/off for Schedule A (the document's table and its CSV), the
+   heading, the wording (words or code), distances or not, which TYPES count (default:
+   proposed sewers & watermain, proposed road / curb / sidewalk / driveways, removals,
+   limits) and any single layer left out. Independent of what is switched on on the map
+   — a report must not change because a layer was hidden to read the screen. The map
+   PDF's table can carry it too, as the attribute "Drawing layers in TPZ". */
+const TZC_KEY = "st_tzc";
+const TZC_DEF = { on:false, head:"Proposed works within TPZ", words:"plain", dist:true, types:["prserv", "prsurf", "removals", "limits"], off:{} };
+let tzcAll = {}; try{ tzcAll = JSON.parse((STORE && STORE.getItem(TZC_KEY)) || "{}") || {}; }catch(e){ tzcAll = {}; }
+function tzcPref(project){ const p = tzcAll[project == null ? (currentProject() || "") : project] || {};
+  return Object.assign({}, TZC_DEF, p, { types:Array.isArray(p.types) ? p.types.slice() : TZC_DEF.types.slice(), off:Object.assign({}, p.off || {}) }); }
+function tzcSave(pr){ tzcAll[currentProject() || ""] = pr; try{ STORE && STORE.setItem(TZC_KEY, JSON.stringify(tzcAll)); }catch(e){} }
+function tzcCounts(L2, pr){ return pr.types.indexOf(cadTypeOfLayer(L2)) >= 0 && !pr.off[cadLayerName(L2)]; }
+function tzcText(t, project){
+  const pr = tzcPref(project);
+  if(!refLayers.some(L2 => L2.cadId && !L2.textOnly)) return "";
+  const h = tpzHits(t, L2 => tzcCounts(L2, pr)); if(!h || !h.R) return "";
+  const seen = {}, parts = [];
+  h.hits.forEach(x => { const nm = cadLblText(x.L2, pr.words === "short" ? "short" : "plain"), k = nm.toLowerCase(); if(seen[k]) return; seen[k] = 1;
+    parts.push(pr.dist ? `${nm} ${x.within ? "(inside)" : x.d < 0.05 ? "0 m" : x.d.toFixed(1) + " m"}` : nm); });
+  return parts.join("; ");
+}
+function tzcColumn(project){ const pr = tzcPref(project); return [pr.head || TZC_DEF.head, t => tzcText(t, project)]; }
+/* ---- its screen ---- */
+function openTzc(){ renderTzc(); $("tzcSheet").classList.add("show"); }
+function closeTzc(){ $("tzcSheet").classList.remove("show"); }
+function tzcSet(k, v){ const pr = tzcPref(); if(k === "on" || k === "dist") pr[k] = !!v; else pr[k] = v; tzcSave(pr); renderTzc(); }
+function tzcType(t, on){ const pr = tzcPref(); pr.types = pr.types.filter(x => x !== t); if(on) pr.types.push(t); tzcSave(pr); renderTzc(); }
+function tzcLayer(nm, on){ const pr = tzcPref(); if(on) delete pr.off[nm]; else pr.off[nm] = true; tzcSave(pr); renderTzc(); }
+function renderTzc(){
+  const pr = tzcPref(), cad = refLayers.filter(L2 => L2.cadId && !L2.textOnly);
+  const by = {}; cad.forEach(L2 => { const t = cadTypeOfLayer(L2); (by[t] = by[t] || []).push(L2); });
+  let h = `<div class="tzcopt"><label class="chk"><input type="checkbox" ${pr.on ? "checked" : ""} onchange="tzcSet('on', this.checked)"> <span><b>Add the column to Schedule A</b> — the document's tree table and its CSV</span></label></div>
+    <div class="fld"><label>Column heading</label><input type="text" value="${esc(pr.head)}" onchange="tzcSet('head', this.value)"></div>
+    <div class="fld"><label>Wording</label><select onchange="tzcSet('words', this.value)">
+      <option value="plain" ${pr.words !== "short" ? "selected" : ""}>Words — Proposed sanitary sewer</option>
+      <option value="short" ${pr.words === "short" ? "selected" : ""}>Code — PR-SAN-SEWER</option></select></div>
+    <div class="tzcopt"><label class="chk"><input type="checkbox" ${pr.dist ? "checked" : ""} onchange="tzcSet('dist', this.checked)"> <span>With the distance from the tree (e.g. "1.8 m")</span></label></div>`;
+  if(!cad.length){ h += `<div class="hint">No CAD drawing is on the map in this project yet — bring one in and its layers show here.</div>`; }
+  h += `<div class="stath" style="margin-top:12px">Which layers count</div><div class="mini" style="margin-bottom:6px">Tick the kinds of work that affect trees. Open a kind to leave a single layer out.</div>`;
+  CAD_TYPES.filter(([t]) => t !== "text").forEach(([t, lab]) => {
+    const ls = by[t] || [], on = pr.types.indexOf(t) >= 0;
+    h += `<div class="tzctype"><label class="chk"><input type="checkbox" ${on ? "checked" : ""} onchange="tzcType('${t}', this.checked)"> <b>${esc(lab)}</b> <span class="mini">· ${ls.length} layer${ls.length === 1 ? "" : "s"}</span></label>` +
+      (on && ls.length ? `<details><summary>${ls.filter(L2 => !pr.off[cadLayerName(L2)]).length} of ${ls.length} counted</summary>` +
+        ls.map(L2 => { const nm = cadLayerName(L2); return `<label class="chk tzcl"><input type="checkbox" ${pr.off[nm] ? "" : "checked"} onchange="tzcLayer('${esc(jsq(nm))}', this.checked)"> ${esc(cadLblText(L2, "short"))} <span class="mini">${esc(cadLblText(L2, "plain"))}</span></label>`; }).join("") + `</details>` : "") + `</div>`;
+  });
+  /* what it will say, for the first few trees that have something */
+  const ex = [];
+  try{ for(const t of reportTrees()){ const v = tzcText(t); if(v){ ex.push([treeNoFor(t), v]); if(ex.length >= 4) break; } } }catch(e){}
+  h += `<div class="stath" style="margin-top:12px">How it reads</div>` + (ex.length
+    ? `<table class="tzcex"><tr><th>Tree #</th><th>${esc(pr.head)}</th></tr>${ex.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>`
+    : `<div class="mini">No tree in this report has any of those layers inside its TPZ.</div>`);
+  $("tzcBody").innerHTML = h;
+}
 function treePopupHtml(i){
   const t = trees[i]; if(!t) return "";
   const photos = String(t.PHOTOS||"").split(";").map(x=>x.trim()).filter(Boolean);
@@ -8217,6 +8657,7 @@ function treePopupHtml(i){
     <b class="id">${esc(t.TREE_ID)}</b>
     <span class="sp">${esc(t.SPECIES||"— no species —")}</span>
     ${t.HEALTH?`<span class="hbadge" style="background:${healthColor(t.HEALTH)}">${esc(t.HEALTH)}</span>`:""}
+    ${(() => { try{ return tpzHitsHtml(t); }catch(e){ return ""; } })()}
     <div class="rpop"><table>${rows}</table></div>
     <div class="phrow" id="tpopph${i}"></div>
     <div class="acts acts4">
@@ -14352,7 +14793,7 @@ function renderAnnList(){
       ? `<div class="mini">Arrow · ${a.pts.length} point${a.pts.length===1?"":"s"}</div>`
       : `<textarea id="ann_t_${a.id}" rows="2" placeholder="What does it say? Return starts a new line."
            oninput="annSetText('${a.id}', this.value)">${esc(a.text||"")}</textarea>`;
-    return `<div class="annrow">
+    return `<div class="annrow" id="annrow_${a.id}">
       <div class="annmain">${body}</div>
       <div class="annctl">
         <select onchange="annSetSize('${a.id}', this.value)">${opts}</select>
@@ -14360,6 +14801,7 @@ function renderAnnList(){
           `<label class="chk"><input type="checkbox"${a.bold ? " checked":""} onchange="annSetBold('${a.id}', this.checked)"> Bold</label>`}
         <input type="color" value="${a.color || "#D32F2F"}" onchange="annSetColor('${a.id}', this.value)">
         <button class="alt" onclick="annGoTo('${a.id}')">Show</button>
+        <button class="alt" onclick="annMoveStart('${a.id}')">✥ Move</button>
         <button class="alt" onclick="annDelete('${a.id}')">Delete</button>
       </div>
     </div>`;
@@ -14378,6 +14820,57 @@ function annGoTo(id){
   closeAnn();
   if(a.pts.length > 1) fmap.fitBounds(L.latLngBounds(a.pts).pad(0.4));
   else fmap.setView(a.pts[0], Math.max(fmap.getZoom(), 19));
+}
+/* v251 — A NOTE ON THE MAP CAN BE TAPPED. Chris: "how do i select text i placed on the
+   map". Notes and arrows are drawn in the label layer, which never takes a tap (so it
+   can't steal one meant for a tree), and the only way to them was the list under Tree
+   protection & reporting. Now a tap on a note's text or an arrow's line opens the list
+   at that one, highlighted, with ✥ Move: the next tap on the map is where it goes (an
+   arrow keeps its shape). */
+let annMoving = null;
+function annHitAt(cp){
+  if(!fmap || !cp) return null;
+  const list = annMine(); let best = null, bd = 1e9;
+  const cv = document.createElement("canvas").getContext("2d");
+  list.forEach(a => {
+    if(!a.pts || !a.pts.length) return;
+    if(a.kind === "arrow"){
+      const w = Math.max(2, Math.round(annSizeIn(a.size) * 26)) / 2 + 10;
+      const P = a.pts.map(q => fmap.latLngToContainerPoint(q));
+      for(let k = 0; k + 1 < P.length; k++){
+        const A = P[k], B = P[k + 1], dx = B.x - A.x, dy = B.y - A.y, L2 = dx * dx + dy * dy;
+        let t = L2 ? ((cp.x - A.x) * dx + (cp.y - A.y) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t));
+        const d = Math.hypot(cp.x - (A.x + t * dx), cp.y - (A.y + t * dy));
+        if(d < w && d < bd){ bd = d; best = a; }
+      }
+    } else {
+      if(!normBlock(a.text)) return;
+      const fs = annScreenPx(a), p = fmap.latLngToContainerPoint(a.pts[0]);
+      cv.font = `${a.bold ? 700 : 400} ${fs}px sans-serif`;
+      const lines = String(a.text).split("\n"), w = Math.max(...lines.map(l => cv.measureText(l).width)), h = lines.length * fs * 1.2;
+      const x0 = p.x - 6, y0 = p.y - fs * 0.6 - 6, x1 = p.x + w + 6, y1 = p.y - fs * 0.6 + h + 6;
+      if(cp.x >= x0 && cp.x <= x1 && cp.y >= y0 && cp.y <= y1){ bd = 0; best = a; }
+    }
+  });
+  return best;
+}
+function annOpenOne(id){
+  openAnn();
+  setTimeout(() => { const el = document.getElementById("annrow_" + id); if(!el) return;
+    el.classList.add("annfocus"); el.scrollIntoView({ block:"center" });
+    const ta = document.getElementById("ann_t_" + id); if(ta) ta.focus(); }, 60);
+}
+function annMoveStart(id){
+  const a = annById(id); if(!a) return;
+  annMoving = id; closeAnn();
+  toast(a.kind === "arrow" ? "Tap where the arrow's head should go" : "Tap where the note should go");
+}
+function annMoveTo(ll){
+  const a = annById(annMoving); annMoving = null; if(!a || !a.pts || !a.pts.length) return;
+  const to = [ll.lat, ll.lng], ref = a.kind === "arrow" ? a.pts[a.pts.length - 1] : a.pts[0];
+  const dla = to[0] - ref[0], dlo = to[1] - ref[1];
+  annTouch(a.id, x => { x.pts = x.pts.map(q => [q[0] + dla, q[1] + dlo]); });
+  toast(a.kind === "arrow" ? "Arrow moved" : "Note moved");
 }
 function annDelete(id){
   const a = annById(id); if(!a) return;
@@ -16490,6 +16983,7 @@ function renderDoc(){
        <button class="alt" onclick="docMove(${i},1)">↓</button>
        ${d.fixed?"":`<button class="alt" onclick="docRename(${i})" title="Rename">✎</button>`}
        ${d.kind==="upload"?`<button class="alt" onclick="docRemove(${i})">✕</button>`:""}
+       ${d.id==="schedA"?`<button class="alt" onclick="openTzc()" title="Drawing layers within each tree's TPZ — a column for this table">⚙ TPZ layers</button>`:""}
      </div>`;
   let html = "";
   l.forEach((d,i)=>{ if(i === at) html += mark; html += row(d,i); });
@@ -18370,6 +18864,8 @@ function schedAColumns(project){
   const out = [];
   SCHED_A_COLS.forEach(c=>{
     if(c[0] === "__VALUE__"){ valueColumns(project).forEach(v=>out.push(v)); return; }
+    /* v253: the drawing's works inside the TPZ, before Notes, when switched on */
+    if(c[0] === "Notes" && tzcPref(project).on) out.push(tzcColumn(project));
     out.push(c);
   });
   /* THE TPP PAGE, IN THE REPORT TABLE ITSELF.
@@ -18656,7 +19152,7 @@ const SCHEDB_FIELDS = [
    by their own names. Housekeeping (coordinates, the photo list, who emailed) is left
    out — none of it means anything under a photograph or in a table. */
 const ATTR_SKIP = { TREE_ID:1, TREE_NO:1, LAT:1, LON:1, PHOTOS:1, PHOTO_LINK:1, EMAIL:1, ACCURACY:1, SOURCE:1, PROJECT:1, CMNT_RAW:1 };
-const ATTR_EXTRA = { IMPACT_POT:"Potential construction impact", PROGNOSIS:"Prognosis", REC_ACT:"Recommended action",
+const ATTR_EXTRA = { TPZ_LAYERS:"Drawing layers in TPZ", IMPACT_POT:"Potential construction impact", PROGNOSIS:"Prognosis", REC_ACT:"Recommended action",
   TPZ_FENC:"Protection fencing", ROOT_EXC:"Root-sensitive excavation", TREE_REM:"Tree removal", CAN_PRUNE:"Canopy pruning",
   ELV_RISK:"Elevation / clearance pruning", SHEET_NO:"TPP page", COND_PCT:"Condition %", COMP_INCL:"Counted for compensation",
   YR_EXEMPT:"Region exemption", YR_REPL:"Region replacements", YR_REPL_R:"Region replacement reason", YR_VALUE:"Region value",
@@ -18668,7 +19164,7 @@ function allAttrFields(){
   SCHEDB_FIELDS.forEach(x => add(x[0]));
   const more = [];
   FIELDS.forEach(x => { if(!seen[x.k] && !ATTR_SKIP[x.k]) more.push(x.k); });
-  ["HLTH_CODE"].forEach(f => { if(!seen[f]) more.push(f); });
+  ["HLTH_CODE", "TPZ_LAYERS"].forEach(f => { if(!seen[f]) more.push(f); });
   more.map(f => [f, attrLabel(f)]).sort((a, b) => a[1].localeCompare(b[1])).forEach(x => add(x[0]));
   return out;
 }
@@ -24225,13 +24721,19 @@ function cadHatchRings(g){
         const t = num(72) | 0, seg = [];
         if(t === 1){ seg.push(num(10), num(20), num(11), num(21)); }
         else if(t === 2){ const cx = num(10), cy = num(20), r = num(40), a0 = num(50), a1 = num(51), ccw = num(73);
+          /* v251 — A CLOCKWISE EDGE RUNS FROM −start TO −end, CLOCKWISE: the short way. It was
+             swept counter-clockwise from −start to −end — the long way round — so every
+             clockwise curve in a fill became most of a circle (Chris's OPLAN: the curves of
+             Centre St E drawn as huge yellow, grey and teal discs). Now: counter-clockwise from
+             −end to −start, then reversed, so the edge still runs start → end. */
           if(ccw) cadArcPts(cx, cy, r, a0 * Math.PI / 180, a1 * Math.PI / 180, seg);
-          else { const tmp = cadArcPts(cx, cy, r, -a0 * Math.PI / 180, -a1 * Math.PI / 180, []); for(let q = 0; q < tmp.length; q += 2){ seg.push(tmp[q], tmp[q + 1]); } }
+          else { const tmp = cadArcPts(cx, cy, r, -a1 * Math.PI / 180, -a0 * Math.PI / 180, []); for(let q = tmp.length - 2; q >= 0; q -= 2){ seg.push(tmp[q], tmp[q + 1]); } }
         }
         else if(t === 3){ const cx = num(10), cy = num(20), mx = num(11), my = num(21), ra = num(40), a0 = num(50) * Math.PI / 180, a1 = num(51) * Math.PI / 180, ccw = num(73);
-          let s0 = ccw ? a0 : -a0, s1 = ccw ? a1 : -a1, sw = s1 - s0; while(sw <= 0) sw += 2 * Math.PI;
-          const n = Math.max(8, Math.ceil(sw / CAD_STEP));
-          for(let q = 0; q <= n; q++){ const tt = s0 + sw * q / n, c = Math.cos(tt), s = Math.sin(tt); seg.push(cx + c * mx - s * my * ra, cy + c * my + s * mx * ra); } }
+          /* v251: an ellipse edge the same way — clockwise is the short way, −start down to −end */
+          const s0 = ccw ? a0 : -a0, s1 = ccw ? a1 : -a1; let sw = ccw ? s1 - s0 : s0 - s1; while(sw <= 0) sw += 2 * Math.PI;
+          const n = Math.max(8, Math.ceil(sw / CAD_STEP)), dir = ccw ? 1 : -1;
+          for(let q = 0; q <= n; q++){ const tt = s0 + dir * sw * q / n, c = Math.cos(tt), s = Math.sin(tt); seg.push(cx + c * mx - s * my * ra, cy + c * my + s * mx * ra); } }
         else if(t === 4){ const deg = num(94), nk = num(95) | 0, nc = num(96) | 0; const kn = [], ct = [];
           for(let q = 0; q < nk; q++) kn.push(num(40));
           for(let q = 0; q < nc; q++){ ct.push(num(10), num(20)); }
@@ -24688,7 +25190,9 @@ function cadPaint(){
 }
 /* Tree-named layers at the top of the list — a surveyor's drawing can carry a hundred
    layers of symbols (signs, valves, poles) below them. */
-function cadTreeish(nm){ return /tree|tre\b|veg|plant|shrub/i.test(nm) && !/desc|text|txt|label|lbl|tag|note/i.test(nm); }
+/* v251: "STREET" has "TREE" in it — a street line is not a tree layer */
+const CAD_TREE_RE = /(^|[^s])tree|(^|[^a-z])tre\b|veg|plant|shrub|hedge/i;
+function cadTreeish(nm){ return CAD_TREE_RE.test(nm) && !/desc|text|txt|label|lbl|tag|note/i.test(nm); }
 function cadPointLayers(w){ const all = cadLayerNames(w).filter(nm => (w.layers[nm].pts || []).length || (w.layers[nm].ins || []).length);
   return all.filter(cadTreeish).concat(all.filter(nm => !cadTreeish(nm))); }
 function cadPtCount(w, nm){ const l = w.layers[nm]; return ((l.pts || []).length + (l.ins || []).length) / 2; }
@@ -24912,10 +25416,10 @@ function cadTppLayer(nm){
   if(/requested removals/i.test(nm)) return true;
   if(cadClutter(nm)) return false;
   if(/silv-econ|c-util-.*symb|bars used|pavemarks|tactile|p-align|loss of signal|limit of investigation|sue-misc|streetname|house no|original property|before adjusting|parcel fabric|grade-spot/i.test(nm)) return false;
-  if(/tree|tre\b|veg|shrub|hedge/i.test(nm)) return true;
+  if(CAD_TREE_RE.test(nm)) return true;
   if(/limit|grading|hoard|protect|silt|sediment|esc-|ditch|overhead/i.test(nm)) return true;
   if(/remov|demo/i.test(nm)) return true;
-  if(/lot line|lot-line|property|prop-line|easement|row-line/i.test(nm)) return true;
+  if(/lot line|lot-line|property|prop-line|easement|row-line|streetline|street line/i.test(nm)) return true;
   if(/sue-/i.test(nm)) return true;
   if(/electrical layout|^elec-|powr|pole|light|duct|cct|sl-line|-db$/i.test(nm)) return true;
   const works = /curb|gut|(^|[-_$ ])ep([-_ ]|$)|edge|swalk|sidewalk|walk|dwy|driveway|asph|pav|grass|sod|blvd|boulevard|san|stm|storm|wtr|water|wm\b|culv|sewer|main|str([-_ ]|$)|mh\b|cb\b|catch|valve|hydrant|retain|wall|fence|bldg|build|hatch|cut|pipe|gravel|(^|[-_ ])tc([-_ ]|$)|util|pillar/i;
@@ -24928,7 +25432,7 @@ function cadTppPick(){
   const names = cadLayerNames(w), hit = names.filter(nm => cadTppLayer(nm) && w.layers[nm].n > 0);
   if(!hit.length){ toast("No layer names here say trees, works, services or limits — pick them with Find", true); return; }
   names.forEach(nm => w.picks[nm] = hit.indexOf(nm) >= 0);
-  w.filter = ""; cadPaint();
+  w.filter = ""; w.styleByType = true; cadPaint();       // v254: styled by type when it comes in
   toast(`${hit.length} of ${names.length} layers ticked for a tree protection plan — check the list, and add or drop with Find`);
 }
 function cadSkipClutter(){
@@ -24985,6 +25489,7 @@ function cadBringIn(){
   w.T = CAD_I.slice(); w.placed = w.wld ? "world" : "crs"; w.isNew = false;
   cadMakeLayers(w); cadSave(w); cadZoom(w); cadPicksRemember(w);
   const rb = cadRebind(w);
+  if(w.styleByType && !rb.styled){ cadStyleByType(w.cid, true); toast("Styled by type — one colour and line per type; change them in Legend or with ✎"); }
   cadCheckBar(w);
   if(rb.moved || rb.styled) toast(`Picked up from before: ${rb.styled} layer style(s)${rb.moved ? ", your legend groups and saved set-ups" : ""}`);
 }
@@ -25026,7 +25531,8 @@ function cadRemove(cid){
   /* v247: through the one remover, so the drawing's layers leave the project folder too. */
   removeRefLayers(refLayers.filter(L2 => L2.cadId === cid).map(L2 => L2.id), "", true);
   idbDelLayer("__cad_" + cid); delete cadDocs[cid];
-  if(cadBarCid === cid) cadBarClose();          // v249: not "does it line up?" for a drawing that's gone
+  if(cadBarCid === cid) cadBarClose();
+  if(cadByType[cid]){ delete cadByType[cid]; cadByTypeSave(); }          // v249: not "does it line up?" for a drawing that's gone
   closeCad(); cadW = null; drawRefLayers(); renderLayerList(); buildLegend();
   toast("Drawing removed");
 }
@@ -26120,6 +26626,22 @@ async function runSingleExport(opt){
     });
     g.setLineDash([]);
   });
+  /* v251: the drawing's line labels, as on the screen, scaled to the sheet */
+  try{
+    const inB = bb => !bb || !(bb.s > b.getNorth() || bb.n < b.getSouth() || bb.w > b.getEast() || bb.e < b.getWest());
+    const lines = cadLblLines(P, inB), k = PDF_DPI * 0.115 / 11, bySize = {};
+    lines.forEach(l => (bySize[l.size] = bySize[l.size] || []).push(l));
+    Object.keys(bySize).forEach(size => {
+      const px = Math.max(8, Math.round(+size * k));
+      g.font = `700 ${px}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+      cadLblPlace(bySize[size], px, t => g.measureText(t).width, [fx, fy, fx + fw, fy + fh], 900).forEach(q => {
+        g.save(); g.translate(q.x, q.y); g.rotate(q.ang * Math.PI / 180);
+        g.lineWidth = Math.max(2, px * 0.28); g.strokeStyle = "rgba(255,255,255,.92)"; g.lineJoin = "round"; g.strokeText(q.text, 0, 0);
+        g.fillStyle = q.color; g.fillText(q.text, 0, 0); g.restore();
+      });
+    });
+    g.textAlign = "left"; g.textBaseline = "alphabetic";
+  }catch(e){}
 
   /* v228: the work areas (limits of disturbance drawn on the phone), on every plan
      while they are shown on screen; opt.workAreas overrides. */
@@ -29346,7 +29868,7 @@ function sheetLegendRows(shown){
        "1 row" toggle still forces it either way. */
     const sig = r => JSON.stringify([
       (gp.color || r.color || "").toLowerCase(),
-      gp.kind || r.kind || "",
+      ((gp.kind && gp.kind !== "auto") ? gp.kind : (r.kind || "")),
       gp.color ? !!gp.dashed : !!r.dashed,
       (gp.color ? (gp.dash || null) : (r.dash || null)) || null
     ]);
@@ -29371,7 +29893,7 @@ function sheetLegendRows(shown){
       });
       out.push({ label: (gp.name || "Group") + (names.length ? " — " + names.join(", ") : ""),
                  color: gp.color || mine[0].color,
-                 kind: gp.kind || mine[0].kind,
+                 kind: ((gp.kind && gp.kind !== "auto") ? gp.kind : mine[0].kind),
                  dashed: !!gp.dashed, dash: gp.dash || mine[0].dash });
       mine.forEach(r => { used[r.key] = 1; });
       return;
@@ -29382,7 +29904,7 @@ function sheetLegendRows(shown){
       out.push(Object.assign({}, r, {
         label: withCount(r),
         color: gp.color || r.color,
-        kind:  gp.kind  || r.kind,
+        kind:  (gp.kind && gp.kind !== "auto") ? gp.kind : r.kind,
         dashed: gp.color ? !!gp.dashed : r.dashed,
         indent: true
       }));
