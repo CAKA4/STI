@@ -89,6 +89,17 @@
   .tpzhits .sw{ width:12px; height:12px; border-radius:3px; flex:0 0 auto; border:1px solid rgba(0,0,0,.25) }
   .tpzhits .tzn{ flex:1; font-weight:700; word-break:break-word } .tpzhits .tzn small{ display:block; font-weight:500; color:#7a6a3f }
   .tpzhits .tzd{ font-weight:800; white-space:nowrap }
+  .layerfind{ position:sticky; top:0; z-index:3; background:var(--surface); padding:4px 0 8px }
+  .layerfind input{ width:100%; font-size:16px; padding:10px 12px; border:1px solid #c9d3cc; border-radius:10px; box-sizing:border-box }
+  .lroff{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 10px; padding:8px; border:1px solid #f0c36d; background:#fff8e6; border-radius:10px; font-size:13px }
+  .lroff > b{ width:100%; font-size:12.5px }
+  .lrofi{ display:inline-flex; align-items:center; gap:6px; background:#fff; border:1px solid #e0cf9f; border-radius:16px; padding:3px 4px 3px 9px; max-width:100% }
+  .lrofi i{ width:10px; height:10px; border-radius:2px; flex:0 0 auto } .lrofi button{ min-height:28px; padding:3px 10px; font-weight:700 }
+  .layerrow.lrfound{ outline:3px solid #1d7a45; outline-offset:2px; background:rgba(29,122,69,.08); border-radius:8px; transition:background .3s }
+  .acttoast{ position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom)); transform:translate(-50%, 20px); opacity:0; pointer-events:none; z-index:9999;
+    display:flex; gap:12px; align-items:center; background:#1f2a24; color:#fff; padding:10px 12px 10px 16px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,.3); transition:.2s; max-width:92vw }
+  .acttoast.show{ opacity:1; transform:translate(-50%, 0); pointer-events:auto }
+  .acttoast button{ background:#fff; color:#1f2a24; border:0; border-radius:8px; padding:7px 14px; font-weight:800; min-height:34px }
   .annrow.annfocus{ outline:3px solid #1d7a45; outline-offset:3px; border-radius:10px; background:rgba(29,122,69,.06) }
   .cadlbl{ white-space:nowrap; font-weight:700; letter-spacing:.02em; line-height:1; pointer-events:none;
     text-shadow:0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff }
@@ -223,6 +234,33 @@
   .rp-sw.on{ background:#1d7a45 }
   .rp-sw.on::after{ left:23px }
   .rp-row.active{ background:#e7f4ec; border-radius:10px }
+  /* v256 — layer switches in the Layers panel */
+  .cmpsum{ display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:10px 0 }
+  .cmpsum > div{ background:#f3f7f4; border-radius:10px; padding:8px; text-align:center } .cmpsum b{ display:block; font-size:20px } .cmpsum small{ font-size:11.5px; color:#5a7062 }
+  .cmptree{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:none; border-bottom:1px solid #e3e9e4; padding:9px 2px; cursor:pointer; color:inherit }
+  .cmptree .tn{ flex:none; min-width:44px; font-weight:800; color:#1d7a45 } .cmptree .tt{ flex:1; font-size:14px }
+  .cmptree small{ display:block; margin-top:3px; font-size:12.5px } .cmptree small span{ display:inline-block; margin-right:10px }
+  .cmptree small .add{ color:#00873b; font-weight:700 } .cmptree small .rem{ color:#d50f35; font-weight:700 } .cmptree .go{ color:#7d8f83 }
+  .cmplay table{ width:100%; border-collapse:collapse; font-size:12.5px } .cmplay th, .cmplay td{ border-bottom:1px solid #e3e9e4; padding:4px; text-align:left; vertical-align:top }
+  .cmplay td small{ display:block; color:#6b7d72 } .cmplay summary, .cmpkinds summary{ cursor:pointer; padding:8px 0; font-weight:700; color:#1d7a45 }
+  .cmpkinds label{ display:flex; gap:8px; align-items:center; text-transform:none; letter-spacing:0; font-size:14px; font-weight:500; padding:3px 0 }
+  .rp-lr.cmpdrw .go{ color:#7d8f83; font-size:18px }
+  .cadfade{ display:flex; align-items:center; gap:10px; padding:6px 6px 8px; font-size:13px; color:#2d4436 }
+  .cadfade label{ white-space:nowrap } .cadfade input{ flex:1; min-width:0; accent-color:#1d7a45 }
+  .rp-sw.some{ background:#9fd1b4 } .rp-sw.some::after{ left:13px }
+  .rp-lrfind{ display:flex; align-items:center; gap:8px; margin:2px 0 6px }
+  .rp-lrfind input{ flex:1; min-width:0; font-size:16px; padding:10px 12px; border:1px solid #c9d3cc; border-radius:11px; background:#fff; color:#0d1a13 }
+  .rp-lrfind small{ color:#5a7062; white-space:nowrap }
+  .rp-lr{ display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:7px 2px; border:none; border-bottom:1px solid #edf1ed;
+    background:none; text-align:left; color:#0d1a13; cursor:pointer }
+  .rp-lr .t{ flex:1; font:600 14.5px/1.25 var(--sans); word-break:break-word } .rp-lr .t small{ display:block; font:400 12px/1.3 var(--sans); color:#5a7062; margin-top:2px }
+  .rp-lr .ic{ width:26px; text-align:center; font-size:19px; flex:none }
+  .rp-lr.head{ background:#f3f7f4; border-radius:10px; padding:8px 6px; margin-top:4px }
+  .rp-lr.sub{ padding-left:34px } .rp-lr.sub .t{ font-weight:500; font-size:14px }
+  .rp-lrtype{ display:flex; align-items:stretch }
+  .rp-lrtype .rp-lr{ flex:1 }
+  .rp-lrx{ flex:none; width:34px; border:none; border-bottom:1px solid #edf1ed; background:none; color:#1d7a45; font-size:15px; cursor:pointer }
+  .rp-lsw{ flex:none; width:22px; height:0; border-top:4px solid #999; border-radius:1px }
   .rp-note{ margin:10px 0 4px; padding:10px 12px; border-radius:11px; background:#fff6dc; border:1px solid #e8c45a;
     font:500 14px/1.4 var(--sans); color:#3d3210 }
   .rp-new{ display:flex; gap:8px; margin-top:4px }
@@ -1864,6 +1902,7 @@
     <div class="grab"></div>
     <h2>Layers</h2>
     <div class="idline" id="layerStats">—</div>
+    <div class="layerfind"><input id="layerFind" type="search" placeholder="🔍 Find a layer — e.g. SAN-SEWER, curb, gas" oninput="layerFindSet(this.value)" autocomplete="off"></div>
     <div id="layerList"></div>
     <div class="btnrow">
       <button onclick="document.getElementById('refInput').click()">＋ Add layer / GPX track</button>
@@ -2235,6 +2274,19 @@
 </div>
 
 <!-- ===== document assembly ===== -->
+<div class="sheet" id="dcmpSheet">
+  <div class="sheet-inner">
+    <div class="grab"></div>
+    <h2>Drawing changes near the trees</h2>
+    <div id="dcmpBody"></div>
+    <div class="btnrow">
+      <button class="primary" onclick="cmpReplace()">⟳ Replace the drawing with this revision</button>
+      <button class="alt" onclick="cmpCsv()">⬇ CSV</button>
+      <button class="alt" onclick="cmpRemove()">✕ Remove the comparison</button>
+      <button class="alt" onclick="closeCmp()">Close</button>
+    </div>
+  </div>
+</div>
 <div class="sheet" id="tzcSheet">
   <div class="sheet-inner">
     <div class="grab"></div>
@@ -2948,6 +3000,7 @@
 <input id="refInput" type="file" accept=".zip,.shp,.geojson,.json,.gpx" style="display:none">
 <input id="refReplaceInput" type="file" accept=".zip,.shp,.geojson,.json,.gpx" style="display:none">
 <input id="cadReviseInput" type="file" multiple accept=".dxf,.dwg,.wld,.wld3,.prj,image/vnd.dxf,application/dxf,image/vnd.dwg" style="display:none">
+<input id="cmpInput" type="file" multiple accept=".dxf,.dwg,.wld,.wld3,.prj,image/vnd.dxf,application/dxf,image/vnd.dwg" style="display:none">
 <div class="repobar" id="drawBar">
   <span class="msg" id="drawMsg">—</span>
   <button class="alt" onclick="undoDrawPt()">Undo</button>
@@ -3167,7 +3220,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-02 · v254";
+const APP_BUILD  = "2026-12-02 · v257";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -4887,7 +4940,7 @@ function renderLabels(){
       if(!p || !bb.contains([p[0],p[1]])) continue;
       const html = labelHtml(c, k => f.props[k]);
       if(!html) continue;
-      L.marker(p,{pane:"labelPane",interactive:false,icon:L.divIcon({className:"",html: L2.textOnly ? `<div style="transform:translate(-50%,-50%)">${html}</div>` : html,iconSize:null,iconAnchor: L2.textOnly ? [0,0] : [-9,7]})}).addTo(labelLayer);
+      L.marker(p,{pane:"labelPane",interactive:false,icon:L.divIcon({className:"",html: L2.textOnly ? `<div style="transform:translate(-50%,-50%);opacity:${cadFadeK(L2).toFixed(2)}">${html}</div>` : html,iconSize:null,iconAnchor: L2.textOnly ? [0,0] : [-9,7]})}).addTo(labelLayer);
       nl++;
     }
   });
@@ -5012,17 +5065,17 @@ function drawRefLayers(){
         .bindPopup(()=>refPopupHtml(L2.id,fi), opts);
       if(g.t==="pt"){
         wire(L.circleMarker([g.c[1],g.c[0]],{radius:6,color:"#fff",weight:1.2,fillColor:L2.color,
-          opacity:layerOpacity(L2), fillOpacity:layerOpacity(L2),
+          opacity:refOp(L2), fillOpacity:refOp(L2),
           renderer:refRenderer,pane:"refPane"}));
       } else if(g.t==="ln"){
         eachRing(g.c, r=>wire(L.polyline(r.map(c=>[c[1],c[0]]),{color:L2.color,weight:layerWeight(L2),
-          opacity:layerOpacity(L2),
+          opacity:refOp(L2),
           dashArray: dashFor(layerDashPat(L2), layerWeight(L2)).join(" ") || null,
           renderer:refRenderer,pane:"refPane"})));
       } else {
         eachPoly(g.c, rings=>wire(L.polygon(rings.map(r=>r.map(c=>[c[1],c[0]])),
           {color:L2.color,weight:Math.max(1,layerWeight(L2)-1),
-           opacity:layerOpacity(L2), fillOpacity:layerFill(L2), smoothFactor:2,
+           opacity:refOp(L2), fillOpacity:refFillOp(L2), smoothFactor:2,
            dashArray: dashFor(layerDashPat(L2), Math.max(1,layerWeight(L2)-1)).join(" ") || null,
            renderer:refRenderer,pane:"refPane"})));
       }
@@ -5253,6 +5306,28 @@ function layerOpacity(L2){
 function layerFill(L2){
   const v = Number(L2 && L2.fill);
   return isFinite(v) ? Math.max(0, Math.min(100, v))/100 : 0.10;
+}
+/* v256 — A DRAWING MADE SEE-THROUGH. Chris: "i want to be able to make the cad layer
+   transparent so i can see my tree protection layers better." One slider per drawing
+   (0–90 %, st_cadfade) in the Layers panel and on the drawing in Layers; it fades every
+   line, fill, text and line label of that drawing, on the map and on the printed plan,
+   and leaves each layer's own transparency setting as it was. */
+const CAD_FADE_KEY = "st_cadfade";
+let cadFade = {}; try{ cadFade = JSON.parse((STORE && STORE.getItem(CAD_FADE_KEY)) || "{}") || {}; }catch(e){ cadFade = {}; }
+function cadFadeK(L2){ const f = L2 && L2.cadId ? Number(cadFade[L2.cadId]) : 0; return isFinite(f) && f > 0 ? Math.max(0.1, 1 - f / 100) : 1; }
+function refOp(L2){ return layerOpacity(L2) * cadFadeK(L2); }
+function refFillOp(L2){ return layerFill(L2) * cadFadeK(L2); }
+let cadFadeT = null;
+function cadFadeSet(cid, v){
+  cadFade[cid] = Math.max(0, Math.min(90, Math.round(+v || 0)));
+  try{ STORE && STORE.setItem(CAD_FADE_KEY, JSON.stringify(cadFade)); }catch(e){}
+  document.querySelectorAll(`[data-fadeval="${cid}"]`).forEach(el => el.textContent = cadFade[cid] + "%");
+  clearTimeout(cadFadeT); cadFadeT = setTimeout(() => { drawRefLayers(); renderLabels(); }, 60);
+}
+function cadFadeHtml(cid){
+  const v = Math.round(+cadFade[cid] || 0);
+  return `<div class="cadfade"><label>See-through <b data-fadeval="${cid}">${v}%</b></label>
+    <input type="range" min="0" max="90" step="5" value="${v}" oninput="cadFadeSet('${cid}', this.value)" onclick="event.stopPropagation()" aria-label="Make the drawing see-through"></div>`;
 }
 /* ONE SQUARE SWATCH, DRAWN THE WAY THE LAYER IS DRAWN.
 
@@ -5596,6 +5671,53 @@ function zoomToRef(id){
   const b=[]; L2.features.forEach(f=>{ const p=labelPointOf(f); if(p) b.push(p); });
   if(b.length) fmap.fitBounds(b,{padding:[36,36],maxZoom:19});
 }
+/* v255 — A LAYER OFF FROM ITS OWN POP-UP, AND FOUND IN LAYERS. Chris: "when i select a
+   cad layer, in the popup can you include a turn on/off button for that layer. Also
+   ensure i can easily find that option in the layers button."
+   · Turn layer off — off at once, with Undo on the notice; the layer goes to a
+     "Turned off from the map" strip at the top of Layers with an ON button each, so it
+     is one tap back even after the notice has gone.
+   · ☰ Find in Layers — opens Layers with that layer found: its drawing and type opened,
+     the row scrolled to and lit, its ON/OFF the first button on it.
+   · Find a layer — a search box at the top of Layers (by the name shown, the CAD layer,
+     or its plain words) that opens whatever holds a match and hides the rest. */
+let refOffRecent = [], layerFindQ = "";
+function toastAct(msg, label, fn){
+  let el = $("actToast");
+  if(!el){ el = document.createElement("div"); el.id = "actToast"; el.className = "acttoast"; document.body.appendChild(el); }
+  el.innerHTML = `<span>${esc(msg)}</span><button type="button">${esc(label)}</button>`;
+  el.querySelector("button").onclick = () => { el.classList.remove("show"); fn(); };
+  el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 6000);
+}
+function refOffFromPopup(id){
+  const L2 = refLayerById(id); if(!L2) return;
+  try{ fmap.closePopup(); }catch(e){}
+  L2.visible = false; refOffRecent = [id].concat(refOffRecent.filter(x => x !== id)).slice(0, 8);
+  persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend();
+  toastAct(`“${L2.name}” off`, "Undo", () => { L2.visible = true; refOffRecent = refOffRecent.filter(x => x !== id); persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend(); });
+}
+function refBackOn(id){
+  const L2 = refLayerById(id); if(!L2) return;
+  L2.visible = true; refOffRecent = refOffRecent.filter(x => x !== id);
+  const t = $("actToast"); if(t) t.classList.remove("show");
+  persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend();
+}
+function refShowInLayers(id){
+  const L2 = refLayerById(id); if(!L2) return;
+  try{ fmap.closePopup(); }catch(e){}
+  const gk = layerGroupKey(L2); lgOpen[gk] = true;
+  if(L2.cadId) lgOpen[gk + "|" + cadTypeOfLayer(L2)] = true;
+  layerFindQ = ""; const fi = $("layerFind"); if(fi) fi.value = "";
+  openLayers();
+  setTimeout(() => { const el = document.getElementById("lr_" + id); if(!el) return;
+    el.classList.add("lrfound"); el.scrollIntoView({ block:"center" }); setTimeout(() => el.classList.remove("lrfound"), 4000); }, 80);
+}
+function layerFindSet(v){ layerFindQ = String(v || "").trim(); renderLayerList(); }
+function layerMatches(L2){
+  if(!layerFindQ) return true;
+  const hay = [L2.name, L2.cadId ? cadLayerName(L2) : "", L2.cadId ? cadLblText(L2, "plain") : "", L2.src || ""].join(" ");
+  return cadFilterMatch(hay, layerFindQ);
+}
 function toggleRef(id){
   const L2 = refLayers.find(x=>x.id===id); if(!L2) return;
   L2.visible=!L2.visible; persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend();
@@ -5794,7 +5916,7 @@ function cadLblPlace(lines, size, measure, bounds, max){
         if(bounds && (x < bounds[0] + w / 2 || y < bounds[1] + size || x > bounds[2] - w / 2 || y > bounds[3] - size)) continue;
         if(!free(x, y, w)) continue;
         let ang = Math.atan2(dy, dx) * 180 / Math.PI; if(ang > 90) ang -= 180; if(ang < -90) ang += 180;
-        take(x, y, w); out.push({ x, y, ang, text:ln.text, color:ln.color });
+        take(x, y, w); out.push({ x, y, ang, text:ln.text, color:ln.color, op:ln.op == null ? 1 : ln.op });
       }
       run += sl;
     }
@@ -5811,7 +5933,7 @@ function cadLblLines(proj, inView){
     L2.features.forEach(f => {
       if(!f.geom || f.geom.t !== "ln") return;
       if(inView && !inView(featureBBox(f))) return;
-      eachRing(f.geom.c, r => { if(r.length > 1) lines.push({ text, color:L2.color, size:c.size, pts:r.map(q => proj(q[1], q[0])) }); });
+      eachRing(f.geom.c, r => { if(r.length > 1) lines.push({ text, color:L2.color, size:c.size, op:cadFadeK(L2), pts:r.map(q => proj(q[1], q[0])) }); });
     });
   });
   return lines;
@@ -5828,7 +5950,7 @@ function cadLblRender(){
     cadLblPlace(bySize[size], +size, t => cv.measureText(t).width, [0, 0, sz.x, sz.y], 350).forEach(q => {
       const ll = fmap.containerPointToLatLng([q.x, q.y]);
       L.marker(ll, { pane:"labelPane", interactive:false, icon:L.divIcon({ className:"", iconSize:null, iconAnchor:[0, 0],
-        html:`<div class="cadlbl" style="font-size:${size}px;color:${q.color};transform:translate(-50%,-50%) rotate(${q.ang.toFixed(1)}deg)">${esc(q.text)}</div>` }) }).addTo(labelLayer);
+        html:`<div class="cadlbl" style="font-size:${size}px;color:${q.color};opacity:${q.op.toFixed(2)};transform:translate(-50%,-50%) rotate(${q.ang.toFixed(1)}deg)">${esc(q.text)}</div>` }) }).addTo(labelLayer);
     });
   });
 }
@@ -6011,8 +6133,12 @@ function renderLayerList(){
   h += `<div class="lsbar">${lsSel
       ? `<b>${lsSel.size} selected</b><button type="button" onclick="lsSelAll()">All</button><button type="button" onclick="lsSelVis(true)">Turn on</button><button type="button" onclick="lsSelVis(false)">Turn off</button><button type="button" class="danger" ${lsSel.size ? "" : "disabled"} onclick="lsSelRemove()">✕ Remove</button><button type="button" onclick="lsSelToggle()">Done</button>`
       : `<button type="button" onclick="lsSelToggle()">☑ Select layers…</button><span class="mini">to remove or switch several at once</span>`}</div>`;
+  /* v255: layers turned off from their pop-up, one tap back */
+  { const rec = refOffRecent.map(refLayerById).filter(L2 => L2 && !L2.visible);
+    if(rec.length && !lsSel) h += `<div class="lroff"><b>Turned off from the map</b>${rec.map(L2 => `<span class="lrofi"><i style="background:${L2.color}"></i>${esc(L2.name)}<button type="button" onclick="refBackOn('${L2.id}')">ON</button></span>`).join("")}</div>`; }
+  if(layerFindQ){ const n = refLayers.filter(layerMatches).length; h += `<div class="mini" style="margin:2px 0 8px">${n} layer${n === 1 ? "" : "s"} match “${esc(layerFindQ)}”</div>`; }
   const row = L2 => `
-    <div class="layerrow lr2${lsSel && lsSel.has(L2.id) ? " sel" : ""}">
+    <div class="layerrow lr2${lsSel && lsSel.has(L2.id) ? " sel" : ""}" id="lr_${L2.id}">
       ${lsSel ? `<input type="checkbox" class="lrchk" ${lsSel.has(L2.id) ? "checked" : ""} onchange="lsSelPick('${L2.id}', this.checked)">` : ""}
       <span class="sw sq" style="width:14px;height:14px;background:${L2.color};border:1px solid #fff"></span>
       <span class="nm">${esc(L2.name)}<br><span class="ct">${L2.features.length} features · ${withLbl(L2.id)}</span></span>
@@ -6027,9 +6153,12 @@ function renderLayerList(){
       ${L2.cadId ? "" : `<button onclick="lgReplace('one:${L2.id}')" title="Replace with an updated file">⟳</button>`}
       <button onclick="removeRef('${L2.id}')" title="Remove">✕</button></div>`}
     </div>`;
-  layerGroups().forEach(g => {
+  layerGroups().forEach(g0 => {
+    /* v255: Find — only what matches, its group and type opened */
+    const g = layerFindQ ? Object.assign({}, g0, { layers:g0.layers.filter(layerMatches) }) : g0;
+    if(!g.layers.length) return;
     if(g.layers.length === 1 && g.kind !== "cad"){ h += row(g.layers[0]); return; }
-    const open = !!lgOpen[g.key] || !!lsSel, on = g.layers.filter(l => l.visible).length;
+    const open = !!lgOpen[g.key] || !!lsSel || !!layerFindQ, on = g.layers.filter(l => l.visible).length;
     h += `<div class="lgroup">
       <div class="lghead" onclick="lgToggle('${g.key}')"><span class="lgtw">${open ? "▾" : "▸"}</span>
         <span class="nm">${g.kind === "cad" ? "📐 " : "🗂 "}${esc(g.label)}<br><span class="ct">${g.layers.length} layers · ${on} on${g.kind === "cad" ? " · CAD drawing" : " · one file"}</span></span></div>
@@ -6041,7 +6170,9 @@ function renderLayerList(){
         ${g.kind === "cad" ? ((cadByType[g.cid] || {}).on
             ? `<button type="button" onclick="cadStyleCad('${g.cid}')" title="Put back the colours the drawing came with">↺ CAD colours</button>`
             : `<button type="button" onclick="cadStyleByType('${g.cid}')" title="One colour and line style per type, on the map, the plan and the legend">🎨 Style by type</button>`) : ""}
+        ${g.kind === "cad" ? `<button type="button" onclick="cmpStart('${g.cid}')" title="Which changes in a revised drawing reach the trees">⇄ Compare with a revision…</button>` : ""}
         <button type="button" onclick="lgRemove('${g.key}')">✕ Remove all</button></div>`}
+      ${g.kind === "cad" && !lsSel ? cadFadeHtml(g.cid) : ""}
       ${g.kind === "cad" && !lsSel ? (() => {
         /* v251: one chip per type — tap to switch the whole type on or off */
         const by = {}; g.layers.forEach(L2 => (by[cadTypeOfLayer(L2)] = by[cadTypeOfLayer(L2)] || []).push(L2));
@@ -6058,7 +6189,7 @@ function renderLayerList(){
                 <option value="full" ${c.mode === "full" ? "selected" : ""}>Full CAD name</option></select></div>`; })(); })() : ""}
       ${open ? (g.kind === "cad" ? (() => {
         const by = {}; g.layers.forEach(L2 => (by[cadTypeOfLayer(L2)] = by[cadTypeOfLayer(L2)] || []).push(L2));
-        return CAD_TYPES.filter(([t]) => by[t]).map(([t, lab]) => { const sk = g.key + "|" + t, so = !!lgOpen[sk] || !!lsSel, ls = by[t], v = ls.filter(l => l.visible).length;
+        return CAD_TYPES.filter(([t]) => by[t]).map(([t, lab]) => { const sk = g.key + "|" + t, so = !!lgOpen[sk] || !!lsSel || !!layerFindQ, ls = by[t], v = ls.filter(l => l.visible).length;
           return `<div class="lgsub"><div class="lghead" onclick="lgToggle('${sk}')"><span class="lgtw">${so ? "▾" : "▸"}</span>
             <span class="nm">${esc(lab)} <span class="ct">· ${ls.length} layer${ls.length === 1 ? "" : "s"} · ${v} on</span></span>
             ${lsSel ? "" : `<button type="button" class="${v ? "on" : ""}" onclick="event.stopPropagation();lgTypeVis('${g.key}','${t}')">${v === ls.length ? "ON" : v ? "SOME" : "OFF"}</button>`}</div>
@@ -8037,6 +8168,10 @@ function refPopupHtml(layerId, fi){
     <div class="acts">
       <a href="javascript:void(0)" onclick="treeFromRef()">＋ Tree here</a>
       <a class="alt" href="javascript:void(0)" onclick="openXfer('${esc(layerId)}')">${mapped?`Fields (${mapped})`:"Set fields"}</a>
+    </div>
+    <div class="acts">
+      <a class="alt" href="javascript:void(0)" onclick="refOffFromPopup('${esc(layerId)}')">Turn layer off</a>
+      <a class="alt" href="javascript:void(0)" onclick="refShowInLayers('${esc(layerId)}')">☰ Find in Layers</a>
     </div>
   </div>`;
 }
@@ -12757,6 +12892,7 @@ $("refInput").addEventListener("change", e=>{
 });
 $("refReplaceInput").addEventListener("change", e=>{ const f = e.target.files[0]; e.target.value = ""; if(f) refReplaceFile(f); });
 $("cadReviseInput").addEventListener("change", e=>{ const fs = [...e.target.files]; e.target.value = ""; if(fs.length) cadReviseFiles(fs); });
+$("cmpInput").addEventListener("change", e=>{ const fs = [...e.target.files]; e.target.value = ""; if(fs.length) cmpFiles(fs); });
 
 // Shared by both importers: read any supported file into WGS84 GeoJSON.
 /* The .prj of the last file read, so the project can remember what frame its data
@@ -24951,6 +25087,199 @@ async function cadReadFile(file){
   if(!flat.ext){ toast("Nothing to draw in that file — is everything in paper space?", true); return null; }
   return { doc, flat };
 }
+/* ==================================================================================
+   v257 — COMPARE A DRAWING WITH ITS REVISION, FOR THE TREES. Chris: "a tool to compare
+   dxf files with regards to layers that would impact tree protection plans and to
+   highlight those differences so the user would know where to potentially modify the
+   tree protection requirements."
+   · Picked from the drawing (Layers panel, or the drawing in Layers): the revised DWG or
+     DXF, with its .wld if it has a new one. Nothing on the map changes until he says so.
+   · Only the kinds that bear on trees, by default: trees on the drawing, limits &
+     sediment control, removals, proposed road / curb / sidewalk / driveways, proposed
+     sewers & watermain, electrical. Others can be added and the comparison run again.
+   · Layers are paired by their own name (the part after an xref's "$0$"), so a survey
+     re-issued under a new xref name is still compared with itself.
+   · Every line of both, placed on the ground (each by its own world file) and measured
+     in metres; a piece of line is a change only where it is more than 10 cm from
+     anything in the other version — redrafting noise does not show.
+   · On the map: "Added — <kind>" green, "Removed — <kind>" red dashed, under one
+     heading "Changes in <file>", each a layer that can be switched or removed.
+   · The trees: every tree in the project whose protection zone a change reaches, nearest
+     first, with what was added or removed and how close — tap one to go to it.
+   · Then: Replace the drawing with this revision (the usual way, keeping placement and
+     styling), or remove the comparison.
+   ================================================================================== */
+const CMP_KINDS_DEF = ["trees", "limits", "removals", "prsurf", "prserv", "elec"];
+let cmpCid = "", cmpRes = null, cmpFilesHeld = null, cmpKinds = CMP_KINDS_DEF.slice();
+function cmpStart(cid){
+  if(!cadDocs[cid]){ toast("That drawing isn't on this device", true); return; }
+  cmpCid = cid; closeRail(); try{ closeLayers(); }catch(e){}
+  toast("Pick the revised drawing (DWG or DXF), with its .wld if it has a new one");
+  $("cmpInput").click();
+}
+function cmpPairKey(nm){ return String(nm).split("$0$").pop().trim().toLowerCase(); }
+/* every relevant line of a drawing as metre segments in one frame (around O) */
+function cmpSegs(w, names, O){
+  cadPrepare(w);
+  const A = w.T || CAD_I, kx = 111320 * Math.cos(O[0] * Math.PI / 180), ky = 110574;
+  const M = (x, y) => { const g = cadGeo(w.O, A[0] * x + A[1] * y + A[2], A[3] * x + A[4] * y + A[5]); return [(g[1] - O[1]) * kx, (g[0] - O[0]) * ky]; };
+  const out = {};
+  names.forEach(nm => {
+    const b = w.base[nm]; if(!b) return;
+    const k = cmpPairKey(nm), arr = out[k] || (out[k] = { name:nm, segs:[] });
+    const add = (a, closed) => { let prev = null, first = null;
+      for(let q = 0; q + 1 < a.length; q += 2){ const p = M(a[q], a[q + 1]); if(!first) first = p; if(prev) arr.segs.push([prev[0], prev[1], p[0], p[1]]); prev = p; }
+      if(closed && first && prev && (first[0] !== prev[0] || first[1] !== prev[1])) arr.segs.push([prev[0], prev[1], first[0], first[1]]); };
+    b.lines.forEach(a => add(a)); (b.blines || []).forEach(a => add(a));
+    b.polys.forEach(p => p.forEach(r => add(r, true))); (b.bpolys || []).forEach(p => p.forEach(r => add(r, true)));
+    for(let q = 0; q + 1 < (b.pts || []).length; q += 2){ const p = M(b.pts[q], b.pts[q + 1]); arr.segs.push([p[0] - 0.3, p[1], p[0] + 0.3, p[1]]); }
+  });
+  return out;
+}
+const CMP_TOL = 0.10, CMP_G = 2;
+function cmpGrid(segs){ const m = new Map(), big = [];
+  segs.forEach((s, i) => { const x0 = Math.floor(Math.min(s[0], s[2]) / CMP_G), x1 = Math.floor(Math.max(s[0], s[2]) / CMP_G), y0 = Math.floor(Math.min(s[1], s[3]) / CMP_G), y1 = Math.floor(Math.max(s[1], s[3]) / CMP_G);
+    if((x1 - x0 + 1) * (y1 - y0 + 1) > 400){ big.push(i); return; }
+    for(let x = x0; x <= x1; x++) for(let y = y0; y <= y1; y++){ const k = x + "," + y; const c = m.get(k); if(c) c.push(i); else m.set(k, [i]); } });
+  return { m, big };
+}
+function cmpDps(px, py, s){ const dx = s[2] - s[0], dy = s[3] - s[1], L2 = dx * dx + dy * dy; let t = L2 ? ((px - s[0]) * dx + (py - s[1]) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - (s[0] + t * dx), py - (s[1] + t * dy)); }
+/* the pieces of P that are not on Q (within CMP_TOL), as segments */
+function cmpUncovered(P, Q){
+  if(!Q.length) return P.slice();
+  const g = cmpGrid(Q), out = [];
+  const on = (x, y) => { const c = g.m.get(Math.floor(x / CMP_G) + "," + Math.floor(y / CMP_G)) || [];
+    for(const j of c) if(cmpDps(x, y, Q[j]) < CMP_TOL) return true;
+    for(const j of g.big) if(cmpDps(x, y, Q[j]) < CMP_TOL) return true; return false; };
+  P.forEach(s => { const L = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.max(2, Math.min(40, Math.ceil(L / 0.5)));
+    let run = null;
+    for(let i = 0; i <= n; i++){ const t = i / n, x = s[0] + t * (s[2] - s[0]), y = s[1] + t * (s[3] - s[1]);
+      if(!on(x, y)){ if(!run) run = [x, y]; run[2] = x; run[3] = y; }
+      else if(run){ if(run.length === 4 && Math.hypot(run[2] - run[0], run[3] - run[1]) >= 0.05) out.push(run); run = null; } }
+    if(run && run.length === 4 && Math.hypot(run[2] - run[0], run[3] - run[1]) >= 0.05) out.push(run);
+    else if(run && run.length === 2 && L < 0.6) out.push([s[0], s[1], s[2], s[3]]); });
+  return out;
+}
+const cmpLen = ss => ss.reduce((a, s) => a + Math.hypot(s[2] - s[0], s[3] - s[1]), 0);
+async function cmpFiles(files){
+  const cid = cmpCid, rec = cadDocs[cid]; if(!rec){ toast("Pick the drawing to compare first", true); return; }
+  const dx = files.find(f => /\.(dxf|dwg)$/i.test(f.name)); if(!dx){ toast("Pick the revised DWG or DXF", true); return; }
+  toast("Reading the revision…");
+  const r = await cadReadFile(dx); if(!r) return;
+  const wNew = Object.assign(cadFromRec(rec), { layers:r.flat.layers, ext:r.flat.ext, base:null, _baseKey:null, file:dx.name });
+  const wf = files.find(f => /\.(wld3?)$/i.test(f.name));
+  if(wf){ let pw = null; try{ pw = cadParseWorld(await wf.text()); }catch(e){} if(pw){ wNew.wld = Object.assign(pw, { file:wf.name }); wNew.T = CAD_I.slice(); } }
+  cmpFilesHeld = files; cmpRes = { cid, file:dx.name, wNew };
+  toast("Comparing the layers that bear on the trees…");
+  await new Promise(res => setTimeout(res, 30));
+  cmpRun();
+}
+function cmpRun(){
+  const R0 = cmpRes; if(!R0) return;
+  const rec = cadDocs[R0.cid]; if(!rec){ toast("The drawing has gone from this device", true); return; }
+  const wOld = cadFromRec(rec), wNew = R0.wNew;
+  /* labels, arrows and other annotation are left out — they move on every reissue */
+  const rel = w => Object.keys(w.layers || {}).filter(nm => cmpKinds.indexOf(cadTypeOf(nm, false)) >= 0 && !cadClutter(nm) && !/silv-econ/i.test(nm) && (w.layers[nm].n || 0) > 0);   // his own layers pasted into the engineer's drawing are not a design change
+  const relOld = rel(wOld), relNew = rel(wNew);
+  cadPrepare(wOld); const O = wOld.O;
+  const A = cmpSegs(wOld, relOld, O), B = cmpSegs(wNew, relNew, O);
+  /* a layer whose name lost or gained a prefix ("elec-POLE TAG" → "POLE TAG" when the
+     electrical drawing came in as an xref) is still the same layer */
+  const strip = k => k.replace(/^[^-$ ]+-/, "");
+  Object.keys(A).forEach(k => { if(B[k]) return; const k2 = strip(k); if(k2 !== k && B[k2] && !A[k2]){ A[k2] = A[k]; delete A[k]; } });
+  Object.keys(B).forEach(k => { if(A[k]) return; const k2 = strip(k); if(k2 !== k && A[k2] && !B[k2]){ B[k2] = B[k]; delete B[k]; } });
+  const keys = [...new Set(Object.keys(A).concat(Object.keys(B)))];
+  const layers = [], addBy = {}, remBy = {};
+  keys.forEach(k => { const a = A[k], b = B[k], nm = (b || a).name, t = cadTypeOf(nm, false);
+    const add = cmpUncovered(b ? b.segs : [], a ? a.segs : []), rem = cmpUncovered(a ? a.segs : [], b ? b.segs : []);
+    const la = cmpLen(add), lr = cmpLen(rem);
+    if(la < 0.3 && lr < 0.3) return;
+    layers.push({ k, name:nm, t, add:la, rem:lr, isNew:!a, gone:!b });
+    if(add.length) (addBy[t] = addBy[t] || []).push({ name:nm, segs:add });
+    if(rem.length) (remBy[t] = remBy[t] || []).push({ name:nm, segs:rem }); });
+  layers.sort((x, y) => CMP_KINDS_ORDER(x.t) - CMP_KINDS_ORDER(y.t) || (y.add + y.rem) - (x.add + x.rem));
+  /* the trees whose protection zone a change reaches */
+  const kx = 111320 * Math.cos(O[0] * Math.PI / 180), ky = 110574;
+  const all = []; [["add", addBy], ["rem", remBy]].forEach(([w, by]) => Object.values(by).forEach(arr => arr.forEach(x => x.segs.forEach(s => all.push({ s, w, name:x.name })))));
+  const g = cmpGrid(all.map(o => o.s));
+  const hit = [];
+  visibleTrees().forEach(t => {
+    const la = num(t.LAT), lo = num(t.LON); if(la == null || lo == null) return;
+    const R = parseFloat(t.TPZ_M) || tpzFor(t.DBH); if(!R) return;
+    const x = (lo - O[1]) * kx, y = (la - O[0]) * ky, best = {};
+    const c0 = Math.floor((x - R) / CMP_G), c1 = Math.floor((x + R) / CMP_G), r0 = Math.floor((y - R) / CMP_G), r1 = Math.floor((y + R) / CMP_G);
+    const seen = new Set(g.big);
+    for(let cx = c0; cx <= c1; cx++) for(let cy = r0; cy <= r1; cy++) (g.m.get(cx + "," + cy) || []).forEach(i => seen.add(i));
+    seen.forEach(i => { const o = all[i], d = cmpDps(x, y, o.s); if(d > R) return; const key = o.w + "|" + o.name; if(!(key in best) || d < best[key].d) best[key] = { w:o.w, name:o.name, d }; });
+    const list = Object.values(best).sort((p, q) => p.d - q.d);
+    if(list.length) hit.push({ t, R, list, d:list[0].d });
+  });
+  hit.sort((p, q) => p.d - q.d);
+  Object.assign(R0, { layers, addBy, remBy, trees:hit, O });
+  cmpDraw(); openCmp();
+}
+function CMP_KINDS_ORDER(t){ const i = CAD_TYPES.findIndex(x => x[0] === t); return i < 0 ? 99 : i; }
+/* the changes as layers on the map, under one heading */
+function cmpDraw(){
+  const R0 = cmpRes; if(!R0) return;
+  refLayers = refLayers.filter(L2 => L2.grp !== "cmp_" + R0.cid);
+  const O = R0.O, kx = 111320 * Math.cos(O[0] * Math.PI / 180), ky = 110574;
+  const ll = (x, y) => [+(O[1] + x / kx).toFixed(8), +(O[0] + y / ky).toFixed(8)];
+  const mk = (t, w, arr) => {
+    const feats = [];
+    arr.forEach(x => { for(let i = 0; i < x.segs.length; i += 400) feats.push({ geom:{ t:"ln", c:x.segs.slice(i, i + 400).map(s => [ll(s[0], s[1]), ll(s[2], s[3])]) },
+      props:{ CHANGE: w === "add" ? "Added in the revision" : "Removed in the revision", CAD_LAYER:x.name, LAYER:cadLblText({ src:"cad:x:" + x.name.toLowerCase() }, "plain") } }); });
+    return { id:"cmp_" + R0.cid + "_" + t + "_" + w, src:"cmp:" + R0.cid + ":" + t + ":" + w, grp:"cmp_" + R0.cid, grpName:"Changes in " + R0.file,
+      name:(w === "add" ? "Added — " : "Removed — ") + cadTypeLabel(t).replace(/^[^A-Za-z]+/, ""), color: w === "add" ? "#00c853" : "#ff1744",
+      weight: w === "add" ? 5 : 4, opacity:95, fill:0, dashed: w !== "add", dashPat: w === "add" ? null : DASH_SET[1].slice(), visible:true, legend:true, features:feats };
+  };
+  Object.keys(R0.addBy).forEach(t => refLayers.push(mk(t, "add", R0.addBy[t])));
+  Object.keys(R0.remBy).forEach(t => refLayers.push(mk(t, "rem", R0.remBy[t])));
+  persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend();
+}
+function cmpRemove(){
+  const R0 = cmpRes; const cid = R0 ? R0.cid : cmpCid;
+  const ids = refLayers.filter(L2 => L2.grp === "cmp_" + cid).map(L2 => L2.id);
+  if(ids.length) removeRefLayers(ids, "the comparison", true);
+  cmpRes = null; cmpFilesHeld = null; closeCmp(); toast("Comparison removed");
+}
+function cmpReplace(){
+  const R0 = cmpRes, files = cmpFilesHeld; if(!R0 || !files) return;
+  const cid = R0.cid; closeCmp();
+  const ids = refLayers.filter(L2 => L2.grp === "cmp_" + cid).map(L2 => L2.id);
+  lgReplaceKey = "cad:" + cid; cadReviseFiles(files);
+  toast("Replacing the drawing with the revision — the comparison stays on the map until you remove it");
+}
+function cmpKind(t, on){ cmpKinds = cmpKinds.filter(x => x !== t); if(on) cmpKinds.push(t); }
+function cmpGoTree(i){ const h = cmpRes && cmpRes.trees[i]; if(!h) return; closeCmp();
+  try{ fmap.setView([+h.t.LAT, +h.t.LON], Math.max(fmap.getZoom(), 19)); const k = trees.indexOf(h.t); const m = Object.values(fmap._layers).find(l => l._treeIdx === k); if(m) setTimeout(() => m.openPopup(), 300); }catch(e){} }
+function cmpCsv(){
+  const R0 = cmpRes; if(!R0) return;
+  const rows = [["Tree #", "Species", "DBH (cm)", "TPZ (m)", "Change", "Layer", "Distance from tree (m)"]];
+  R0.trees.forEach(h => h.list.forEach(x => rows.push([treeNoFor(h.t), h.t.SPECIES || "", h.t.DBH || "", h.R, x.w === "add" ? "Added" : "Removed", cadLblText({ src:"cad:x:" + x.name.toLowerCase() }, "plain") + " (" + x.name.split("$0$").pop() + ")", x.d.toFixed(1)])));
+  const csv = rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type:"text/csv" })); a.download = "Drawing changes near trees - " + (currentProject() || "project") + ".csv"; a.click();
+}
+function openCmp(){ renderCmp(); $("dcmpSheet").classList.add("show"); }
+function closeCmp(){ $("dcmpSheet").classList.remove("show"); }
+function renderCmp(){
+  const R0 = cmpRes; if(!R0){ $("dcmpBody").innerHTML = ""; return; }
+  const old = cadDocs[R0.cid] || {}, word = nm => cadLblText({ src:"cad:x:" + nm.toLowerCase() }, "plain");
+  const tA = Object.values(R0.addBy).reduce((a, arr) => a + arr.reduce((b, x) => b + cmpLen(x.segs), 0), 0), tR = Object.values(R0.remBy).reduce((a, arr) => a + arr.reduce((b, x) => b + cmpLen(x.segs), 0), 0);
+  let h = `<div class="hint"><b>${esc(old.name || old.file || "The drawing")}</b> against <b>${esc(R0.file)}</b> — only the kinds below. On the map: <span style="color:#00a844;font-weight:800">green</span> added, <span style="color:#e0103a;font-weight:800">red dashed</span> removed.</div>`;
+  h += `<div class="cmpsum"><div><b>${R0.trees.length}</b><small>tree${R0.trees.length === 1 ? "" : "s"} with a change in the TPZ</small></div><div><b>${Math.round(tA)} m</b><small>added</small></div><div><b>${Math.round(tR)} m</b><small>removed</small></div><div><b>${R0.layers.length}</b><small>layers changed</small></div></div>`;
+  h += `<div class="stath">Trees whose protection zone a change reaches</div>`;
+  h += R0.trees.length ? R0.trees.map((x, i) => `<button type="button" class="cmptree" onclick="cmpGoTree(${i})">
+      <span class="tn">${esc(treeNoFor(x.t))}</span><span class="tt"><b>${esc(x.t.SPECIES || "Tree")}</b> · DBH ${esc(x.t.DBH || "?")} · TPZ ${x.R} m
+      <small>${x.list.slice(0, 5).map(c => `<span class="${c.w}">${c.w === "add" ? "＋" : "−"} ${esc(word(c.name))} ${c.d < 0.05 ? "0" : c.d.toFixed(1)} m</span>`).join("")}${x.list.length > 5 ? ` <span>…+${x.list.length - 5}</span>` : ""}</small></span><span class="go">›</span></button>`).join("")
+    : `<div class="mini">No change comes inside any tree's protection zone in this project.</div>`;
+  h += `<details class="cmplay"><summary>Layers changed (${R0.layers.length})</summary><table><tr><th>Layer</th><th>Kind</th><th>Added</th><th>Removed</th></tr>` +
+    R0.layers.map(l => `<tr><td>${esc(word(l.name))}<small>${esc(l.name.split("$0$").pop())}${l.isNew ? " · new layer" : l.gone ? " · gone" : ""}</small></td><td>${esc(cadTypeLabel(l.t).replace(/^[^A-Za-z]+/, ""))}</td><td>${l.add >= 0.3 ? Math.round(l.add) + " m" : ""}</td><td>${l.rem >= 0.3 ? Math.round(l.rem) + " m" : ""}</td></tr>`).join("") + `</table></details>`;
+  h += `<details class="cmpkinds"><summary>Kinds compared (${cmpKinds.length})</summary>` + CAD_TYPES.filter(([t]) => t !== "text").map(([t, lab]) =>
+      `<label class="chk"><input type="checkbox" ${cmpKinds.indexOf(t) >= 0 ? "checked" : ""} onchange="cmpKind('${t}', this.checked)"> ${esc(lab)}</label>`).join("") +
+    `<div class="btnrow"><button class="alt" onclick="cmpRun()">Compare again</button></div></details>`;
+  $("dcmpBody").innerHTML = h;
+}
 async function cadReviseFiles(files){
   const key = lgReplaceKey; lgReplaceKey = "";
   const cid = key.replace(/^cad:/, ""), rec = cadDocs[cid];
@@ -26097,8 +26426,80 @@ function railMapHtml(){
   h += rpItem("💾", "Save this area for offline use…", "closeRail();openOffline()", "Keeps the aerial photo on this phone");
   return h;
 }
+/* v256 — THE LAYERS BUTTON SWITCHES LAYERS. Chris's screenshot: the Layers button opened
+   on "Colour trees by" and "Map visuals", and the drawing's layers were four levels down
+   (Settings → Reference layers… → open the drawing → open a type). "I want to be able to
+   turn on off layers quickly from this button." Now it opens on the layers themselves:
+   a Find box; each drawing with an All switch and a switch per type (its colour, its
+   count — ▸ opens the type to a switch per layer); every other layer or file a switch;
+   then the tree overlays; then how the trees are coloured and the map visuals, with the
+   settings at the bottom. */
+let railLyrOpen = {}, railLyrQ = "";
+function railLyrToggle(k){ railLyrOpen[k] = !railLyrOpen[k]; renderRail(); }
+function railLyrSw(on, some){ return `<span class="rp-sw${on ? " on" : some ? " some" : ""}"></span>`; }
+function railLyrFind(v){ railLyrQ = String(v || ""); railLyrFilter(); }
+function railLyrFilter(){
+  const q = railLyrQ.trim(), box = $("rpBody"); if(!box) return;
+  let n = 0;
+  box.querySelectorAll(".rp-lr[data-find]").forEach(el => { const on = !q || cadFilterMatch(el.getAttribute("data-find"), q); el.style.display = on ? "" : "none"; if(on && el.classList.contains("leaf")) n++; });
+  /* while finding, every type is shown open so its layers can be found */
+  box.querySelectorAll(".rp-lrsub").forEach(el => { el.style.display = q ? "" : (el.getAttribute("data-open") === "1" ? "" : "none"); });
+  box.querySelectorAll(".rp-lrhead").forEach(el => { el.style.display = q ? "none" : ""; });
+  const c = $("rpLyrCount"); if(c) c.textContent = q ? `${n} layer${n === 1 ? "" : "s"} match` : "";
+}
+function railLayerRows(){
+  if(!refLayers.length) return `<div class="rp-cap">No layers yet — a CAD drawing, parcels, a GPX track… ${""}</div>` +
+    rpItem("📐", "Bring in a CAD drawing (DWG or DXF)…", "closeRail();cadPick()", "An engineer's site plan — its layers, placed by its world file") +
+    rpItem("＋", "Add a layer…", "closeRail();document.getElementById('refInput').click()", "Shapefile (zip), GeoJSON, KML, GPX");
+  let h = `<div class="rp-lrfind"><input id="rpLyrFind" type="search" placeholder="🔍 Find a layer — e.g. sewer, curb, gas" value="${esc(railLyrQ)}" oninput="railLyrFind(this.value)" autocomplete="off"><small id="rpLyrCount"></small></div>`;
+  const leaf = (L2, sub) => {
+    const nm = L2.cadId ? cadLblText(L2, "plain") : L2.name, code = L2.cadId ? cadLblText(L2, "short") : "";
+    const find = [L2.name, nm, code, L2.cadId ? cadLayerName(L2) : ""].join(" ");
+    return `<button type="button" class="rp-lr leaf${sub ? " sub" : ""}" data-find="${esc(find)}" onclick="toggleRef('${L2.id}');renderRail()" role="switch" aria-checked="${!!L2.visible}">
+      <i class="rp-lsw" style="border-color:${L2.color};${L2.dashed ? "border-top-style:dashed;" : ""}"></i>
+      <span class="t">${esc(L2.cadId && String(L2.name || "").toLowerCase() !== cadLayerName(L2).toLowerCase() ? L2.name : nm)}${code && code !== nm ? `<small>${esc(code)}</small>` : ""}</span>${railLyrSw(L2.visible)}</button>`;
+  };
+  layerGroups().forEach(g => {
+    if(g.kind === "cad"){
+      const on = g.layers.filter(l => l.visible).length, all = g.layers.length;
+      h += `<div class="rp-lrdraw"><button type="button" class="rp-lr head" onclick="lgVis('${g.key}', ${on ? "false" : "true"});renderRail()" role="switch" aria-checked="${on > 0}">
+        <span class="ic">📐</span><span class="t">${esc(g.label)}<small>CAD drawing · ${on} of ${all} layers on — tap to turn ${on ? "all off" : "all on"}</small></span>${railLyrSw(on === all, on > 0)}</button>` + cadFadeHtml(g.cid);
+      const by = {}; g.layers.forEach(L2 => (by[cadTypeOfLayer(L2)] = by[cadTypeOfLayer(L2)] || []).push(L2));
+      CAD_TYPES.filter(([t]) => by[t]).forEach(([t, lab]) => {
+        const ls = by[t], v = ls.filter(l => l.visible).length, k = g.cid + "|" + t, op = !!railLyrOpen[k];
+        const S = (cadByType[g.cid] || {}).on ? (CAD_TYPE_STYLE[t] || CAD_TYPE_STYLE.other) : null;
+        h += `<div class="rp-lrtype rp-lrhead" data-find="">
+          <button type="button" class="rp-lrx" onclick="railLyrToggle('${k}')" aria-label="${op ? "Close" : "Open"} ${esc(lab)}">${op ? "▾" : "▸"}</button>
+          <button type="button" class="rp-lr typ" onclick="lgTypeVis('${g.key}','${t}');renderRail()" role="switch" aria-checked="${v > 0}">
+            ${S ? `<i class="rp-lsw" style="border-color:${S.color};${S.pat ? "border-top-style:dashed;" : ""}"></i>` : ""}
+            <span class="t">${esc(lab)}<small>${ls.length} layer${ls.length === 1 ? "" : "s"}${v && v < ls.length ? ` · ${v} on` : ""}</small></span>${railLyrSw(v === ls.length, v > 0)}</button></div>
+          <div class="rp-lrsub" data-open="${op ? 1 : 0}" style="${op ? "" : "display:none"}">${ls.map(L2 => leaf(L2, true)).join("")}</div>`;
+      });
+      h += `<button type="button" class="rp-lr cmpdrw" onclick="cmpStart('${g.cid}')"><span class="ic">⇄</span><span class="t">Compare with a revision…<small>Which changes reach the trees' protection zones</small></span><span class="go">›</span></button>`;
+      if(cmpRes && cmpRes.cid === g.cid) h += `<button type="button" class="rp-lr cmpdrw" onclick="closeRail();openCmp()"><span class="ic">🌳</span><span class="t">Changes near the trees<small>${cmpRes.trees.length} tree(s) · against ${esc(cmpRes.file)}</small></span><span class="go">›</span></button>`;
+      h += `</div>`;
+    } else if(g.layers.length > 1){
+      const on = g.layers.filter(l => l.visible).length, k = "g|" + g.key, op = !!railLyrOpen[k];
+      h += `<div class="rp-lrtype rp-lrhead" data-find="">
+          <button type="button" class="rp-lrx" onclick="railLyrToggle('${k}')">${op ? "▾" : "▸"}</button>
+          <button type="button" class="rp-lr typ" onclick="lgVis('${g.key}', ${on ? "false" : "true"});renderRail()" role="switch" aria-checked="${on > 0}">
+            <span class="ic">🗂</span><span class="t">${esc(g.label)}<small>${g.layers.length} layers from one file</small></span>${railLyrSw(on === g.layers.length, on > 0)}</button></div>
+        <div class="rp-lrsub" data-open="${op ? 1 : 0}" style="${op ? "" : "display:none"}">${g.layers.map(L2 => leaf(L2, true)).join("")}</div>`;
+    } else h += leaf(g.layers[0], false);
+  });
+  h += rpItem("📚", "Style, labels, add or remove layers…", "closeRail();openLayers()", `All ${refLayers.length} layers — colours, line labels, legend, replace with a revision`);
+  return h;
+}
 function railLayersHtml(){
-  let h = `<div class="rp-sec">Colour trees by</div>` +
+  let h = `<div class="rp-sec">Layers on the map</div>` + railLayerRows();
+  h += `<div class="rp-sec">On the trees</div>`;
+  h += rpSwitch("Labels", legOn("btnLabels"), "toggleLabels()", "Tree number, species… — set what they say in Label settings");
+  h += rpSwitch("Protection zones", legOn("btnTPZ"), "toggleTPZ()", "Each tree's TPZ circle, true size");
+  h += rpSwitch("Crown circles", legOn("btnCrown"), "toggleCrown()", "Crown spread, true size");
+  h += rpSwitch("Pruning &amp; removal marks", legOn("btnMarks"), "toggleMarks()", "P and ✕ on the trees that need them");
+  h += rpSwitch("Field-checked ring", legOn("btnChecked"), "toggleChecked()", "Red ring on trees someone has opened and saved");
+  h += rpSwitch("Planting sites", sitesOn, "toggleSites()", "Vacant, planned and planted sites — squares numbered S1, S2…");
+  h += `<div class="rp-sec">Colour trees by</div>` +
     rpSeg([["Health", symbolMode === "health", "setSymbol('health')"], ["Action", symbolMode === "action", "setSymbol('action')"],
            ["Impact", symbolMode === "impact", "setSymbol('impact')"], ["Tree locations", symbolMode === "plain", "setSymbol('plain')"],
            ["Follow-up", symbolMode === "followup", "setSymbol('followup')"]]);
@@ -26119,20 +26520,13 @@ function railLayersHtml(){
       rpSeg([["10 m", heat.r === 10, "setHeatR(10)"], ["20 m", heat.r === 20, "setHeatR(20)"], ["40 m", heat.r === 40, "setHeatR(40)"]]);
   }
   h += rpSwitch("Canopy as one cover", crownOn && canopyCover, "toggleCanopy()", "Crowns merged into one green cover, with the share of the view it covers");
-  h += `<div class="rp-sec">On the trees</div>`;
-  h += rpSwitch("Labels", legOn("btnLabels"), "toggleLabels()", "Tree number, species… — set what they say below");
-  h += rpSwitch("Protection zones", legOn("btnTPZ"), "toggleTPZ()", "Each tree's TPZ circle, true size");
-  h += rpSwitch("Crown circles", legOn("btnCrown"), "toggleCrown()", "Crown spread, true size");
-  h += rpSwitch("Pruning &amp; removal marks", legOn("btnMarks"), "toggleMarks()", "P and ✕ on the trees that need them");
-  h += rpSwitch("Field-checked ring", legOn("btnChecked"), "toggleChecked()", "Red ring on trees someone has opened and saved");
-  h += rpSwitch("Planting sites", sitesOn, "toggleSites()", "Vacant, planned and planted sites — squares numbered S1, S2…");
   h += `<div class="rp-sec">Legend</div>`;
   h += rpSwitch("Show the legend on the map", legOn("btnLegend"), "toggleLegend()");
   h += `<div class="rp-sec">Settings</div>`;
   h += rpItem("🏷", "Label settings…", "closeRail();openLabels()", "Which fields each label shows");
   h += rpItem("🎨", "Legend settings…", "closeRail();openLegendCfg()", "Names, colours, groups, heading");
-  h += rpItem("📚", "Reference layers…", "closeRail();openLayers()",
-              `${refLayers.length} loaded — parcels, streets, GPX tracks · add or remove`);
+  h += rpItem("📚", "All layers — style, add, remove…", "closeRail();openLayers()",
+              `${refLayers.length} loaded — drawings, parcels, streets, GPX tracks`);
   return h;
 }
 function railToolsHtml(){
@@ -26177,6 +26571,7 @@ function renderRail(){
   const body = $("rpBody"), y = body.scrollTop;
   body.innerHTML = railOpen === "map" ? railMapHtml() : railOpen === "layers" ? railLayersHtml() :
                    railOpen === "projects" ? railProjectsHtml() : railToolsHtml();
+  if(railOpen === "layers" && railLyrQ) railLyrFilter();
   body.scrollTop = y;
 }
 function openRail(which){
@@ -26612,8 +27007,8 @@ async function runSingleExport(opt){
     const lw = Math.max(2, Math.round(PDF_DPI * 0.012 * layerWeight(L2)));
     /* Transparency reaches the paper too. It used to be a hardcoded "22" on the fill
        and nothing on the line, so a layer set back on screen printed solid. */
-    g.strokeStyle=hexA(L2.color, layerOpacity(L2)); g.lineWidth=lw;
-    g.fillStyle=hexA(L2.color, layerFill(L2));
+    g.strokeStyle=hexA(L2.color, refOp(L2)); g.lineWidth=lw;
+    g.fillStyle=hexA(L2.color, refFillOp(L2));
     g.lineJoin="round"; g.lineCap="round";
     g.setLineDash(dashFor(layerDashPat(L2), lw));
     L2.features.forEach(f=>{
@@ -26637,7 +27032,7 @@ async function runSingleExport(opt){
       cadLblPlace(bySize[size], px, t => g.measureText(t).width, [fx, fy, fx + fw, fy + fh], 900).forEach(q => {
         g.save(); g.translate(q.x, q.y); g.rotate(q.ang * Math.PI / 180);
         g.lineWidth = Math.max(2, px * 0.28); g.strokeStyle = "rgba(255,255,255,.92)"; g.lineJoin = "round"; g.strokeText(q.text, 0, 0);
-        g.fillStyle = q.color; g.fillText(q.text, 0, 0); g.restore();
+        g.globalAlpha = q.op; g.fillStyle = q.color; g.fillText(q.text, 0, 0); g.restore();
       });
     });
     g.textAlign = "left"; g.textBaseline = "alphabetic";
@@ -29754,7 +30149,7 @@ function sheetLegendRaw(shown){
   refLayers.filter(l => l.visible && layerInLegend(l)).forEach(l =>
     present.push({ key:"lyr:"+layerKitKey(l), label:l.name, color:l.color,
                    kind:layerLegendKind(l), dashed:layerDash(l), dash:layerDashPat(l),
-                   fillA:layerFill(l), edgeA:layerOpacity(l) }));
+                   fillA:refFillOp(l), edgeA:refOp(l) }));   // v256: as painted, see-through included
   if(pdfOverlay && pdfVisible && sheetPlanDrawn !== false) present.push({key:"pdf", label:pdfName||"Site plan", color:"#b0bec5", kind:"square"});
   if(sheetWADrawn) present.push({key:"wa", label:"Work area / limit of disturbance", color:WA_COLOR, kind:"line", dashed:true});
   return present;
