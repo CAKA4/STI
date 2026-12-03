@@ -246,6 +246,10 @@
   .rp-row.active{ background:#e7f4ec; border-radius:10px }
   /* v256 — layer switches in the Layers panel */
   #labelCadBox .mini{ margin:2px 0 6px } #labelCadBox input{ width:100%; box-sizing:border-box } #labelCadBox .row2 select{ width:100% }
+  #arbBody .arbsec{ margin:10px 0 4px } #arbBody .arbh{ font-weight:700; margin-bottom:4px }
+  #arbBody .arbrow{ display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:5px 0; border-top:1px solid rgba(127,127,127,.2) }
+  #arbBody .arbn{ grid-column:1 / -1; font-size:12px; opacity:.8; word-break:break-word }
+  #arbBody .arbchk .arbc{ font-size:12.5px; margin:3px 0 }
   .tpop .lmean{ display:block; font-size:12.5px; color:#1d4f33; margin:2px 0 4px; font-weight:600 } .tpop .lmean i{ font-style:normal; font-weight:400; color:#5a7062 }
   .layerrow .lmean2{ display:inline-block; font-size:12.5px; color:#1d4f33; font-weight:600; margin-top:2px } .layerrow .lmean2 i{ font-style:normal; font-weight:400; color:#5a7062 }
   .lgsub .lghead button.tpp{ background:#d7eadf; color:#155e34; border-color:#1d7a45 }
@@ -1427,6 +1431,7 @@
         <button class="menuitem" onclick="exportPlantList()">Landscaping plant list</button>
         <button class="menuitem" onclick="exportYRCompensation()">York Region compensation table</button>
         <button class="menuitem" onclick="exportTreatments()">Tree protection treatments<small class="msub"><span class="msep"> — </span>counts &amp; list</small></button>
+        <button class="menuitem" onclick="closeMenu();openArbSum()">Arborist report summary<small class="msub"><span class="msep"> — </span>trees under each heading · Word / text</small></button>
         <button class="menuitem" onclick="exportFeatsShapefile()">Fences &amp; plantings (shapefile)</button>
         <button class="menuitem" onclick="exportFeatsGeoJSON()">Fences &amp; plantings (GeoJSON)</button>
         <div class="mini" style="padding:10px 4px 8px">The document</div>
@@ -2311,6 +2316,20 @@
       <button class="alt" onclick="cmpCsv()">⬇ CSV</button>
       <button class="alt" onclick="cmpRemove()">✕ Remove the comparison</button>
       <button class="alt" onclick="closeCmp()">Close</button>
+    </div>
+  </div>
+</div>
+<div class="sheet" id="arbSheet">
+  <div class="sheet-inner">
+    <div class="grab"></div>
+    <h2>Arborist report summary</h2>
+    <div class="hint">How many trees fall under each heading of the arborist report — removals, pruning, root pruning, root-sensitive excavation, protection — and which ones, by tree number. Built from the trees showing now, as they stand.</div>
+    <div id="arbBody"></div>
+    <div class="btnrow">
+      <button onclick="arbDownload('docx')">⬇ Word (.docx)</button>
+      <button onclick="arbDownload('txt')">⬇ Text (.txt)</button>
+      <button onclick="arbCopy()">Copy</button>
+      <button class="primary" onclick="closeArbSum()">Done</button>
     </div>
   </div>
 </div>
@@ -3247,7 +3266,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-02 · v260";
+const APP_BUILD  = "2026-12-03 · v262";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -3255,7 +3274,7 @@ const APP_BUILD  = "2026-12-02 · v260";
    often than the backend does, so every app-only release would have told him the
    deployment was behind when it was perfectly current. Nagging somebody to redeploy
    for nothing is how a real "you need to deploy this" gets ignored. */
-const GS_EXPECTED = "2026-11-24 · v168";  // bump alongside the service-worker cache version
+const GS_EXPECTED = "2026-12-03 · v169";  // bump alongside the service-worker cache version
 
 const $ = id => document.getElementById(id);
 let STORE = null; try { STORE = window.localStorage; localStorage.setItem("_t","1"); localStorage.removeItem("_t"); } catch(e){ STORE=null; }
@@ -3625,6 +3644,8 @@ const FIELDS = [
      is nine characters so it fits a .dbf name. Both spellings are accepted coming in. */
   {k:"TPZ_FENC", t:"C", w:3}, {k:"ROOT_EXC", t:"C", w:3}, {k:"TREE_REM", t:"C", w:3},
   {k:"CAN_PRUNE", t:"C", w:3}, {k:"ELV_RISK", t:"C", w:3},
+  // v262: stem protection and root zone compaction protection — appended last in the Sheet too.
+  {k:"STEM_PROT", t:"C", w:3}, {k:"GRND_PROT", t:"C", w:3},
   {k:"SHEET_NO", t:"N", w:4, d:0},
   // York Region compensation, alongside the Richmond Hill REPL_REQ above.
   {k:"COND_PCT", t:"N", w:4, d:2}, {k:"YR_EXEMPT", t:"C", w:3},
@@ -10853,7 +10874,11 @@ const TREAT_FIELDS = [
   ["ROOT_EXC",  "Root-sensitive excavation",  "Hand or hydro excavation within the root zone"],
   ["TREE_REM",  "Tree removal",               "The tree is to be removed"],
   ["CAN_PRUNE", "Canopy clearance pruning",   "Pruning to clear the works"],
-  ["ELV_RISK",  "Elevated tree risk",         "Carries a raised risk that the works must account for"]
+  ["ELV_RISK",  "Elevated tree risk",         "Carries a raised risk that the works must account for"],
+  /* v262 — Chris's arborist report has headings for these two and nothing recorded
+     them but free text. */
+  ["STEM_PROT", "Stem protection",            "Trunk wrapping or boarding against damage from equipment"],
+  ["GRND_PROT", "Root zone compaction protection", "Ground protection — mats, plywood or mulch — over the root zone"]
 ];
 const TREAT_KEYS = TREAT_FIELDS.map(f => f[0]);
 function treatLabel(k){ const h = TREAT_FIELDS.find(f => f[0] === k); return h ? h[1] : k; }
@@ -13451,6 +13476,8 @@ const UPD_ALIASES = {
   ROOT_EXC:   ["ROOT_EXCA", "Root-sensitive excavation", "Root sensitive excavation"],
   TREE_REM:   ["Tree removal"],
   ELV_RISK:   ["Elevated tree risk", "Elevated risk"],
+  STEM_PROT:  ["Stem protection", "Trunk protection", "STEM_PROTECT"],
+  GRND_PROT:  ["Root zone compaction protection", "Ground protection", "Compaction protection"],
   PROP_ACT:   ["Proposed Action"],
   LT_IMPACT:  ["Potential long term impact"],
   RECOTREA:   ["Recommended Treatment"],
@@ -16760,6 +16787,172 @@ function treatmentRows(list){
   });
   return rows;
 }
+/* ---------- Arborist report summary (v261) -------------------------------- *
+
+   Chris: "a summary … that lists the quantity of trees under each of the major
+   arborist report headings such as tree removals, tree pruning — and within the
+   tree pruning … removing obstructing limbs or to facilitate construction, pruning
+   for health or to reduce risks to workers — … root sensitive excavation, tree
+   protection, stem protection, root zone compaction protection … Their tree numbers
+   should be shown in numeric sequence with a comma separating them and a space."
+   Then: "I was wondering if this can be built into the app."
+
+   Read from what is recorded, field by field, and from the Proposed Action wording
+   where that is the only place a thing is written down:
+     removal       TREE_REM ticked, or Proposed Action removes the TREE (tppRemoval —
+                   not the deadwood), or Recommended treatment "Removal …"
+     pruning       clearance (CAN_PRUNE, or wording: clearance / obstructing /
+                   facilitate construction); worker & public safety (wording:
+                   safety / risk / hazard, or Pruning - Immediate / High Priority);
+                   health (Routine / Training Pruning, deadwood, crown cleaning) —
+                   a tree sits in one of the three, safety first, then clearance
+     root pruning  wording "root prune", split by the work named after it
+     RSE, fencing, elevated risk — the ticks
+     stem protection, root zone compaction protection — the wording (stem / trunk
+                   protection or wrap; ground / root zone protection, compaction,
+                   mulch, plywood, mats) — there is no tick for them yet
+   The "check before issuing" list names where two records disagree, because the
+   summary goes into a report somebody signs. */
+const ARB_WORKS = [["grading", /grad(ing|e)\b/i], ["grass removal / installation", /grass|sod|topsoil/i],
+  ["sanitary pipe", /sanitary/i], ["storm sewer", /storm/i], ["watermain", /water\s?main|watermain|\bwater\b/i],
+  ["asphalt", /asphalt|paving|pavement/i], ["curb", /curb/i], ["sidewalk", /sidewalk/i], ["driveway", /driveway/i],
+  ["retaining wall", /retaining wall/i], ["utilities", /utilit|hydro|\bgas\b|bell|fibre/i]];
+const ARB_STEM = /\b(stem|trunk)\s+(protection|wrap|guard|boarding)|\bwrap(ped)?\s+the\s+(stem|trunk)/i;
+const ARB_GROUND = /ground protection|root zone protection|compaction|\bmulch|plywood|swamp mat|rig mat|ground mat|\bmats?\b/i;
+function arbNoList(ns){ return ns.length ? ns.join(", ") : "None"; }
+function arbSummary(list){
+  const trees = (list || []).slice();
+  const no = (t, i) => treeNoFor(t, i + 1);
+  const pick = f => trees.map((t, i) => f(t) ? no(t, i) : null).filter(n => n != null).sort((a, b) => a - b);
+  const PA = t => String(t.PROP_ACT || "");
+  const RT = t => String(t.RECOTREA || "");
+  const notRoot = t => !/root\s*prun/i.test(PA(t));
+  const isRem = t => treatOn(t.TREE_REM) || tppRemoval(t) || /^Removal/i.test(RT(t));
+  const prSafety = t => !isRem(t) && ((/\b(worker|public|pedestrian)s?\b[^.]*safety|\bsafety\b|reduce (the )?risk|hazard/i.test(PA(t)) && /prun|deadwood|limb|branch/i.test(PA(t))) || /^Pruning - (Immediate|High Priority)/i.test(RT(t)));
+  const prClear = t => !isRem(t) && !prSafety(t) && (treatOn(t.CAN_PRUNE) || (notRoot(t) && /clearance|obstruct|facilitate construction|construction access|crown rais/i.test(PA(t))));
+  const prHealth = t => !isRem(t) && !prSafety(t) && !prClear(t) && (/^(Routine|Training) Pruning/i.test(RT(t)) || (notRoot(t) && /deadwood|crown clean|prune for (tree )?health/i.test(PA(t))));
+  const rootPr = t => /root\s*prun/i.test(PA(t));
+  const txt = t => PA(t) + " " + String(t.COMMENTS || "");
+  const S = [];
+  S.push({ h:"Tree removal", items:[["Trees to be removed", pick(isRem)]] });
+  S.push({ h:"Tree pruning", items:[
+    ["Remove obstructing limbs / facilitate construction", pick(prClear)],
+    ["Pruning for tree health (deadwood, hanging limbs)", pick(prHealth)],
+    ["Pruning to reduce risk to workers and the public", pick(prSafety)],
+    ["All trees requiring pruning", pick(t => prClear(t) || prHealth(t) || prSafety(t))]] });
+  const rp = [];
+  ARB_WORKS.forEach(([w, re]) => { const ns = pick(t => rootPr(t) && re.test(PA(t).replace(/^[^]*?root\s*prun\w*/i, ""))); if(ns.length) rp.push(["Root pruning — " + w, ns]); });
+  const rpOther = pick(t => rootPr(t) && !ARB_WORKS.some(([, re]) => re.test(PA(t).replace(/^[^]*?root\s*prun\w*/i, ""))));
+  if(rpOther.length) rp.push(["Root pruning — other works", rpOther]);
+  rp.push(["All trees requiring root pruning", pick(rootPr)]);
+  S.push({ h:"Root pruning", items:rp });
+  S.push({ h:"Root-sensitive excavation", items:[["Trees requiring root-sensitive excavation", pick(t => treatOn(t.ROOT_EXC))]] });
+  S.push({ h:"Tree protection fencing", items:[["Trees protected by tree protection (TPZ) fencing", pick(t => treatOn(t.TPZ_FENC))]] });
+  /* v262: the ticks first; the wording still counts, for trees written up before them */
+  S.push({ h:"Stem (trunk) protection", items:[["Trees requiring stem protection", pick(t => treatOn(t.STEM_PROT) || ARB_STEM.test(txt(t)))]] });
+  S.push({ h:"Root zone compaction protection", items:[["Trees requiring ground / root zone compaction protection", pick(t => treatOn(t.GRND_PROT) || ARB_GROUND.test(PA(t)))]] });
+  S.push({ h:"Elevated tree risk", items:[["Trees with elevated risk", pick(t => treatOn(t.ELV_RISK))]] });
+  const treated = t => isRem(t) || prClear(t) || prHealth(t) || prSafety(t) || rootPr(t) || treatsOn(t).length || ARB_STEM.test(txt(t)) || ARB_GROUND.test(PA(t));
+  const other = [["Dead or death imminent", pick(t => /^(Dead|Death imminent)$/i.test(String(t.HEALTH || "")))],
+    ["Counted for compensation", pick(t => compIncluded(t))],
+    ["Public trees", pick(t => /^public/i.test(String(t.LOCATION || "")))],
+    ["Private trees", pick(t => /^private/i.test(String(t.LOCATION || "")))],
+    ["No treatment required", pick(t => !treated(t))]];
+  S.push({ h:"Other attributes", items:other });
+  /* where the records disagree */
+  const C = [];
+  const remTick = pick(t => treatOn(t.TREE_REM)), remWord = pick(t => tppRemoval(t) || /^Removal/i.test(RT(t)));
+  const onlyTick = remTick.filter(n => remWord.indexOf(n) < 0), onlyWord = remWord.filter(n => remTick.indexOf(n) < 0);
+  if(onlyTick.length) C.push(`Tree removal is ticked on ${arbNoList(onlyTick)}, but the Proposed Action does not say the tree is removed — the Schedule A table will not show it as a removal.`);
+  if(onlyWord.length) C.push(`The Proposed Action or Recommended treatment removes ${arbNoList(onlyWord)}, but Tree removal is not ticked — the treatments table and plan marks will miss it.`);
+  const fenTick = pick(t => treatOn(t.TPZ_FENC)), fenWord = pick(t => /fenc/i.test(PA(t)));
+  const fA = fenTick.filter(n => fenWord.indexOf(n) < 0), fB = fenWord.filter(n => fenTick.indexOf(n) < 0);
+  if(fA.length) C.push(`TPZ fencing is ticked on ${arbNoList(fA)}, but the Proposed Action does not mention fencing.`);
+  if(fB.length) C.push(`The Proposed Action mentions fencing on ${arbNoList(fB)}, but TPZ fencing is not ticked.`);
+  const rA = pick(t => treatOn(t.ROOT_EXC) && !rootPr(t)), rB = pick(t => rootPr(t) && !treatOn(t.ROOT_EXC));
+  if(rA.length) C.push(`Root-sensitive excavation is ticked on ${arbNoList(rA)} with no root pruning in the Proposed Action.`);
+  if(rB.length) C.push(`Root pruning is in the Proposed Action for ${arbNoList(rB)}, but Root-sensitive excavation is not ticked.`);
+  const deadKeep = pick(t => /^(Dead|Death imminent)$/i.test(String(t.HEALTH || "")) && !isRem(t));
+  if(deadKeep.length) C.push(`Dead or dying trees ${arbNoList(deadKeep)} are not marked for removal.`);
+  const both = pick(t => (prClear(t) || prHealth(t) || prSafety(t)) && compIncluded(t));
+  if(both.length) C.push(`${arbNoList(both)} ${both.length > 1 ? "are" : "is"} listed for pruning but counted for compensation — check which is intended.`);
+  if(!S[5].items[0][1].length && !S[6].items[0][1].length) C.push("No tree has Stem protection or Root zone compaction protection ticked (or written into its Proposed Action), so both show none.");
+  const sw = pick(t => !treatOn(t.STEM_PROT) && ARB_STEM.test(txt(t))), gw = pick(t => !treatOn(t.GRND_PROT) && ARB_GROUND.test(PA(t)));
+  if(sw.length) C.push(`Stem protection is written for ${arbNoList(sw)} but not ticked.`);
+  if(gw.length) C.push(`Root zone compaction protection is written for ${arbNoList(gw)} but not ticked.`);
+  const unnumbered = trees.filter(t => !(parseInt(t.TREE_NO, 10) > 0)).length;
+  if(unnumbered) C.push(`${unnumbered} tree(s) have no tree number and are listed by position.`);
+  return { sections:S, checks:C, total:trees.length, scope:scopeLabel() };
+}
+let arbLast = null;
+function openArbSum(){
+  const list = reportTrees();
+  if(!list.length){ toast("No trees in view", true); return; }
+  arbLast = arbSummary(list);
+  const A = arbLast;
+  $("arbBody").innerHTML = `<div class="mini">${esc(A.scope)} · ${A.total} trees</div>` +
+    A.sections.map((sec, i) => `<div class="arbsec"><div class="arbh">${i + 1}. ${esc(sec.h)}</div>` +
+      sec.items.map(([t, ns]) => `<div class="arbrow"><span class="arbt">${esc(t)}</span><b>${ns.length}</b><div class="arbn">${esc(arbNoList(ns))}</div></div>`).join("") + `</div>`).join("") +
+    (A.checks.length ? `<div class="arbsec arbchk"><div class="arbh">Check before issuing</div>` + A.checks.map(c => `<div class="arbc">• ${esc(c)}</div>`).join("") + `</div>` : "");
+  $("arbSheet").classList.add("show");
+}
+function closeArbSum(){ $("arbSheet").classList.remove("show"); }
+function arbText(A){
+  let t = `ARBORIST REPORT — TREE TREATMENT SUMMARY\n${A.scope}\n${A.total} trees assessed · ${nowStr().slice(0, 10)}\n\n`;
+  A.sections.forEach((sec, i) => { t += `${i + 1}. ${sec.h.toUpperCase()}\n`;
+    sec.items.forEach(([x, ns]) => { t += `  ${x} — ${ns.length} tree${ns.length === 1 ? "" : "s"}\n    ${arbNoList(ns)}\n`; }); t += "\n"; });
+  if(A.checks.length) t += "CHECK BEFORE ISSUING\n" + A.checks.map(c => "  - " + c).join("\n") + "\n";
+  return t;
+}
+/* A real Word file, written here: five XML parts in a zip (zipStore). No library —
+   the app works offline and the document is headings, a table and lists. */
+function arbDocx(A){
+  const x = v => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const run = (t, b) => `<w:r>${b ? "<w:rPr><w:b/></w:rPr>" : ""}<w:t xml:space="preserve">${x(t)}</w:t></w:r>`;
+  const para = (runs, style) => `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}${runs}</w:p>`;
+  const cellXml = (t, w, o) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o && o.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>` : ""}</w:tcPr><w:p>${o && o.right ? '<w:pPr><w:jc w:val="right"/></w:pPr>' : ""}${run(t, o && o.bold)}</w:p></w:tc>`;
+  const bd = '<w:top w:val="single" w:sz="4" w:color="BBBBBB"/><w:left w:val="single" w:sz="4" w:color="BBBBBB"/><w:bottom w:val="single" w:sz="4" w:color="BBBBBB"/><w:right w:val="single" w:sz="4" w:color="BBBBBB"/><w:insideH w:val="single" w:sz="4" w:color="BBBBBB"/><w:insideV w:val="single" w:sz="4" w:color="BBBBBB"/>';
+  let tbl = `<w:tbl><w:tblPr><w:tblW w:w="9360" w:type="dxa"/><w:tblBorders>${bd}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="7200"/><w:gridCol w:w="2160"/></w:tblGrid>`;
+  tbl += `<w:tr>${cellXml("Heading", 7200, { bold:1, fill:"DCE8DC" })}${cellXml("Trees", 2160, { bold:1, fill:"DCE8DC", right:1 })}</w:tr>`;
+  A.sections.forEach((sec, i) => { tbl += `<w:tr>${cellXml(`${i + 1}. ${sec.h}`, 7200, { bold:1, fill:"F2F2F2" })}${cellXml("", 2160, { fill:"F2F2F2" })}</w:tr>`;
+    sec.items.forEach(([t, ns]) => { tbl += `<w:tr>${cellXml("    " + t, 7200)}${cellXml(ns.length, 2160, { right:1 })}</w:tr>`; }); });
+  tbl += "</w:tbl>";
+  let body = para(run("Arborist Report — Tree Treatment Summary"), "Title") + para(run(A.scope, true)) +
+    para(run(`${A.total} trees assessed · prepared ${nowStr().slice(0, 10)} · tree numbers are listed in numeric order.`)) +
+    para(run("Summary"), "Heading1") + tbl;
+  A.sections.forEach((sec, i) => { body += para(run(`${i + 1}. ${sec.h}`), "Heading1");
+    sec.items.forEach(([t, ns]) => { body += para(run(`${t} — ${ns.length} tree${ns.length === 1 ? "" : "s"}`), "Heading2") + para(run("Tree numbers: ", true) + run(arbNoList(ns))); }); });
+  if(A.checks.length){ body += para(run("Check before issuing"), "Heading1"); A.checks.forEach(c => { body += para(run("• " + c), "ListPara"); }); }
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const sty = (id, nm, sz, extra) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nm}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${extra.b}" w:after="${extra.a}"/>${extra.o != null ? `<w:outlineLvl w:val="${extra.o}"/>` : ""}</w:pPr><w:rPr><w:b/><w:color w:val="${extra.c || "000000"}"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80"/></w:pPr></w:pPrDefault></w:docDefaults>` +
+    `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>` +
+    sty("Title", "Title", 34, { b:0, a:120, c:"1F4D2B" }) + sty("Heading1", "heading 1", 26, { b:280, a:100, o:0, c:"1F4D2B" }) + sty("Heading2", "heading 2", 22, { b:160, a:40, o:1 }) +
+    `<w:style w:type="paragraph" w:styleId="ListPara"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="540" w:hanging="270"/></w:pPr></w:style></w:styles>`;
+  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const drels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const u = v => new TextEncoder().encode(v);
+  return zipStore([{ name:"[Content_Types].xml", data:u(ct) }, { name:"_rels/.rels", data:u(rels) },
+    { name:"word/document.xml", data:u(doc) }, { name:"word/_rels/document.xml.rels", data:u(drels) }, { name:"word/styles.xml", data:u(styles) }]);
+}
+function arbDownload(kind){
+  const A = arbLast || arbSummary(reportTrees());
+  const base = `ArboristReportSummary_${exportTag()}_${nowStr().slice(0, 10)}`;
+  if(kind === "docx"){
+    const blob = new Blob([arbDocx(A)], { type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = base + ".docx"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  } else downloadText(arbText(A), base + ".txt", "text/plain");
+  toast(kind === "docx" ? "Word summary downloaded" : "Text summary downloaded");
+}
+function arbCopy(){
+  const t = arbText(arbLast || arbSummary(reportTrees()));
+  try{ navigator.clipboard.writeText(t).then(() => toast("Copied — paste it into the report"), () => toast("Couldn't copy here — use Text instead", true)); }
+  catch(e){ toast("Couldn't copy here — use Text instead", true); }
+}
 function exportTreatments(){
   closeMenu();
   const list = reportTrees();
@@ -19497,7 +19690,7 @@ const SCHEDB_FIELDS = [
 const ATTR_SKIP = { TREE_ID:1, TREE_NO:1, LAT:1, LON:1, PHOTOS:1, PHOTO_LINK:1, EMAIL:1, ACCURACY:1, SOURCE:1, PROJECT:1, CMNT_RAW:1 };
 const ATTR_EXTRA = { TPZ_LAYERS:"Drawing layers in TPZ", IMPACT_POT:"Potential construction impact", PROGNOSIS:"Prognosis", REC_ACT:"Recommended action",
   TPZ_FENC:"Protection fencing", ROOT_EXC:"Root-sensitive excavation", TREE_REM:"Tree removal", CAN_PRUNE:"Canopy pruning",
-  ELV_RISK:"Elevation / clearance pruning", SHEET_NO:"TPP page", COND_PCT:"Condition %", COMP_INCL:"Counted for compensation",
+  ELV_RISK:"Elevation / clearance pruning", STEM_PROT:"Stem protection", GRND_PROT:"Root zone compaction protection", SHEET_NO:"TPP page", COND_PCT:"Condition %", COMP_INCL:"Counted for compensation",
   YR_EXEMPT:"Region exemption", YR_REPL:"Region replacements", YR_REPL_R:"Region replacement reason", YR_VALUE:"Region value",
   HLTH_CODE:"Health # (code)" };
 function attrLabel(f){ const c = SCHEDB_FIELDS.find(x => x[0] === f); return c ? c[1] : (ATTR_EXTRA[f] || prettyField(f)); }
@@ -20032,6 +20225,8 @@ const QUERY_FIELDS = [
   ["TREE_REM",   "Tree removal",           "yesno"],
   ["CAN_PRUNE",  "Canopy clearance pruning", "yesno"],
   ["ELV_RISK",   "Elevated tree risk",     "yesno"],
+  ["STEM_PROT",  "Stem protection",        "yesno"],
+  ["GRND_PROT",  "Root zone compaction protection", "yesno"],
   ["SITELOCA",   "Site location",          "list"],
   ["STRUDEFE",   "Structural defect",      "list"],
   ["WOUNCANK",   "Wound / canker",         "list"],
@@ -22163,7 +22358,9 @@ const BULK_FIELDS = [
   ["ROOT_EXC",  "Root-sensitive excavation"],
   ["TREE_REM",  "Tree removal"],
   ["CAN_PRUNE", "Canopy clearance pruning"],
-  ["ELV_RISK",  "Elevated tree risk"]
+  ["ELV_RISK",  "Elevated tree risk"],
+  ["STEM_PROT", "Stem protection"],
+  ["GRND_PROT", "Root zone compaction protection"]
 ];
 /* Yes or blank, and BLANK IS OFFERED AS A REAL CHOICE rather than as "clear the
    field" — on a treatment column, empty is the answer "not this one", and somebody
