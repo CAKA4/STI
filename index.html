@@ -210,6 +210,16 @@
     box-shadow:0 -6px 24px rgba(0,0,0,.45); transform:translateY(105%); transition:transform .2s ease;
     padding-bottom:env(safe-area-inset-bottom) }
   .rpanel.show{ transform:none }
+  /* v260 — on a wide screen (tablet, laptop) the panel stands on the right, beside the
+     buttons, the full height of the map. Chris: "can we have this narrower and longer,
+     more to the right." A phone keeps the half-height panel from the bottom. */
+  @media (min-width:700px){
+    .rpanel{ left:auto; right:calc(84px + env(safe-area-inset-right)); width:min(420px, 48vw);
+      top:max(calc(var(--barh) + 10px), calc(env(safe-area-inset-top) + 58px)); bottom:calc(12px + env(safe-area-inset-bottom));
+      max-height:none; border-radius:16px; box-shadow:0 6px 28px rgba(0,0,0,.5);
+      transform:translateX(calc(100% + 110px)); padding-bottom:0 }
+    .rpanel.show{ transform:none }
+  }
   .rp-head{ display:flex; align-items:center; justify-content:space-between; padding:12px 16px 8px;
     border-bottom:1px solid #dde4de }
   .rp-head b{ font:800 17px/1.2 var(--sans); letter-spacing:.02em }
@@ -3237,7 +3247,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-02 · v259";
+const APP_BUILD  = "2026-12-02 · v260";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -4243,6 +4253,7 @@ async function initMap(){
   pinRenderer = L.canvas({ padding: 0.4, pane: "pinPane" });
   /* v251: a few pixels either side of a thin line count as a tap on it */
   refRenderer = L.canvas({ padding: 0.4, pane: "refPane", tolerance: 6 });
+  featRenderer = L.canvas({ padding: 0.4, pane: "refPane", tolerance: 6 });     // v260: fences, easy to tap
   refGroup = L.layerGroup().addTo(fmap);
   fmap.on("click", refTapFallback);
   pinLayer = L.layerGroup().addTo(fmap);
@@ -5123,6 +5134,16 @@ function refTapFallback(e){
   const an = annHitAt(e.containerPoint);
   if(an){ annOpenOne(an.id); return; }
   const lp = fmap.latLngToLayerPoint(e.latlng); let hitLine = null, hitPoly = null;
+  /* v260 — HIS OWN FENCES, ROOT-SENSITIVE EXCAVATION AND PLANTINGS FIRST. Chris: "when i
+     select a tree protection fence or root sensitive excavation, no popup appears,
+     nothing offers to edit it." Since v251 the drawing has a canvas of its own on the
+     same pane; a tap lands on whichever canvas is on top, so a fence under the drawing's
+     canvas never heard it. The tap is looked for here, before the drawing's lines — what
+     he drew himself is what he is most likely reaching for. */
+  if(featLayer){ const fs = featLayer.getLayers();
+    for(let k = fs.length - 1; k >= 0; k--){ const l = fs[k]; if(!l._containsPoint) continue;
+      let inside = false; try{ inside = l._containsPoint(lp); }catch(x){}
+      if(inside){ l.fire("click", { latlng:e.latlng, layerPoint:lp, containerPoint:e.containerPoint, originalEvent:e.originalEvent }); return; } } }
   const ls = refGroup.getLayers();
   for(let k = ls.length - 1; k >= 0; k--){
     const l = ls[k]; if(!l._containsPoint) continue;
@@ -16056,7 +16077,7 @@ function deleteFeatFromForm(){
 let lastStock = "";
 try{ lastStock = (STORE&&STORE.getItem("st_stock")) || "50-60mm WB"; }catch(e){}
 
-let featLayer = null;
+let featLayer = null, featRenderer = null;
 function renderFeats(){
   if(!fmap) return;
   if(featLayer){ fmap.removeLayer(featLayer); featLayer=null; }
@@ -16065,7 +16086,7 @@ function renderFeats(){
     if(f.kind==="fence" && f.pts.length>1){
       shapes.push(L.polyline(f.pts,{color:fenceColor(f), weight:fenceWeightOf(f),
           opacity:fenceOpacityOf(f),
-          dashArray: dashFor(fenceDashPat(f), fenceWeightOf(f)).join(" ") || null, pane:"refPane"})
+          dashArray: dashFor(fenceDashPat(f), fenceWeightOf(f)).join(" ") || null, pane:"refPane", renderer: featRenderer || undefined})
         .bindPopup(`<b>${esc(fenceName(featKindOf(f)))}</b><br>${esc(f.type||"")}<br>${f.length_m} m` +
                    (f.address?`<br>${esc(f.address)}`:"") + (f.notes?`<br>${esc(f.notes)}`:"") +
                    `<br><button onclick="editFeatById('${f.id}')">Edit</button>`));
