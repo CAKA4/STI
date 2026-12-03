@@ -250,6 +250,24 @@
   #arbBody .arbrow{ display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:5px 0; border-top:1px solid rgba(127,127,127,.2) }
   #arbBody .arbn{ grid-column:1 / -1; font-size:12px; opacity:.8; word-break:break-word }
   #arbBody .arbchk .arbc{ font-size:12.5px; margin:3px 0 }
+  .pedicon{ background:none; border:none; display:flex; align-items:center; justify-content:center }
+  .pedicon .pedpt{ width:18px; height:18px; border-radius:50%; background:#fff; border:3px solid #FF6D00; box-shadow:0 1px 4px rgba(0,0,0,.5) }
+  .pedicon .pedpt.on{ background:#FF6D00; border-color:#fff; width:22px; height:22px }
+  .pedicon .pedmid{ width:16px; height:16px; line-height:15px; border-radius:50%; background:rgba(255,255,255,.85); color:#FF6D00; font:700 13px/15px system-ui; text-align:center; border:1.5px solid #FF6D00 }
+  #peditBar button:disabled{ opacity:.45 }
+  @media (max-width:600px){ #peditBar.show{ flex-wrap:wrap; row-gap:6px } #peditBar .msg{ flex-basis:100% } #peditBar button{ flex:1 1 auto; padding-left:6px; padding-right:6px; font-size:13px; min-width:0 } }
+  /* v264: Drawing changes near the trees — a panel beside the live map, not a sheet over it */
+  #dcmpSheet.show{ background:transparent; pointer-events:none; z-index:990 }
+  #dcmpSheet .sheet-inner{ pointer-events:auto }
+  @media (min-width:700px){
+    #dcmpSheet.show{ align-items:stretch; justify-content:flex-end;
+      padding:max(calc(var(--barh) + 10px), calc(env(safe-area-inset-top) + 58px)) calc(84px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 0 }
+    #dcmpSheet .sheet-inner{ width:min(440px, 48vw); max-width:none; max-height:none; border-radius:16px; box-shadow:0 6px 28px rgba(0,0,0,.5) }
+  }
+  @media (max-width:699px){ #dcmpSheet .sheet-inner{ max-height:48vh } }
+  #dcmpSheet .btnrow{ flex-wrap:wrap } #dcmpSheet .btnrow button{ flex:1 1 40% }
+  #dcmpBody .cmptree.seen > :first-child::after{ content:" ✓"; color:#2b8a3e; font-size:.8em }
+  #dcmpBody .cmptree.cur{ background:rgba(46,125,50,.10); border-radius:8px }
   .tpop .lmean{ display:block; font-size:12.5px; color:#1d4f33; margin:2px 0 4px; font-weight:600 } .tpop .lmean i{ font-style:normal; font-weight:400; color:#5a7062 }
   .layerrow .lmean2{ display:inline-block; font-size:12.5px; color:#1d4f33; font-weight:600; margin-top:2px } .layerrow .lmean2 i{ font-style:normal; font-weight:400; color:#5a7062 }
   .lgsub .lghead button.tpp{ background:#d7eadf; color:#155e34; border-color:#1d7a45 }
@@ -2259,6 +2277,7 @@
       <button class="primary" onclick="saveFeat()">Save</button>
       <button onclick="closeFeatForm()">Cancel</button>
     </div>
+    <div class="btnrow"><button class="alt" id="featPedit" onclick="peditFromForm()" style="display:none">Edit points on the map</button></div>
     <div class="btnrow"><button class="alt" id="featDelete" onclick="deleteFeatFromForm()" style="display:none">Delete this one</button></div>
   </div>
 </div>
@@ -3053,6 +3072,14 @@
   <button class="alt" onclick="cancelDraw()">Cancel</button>
   <button onclick="finishDraw()">Done</button>
 </div>
+<div class="repobar" id="peditBar">
+  <span class="msg" id="peditMsg">—</span>
+  <button class="alt" id="peditDel" onclick="peditDelete()" disabled>Delete point</button>
+  <button class="alt" id="peditSplit" onclick="peditSplit()" disabled>Split here</button>
+  <button class="alt" id="peditUndo" onclick="peditUndo()" disabled>Undo</button>
+  <button class="alt" onclick="peditCancel()">Cancel</button>
+  <button onclick="peditSave()">Save</button>
+</div>
 <div class="repobar" id="annBar">
   <span class="msg" id="annMsg">—</span>
   <button class="alt" onclick="annUndoPt()">Undo</button>
@@ -3266,7 +3293,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-03 · v262";
+const APP_BUILD  = "2026-12-03 · v264";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -5146,7 +5173,7 @@ function refTapFallback(e){
   if(placeMode) return;
   /* a map tool that owns the tap (draw, note, identify, measure, select, quick draw,
      work area) — not the rail's own close-on-tap, which is always there */
-  const TOOLS = ["annClick", "drawClick", "identClick", "measClick", "qdClick", "selClick", "waClick"];
+  const TOOLS = ["annClick", "drawClick", "identClick", "measClick", "qdClick", "selClick", "waClick", "peditClick"];
   const ev = (fmap._events && fmap._events.click) || [];
   if(ev.some(h => h.fn && TOOLS.indexOf(h.fn.name) >= 0)) return;
   /* v251: a note or arrow being moved goes where the finger lands; a tap ON a note or
@@ -16031,6 +16058,7 @@ function openFeatForm(){
   $("featAddress").value = f.address || "";
   $("featNotes").value = f.notes || "";
   $("featDelete").style.display = f._isNew ? "none" : "block";
+  if($("featPedit")) $("featPedit").style.display = (!f._isNew && f.kind === "fence") ? "block" : "none";   // v263
   $("featSheet").classList.add("show");
 }
 /* SETTING A VALUE THE LIST DOES NOT HOLD SILENTLY PICKS THE WRONG OPTION. A select
@@ -16095,6 +16123,121 @@ function editFeatById(id){
   editFeat = f;
   openFeatForm();
 }
+/* ---------- editing a fence's points (v263) ---------------------------------- *
+
+   Chris, marking T141 for removal: "I have on the map a tree protection fence still
+   shown for that tree. Can I shorten it up?" — and the form had no way to move a
+   point. Now a fence or root-sensitive excavation line can be reshaped where it lies:
+     drag a point            moves it
+     tap a point, Delete     takes it out (a line keeps at least two)
+     tap a ＋ between two    adds a point there, to drag
+     tap a point, Split      makes two lines at that point — then delete the end of
+                             one to leave a gap round a tree coming out
+   Undo steps back; Cancel leaves the fence as it was; Save writes it, recomputes the
+   length and sends it (the Sheet replaces the row with the same id). */
+var pedit = null;                 // { id, pts, undo:[], sel, layers:[] } — var: renderFeats may run before this line
+function peditStart(id){
+  const f = feats.find(x => x.id === id); if(!f || f.kind !== "fence") return;
+  if(f.pts.length < 2){ toast("This line has fewer than two points", true); return; }
+  if(drawMode) cancelDraw();
+  if(measureOn && measureOn()) endMeasure();
+  if(typeof annMode !== "undefined" && annMode) cancelAnnot();
+  fmap.closePopup(); closeFeatForm();
+  pedit = { id, pts: f.pts.map(p => [p[0], p[1]]), undo: [], sel: -1, layers: [] };
+  fmap.on("click", peditClick);
+  $("peditBar").classList.add("show");
+  renderFeats(); peditDraw();
+  try{ fmap.fitBounds(L.latLngBounds(pedit.pts), { padding:[60, 60], maxZoom: Math.max(fmap.getZoom(), 19) }); }catch(e){}
+  toast("Drag a point to move it · tap a point to delete or split · tap ＋ to add one");
+}
+function peditFromForm(){ const f = editFeat; if(f && !f._isNew) peditStart(f.id); }
+function peditClick(){ if(pedit){ pedit.sel = -1; peditDraw(); } }
+function peditPush(){ pedit.undo.push(pedit.pts.map(p => p.slice())); if(pedit.undo.length > 40) pedit.undo.shift(); }
+function peditClear(){ if(!pedit) return; pedit.layers.forEach(l => fmap.removeLayer(l)); pedit.layers = []; }
+function peditIcon(kind, on){
+  const sz = kind === "mid" ? 16 : 20;
+  const html = kind === "mid" ? `<div class="pedmid">＋</div>` : `<div class="pedpt${on ? " on" : ""}"></div>`;
+  return L.divIcon({ className:"pedicon", html, iconSize:[sz + 16, sz + 16], iconAnchor:[(sz + 16) / 2, (sz + 16) / 2] });
+}
+function peditDraw(){
+  peditClear(); if(!pedit) return;
+  const f = feats.find(x => x.id === pedit.id) || {};
+  const line = L.polyline(pedit.pts, { color: fenceColor(f), weight: Math.max(4, fenceWeightOf(f)), opacity: .95,
+    dashArray: dashFor(fenceDashPat(f), Math.max(4, fenceWeightOf(f))).join(" ") || null, pane:"labelPane", interactive:false }).addTo(fmap);
+  pedit.layers.push(line);
+  for(let i = 1; i < pedit.pts.length; i++){
+    const a = pedit.pts[i - 1], b = pedit.pts[i];
+    const m = L.marker([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], { icon: peditIcon("mid"), pane:"labelPane", zIndexOffset: 500 }).addTo(fmap);
+    m.on("click", e => { L.DomEvent.stop(e); peditInsert(i); });
+    pedit.layers.push(m);
+  }
+  pedit.pts.forEach((p, i) => {
+    const m = L.marker(p, { icon: peditIcon("pt", i === pedit.sel), draggable: true, pane:"labelPane", zIndexOffset: 1000, autoPan: true }).addTo(fmap);
+    m.on("dragstart", () => peditPush());
+    m.on("drag", e => { const ll = e.target.getLatLng(); pedit.pts[i] = [ll.lat, ll.lng]; line.setLatLngs(pedit.pts); peditMsg(); });
+    m.on("dragend", () => { pedit.sel = i; peditDraw(); });
+    m.on("click", e => { L.DomEvent.stop(e); pedit.sel = (pedit.sel === i ? -1 : i); peditDraw(); });
+    pedit.layers.push(m);
+  });
+  peditMsg();
+}
+function peditMsg(){
+  if(!pedit) return;
+  const n = pedit.pts.length, s = pedit.sel;
+  $("peditMsg").textContent = `${n} points · ${fenceLength(pedit.pts).toFixed(1)} m` + (s >= 0 ? ` · point ${s + 1} chosen` : "");
+  $("peditDel").disabled = !(s >= 0 && n > 2);
+  $("peditSplit").disabled = !(s > 0 && s < n - 1);
+  $("peditUndo").disabled = !pedit.undo.length;
+}
+function peditInsert(i){
+  if(!pedit) return; peditPush();
+  const a = pedit.pts[i - 1], b = pedit.pts[i];
+  pedit.pts.splice(i, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+  pedit.sel = i; peditDraw();
+}
+function peditDelete(){
+  if(!pedit || pedit.sel < 0) return;
+  if(pedit.pts.length <= 2){ toast("A line needs at least two points — delete the whole fence from its form instead", true); return; }
+  peditPush(); pedit.pts.splice(pedit.sel, 1); pedit.sel = -1; peditDraw();
+}
+function peditUndo(){ if(!pedit || !pedit.undo.length) return; pedit.pts = pedit.undo.pop(); pedit.sel = -1; peditDraw(); }
+function peditEnd(){
+  peditClear(); fmap.off("click", peditClick);
+  $("peditBar").classList.remove("show");
+  pedit = null; renderFeats();
+}
+function peditCancel(){ peditEnd(); toast("Left as it was"); }
+function peditSave(){
+  if(!pedit) return;
+  const f = feats.find(x => x.id === pedit.id);
+  if(!f){ peditEnd(); return; }
+  if(pedit.pts.length < 2){ toast("A line needs at least two points", true); return; }
+  f.pts = pedit.pts.map(p => [+p[0].toFixed(7), +p[1].toFixed(7)]);
+  f.length_m = Math.round(fenceLength(f.pts) * 10) / 10;
+  f._sent = false;
+  persistFeats(); peditEnd();
+  toast(`Saved · ${f.length_m} m`);
+  setTimeout(syncFeats, 600);
+}
+/* Split at the chosen point: this line keeps the first part, a new one with the same
+   type, address and notes takes the rest. Saved at once — both need sending. */
+function peditSplit(){
+  if(!pedit) return;
+  const s = pedit.sel, n = pedit.pts.length;
+  if(!(s > 0 && s < n - 1)){ toast("Choose a point between the ends to split at", true); return; }
+  const f = feats.find(x => x.id === pedit.id); if(!f) return;
+  const a = pedit.pts.slice(0, s + 1), b = pedit.pts.slice(s);
+  f.pts = a.map(p => [+p[0].toFixed(7), +p[1].toFixed(7)]); f.length_m = Math.round(fenceLength(f.pts) * 10) / 10; f._sent = false;
+  const g = Object.assign({}, f, { id: "F" + Date.now().toString(36).toUpperCase(), pts: b.map(p => [+p[0].toFixed(7), +p[1].toFixed(7)]),
+    date: nowStr(), by: settings.cruiser || f.by || "", _sent: false });
+  delete g._isNew;
+  g.length_m = Math.round(fenceLength(g.pts) * 10) / 10;
+  feats.push(g); persistFeats();
+  pedit.id = f.id; pedit.pts = f.pts.map(p => p.slice()); pedit.undo = []; pedit.sel = -1;
+  renderFeats(); peditDraw();
+  toast(`Split into ${f.length_m} m and ${g.length_m} m — keep editing this part, or tap the other to edit it`);
+  setTimeout(syncFeats, 600);
+}
 function deleteFeatFromForm(){
   if(!editFeat || editFeat._isNew) return;
   const id = editFeat.id;
@@ -16110,13 +16253,14 @@ function renderFeats(){
   if(featLayer){ fmap.removeLayer(featLayer); featLayer=null; }
   const shapes = [];
   featsIn().forEach(f=>{
+    if(pedit && pedit.id === f.id) return;          // v263: being edited — drawn by the editor instead
     if(f.kind==="fence" && f.pts.length>1){
       shapes.push(L.polyline(f.pts,{color:fenceColor(f), weight:fenceWeightOf(f),
           opacity:fenceOpacityOf(f),
           dashArray: dashFor(fenceDashPat(f), fenceWeightOf(f)).join(" ") || null, pane:"refPane", renderer: featRenderer || undefined})
         .bindPopup(`<b>${esc(fenceName(featKindOf(f)))}</b><br>${esc(f.type||"")}<br>${f.length_m} m` +
                    (f.address?`<br>${esc(f.address)}`:"") + (f.notes?`<br>${esc(f.notes)}`:"") +
-                   `<br><button onclick="editFeatById('${f.id}')">Edit</button>`));
+                   `<br><button onclick="editFeatById('${f.id}')">Edit</button> <button onclick="peditStart('${f.id}')">Edit points</button>`));
     } else if(f.kind==="planting"){
       shapes.push(L.circleMarker(f.pts[0],{radius:7,color:"#1B5E20",weight:2,
         fillColor:"#66BB6A",fillOpacity:.95,pane:"pinPane"})
@@ -25660,8 +25804,28 @@ function cmpReplace(){
   toast("Replacing the drawing with the revision — the comparison stays on the map until you remove it");
 }
 function cmpKind(t, on){ cmpKinds = cmpKinds.filter(x => x !== t); if(on) cmpKinds.push(t); }
-function cmpGoTree(i){ const h = cmpRes && cmpRes.trees[i]; if(!h) return; closeCmp();
-  try{ fmap.setView([+h.t.LAT, +h.t.LON], Math.max(fmap.getZoom(), 19)); const k = trees.indexOf(h.t); const m = Object.values(fmap._layers).find(l => l._treeIdx === k); if(m) setTimeout(() => m.openPopup(), 300); }catch(e){} }
+/* v264 — THE LIST STAYS OPEN BESIDE THE MAP. Chris, working down the 14 trees: "is it
+   possible to … move the map while that is open and perhaps have that box further to
+   the right?" It was a centred sheet over a dark backdrop, closed by every tap on a
+   tree, and reopened from Layers each time. Now it is a panel — on the right on a wide
+   screen, the lower part of a phone — with the map live beside it. A tree tapped in
+   the list is brought into the part of the map the panel leaves clear, its pop-up
+   opens, and its row is ticked as seen; the tree's form opens over the panel and the
+   list is still there when it closes. */
+let cmpSeen = {};
+function cmpGoTree(i){ const h = cmpRes && cmpRes.trees[i]; if(!h) return;
+  cmpSeen[i] = 1; const row = document.querySelectorAll("#dcmpBody .cmptree")[i];
+  document.querySelectorAll("#dcmpBody .cmptree.cur").forEach(b => b.classList.remove("cur"));
+  if(row){ row.classList.add("seen", "cur"); }
+  try{
+    fmap.setView([+h.t.LAT, +h.t.LON], Math.max(fmap.getZoom(), 19), { animate:false });
+    const inner = document.querySelector("#dcmpSheet .sheet-inner"), r = inner && inner.getBoundingClientRect();
+    if(r && r.width){
+      if(innerWidth >= 700) fmap.panBy([Math.round(r.width / 2), 0], { animate:false });
+      else fmap.panBy([0, Math.round(r.height / 2)], { animate:false });
+    }
+    const k = trees.indexOf(h.t); const m = Object.values(fmap._layers).find(l => l._treeIdx === k); if(m) setTimeout(() => m.openPopup(), 250);
+  }catch(e){} }
 function cmpCsv(){
   const R0 = cmpRes; if(!R0) return;
   const rows = [["Tree #", "Species", "DBH (cm)", "TPZ (m)", "Change", "Layer", "Distance from tree (m)"]];
@@ -25669,7 +25833,8 @@ function cmpCsv(){
   const csv = rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type:"text/csv" })); a.download = "Drawing changes near trees - " + (currentProject() || "project") + ".csv"; a.click();
 }
-function openCmp(){ renderCmp(); $("dcmpSheet").classList.add("show"); }
+function openCmp(){ renderCmp(); $("dcmpSheet").classList.add("show");
+  Object.keys(cmpSeen).forEach(i => { const b = document.querySelectorAll("#dcmpBody .cmptree")[i]; if(b) b.classList.add("seen"); }); }
 function closeCmp(){ $("dcmpSheet").classList.remove("show"); }
 function renderCmp(){
   const R0 = cmpRes; if(!R0){ $("dcmpBody").innerHTML = ""; return; }
