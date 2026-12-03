@@ -2,7 +2,7 @@
    © 2026 Chris Gynan. All rights reserved. Proprietary — no license granted.
    Caches the app shell + map libraries so the app opens with no signal after the first
    online visit. Bump CACHE when you change index.html so devices pick up the new build. */
-const CACHE = "st-treecard-v264";
+const CACHE = "st-treecard-v266";
 const DWG_CACHE = "st-dwg-libredwg-0.9.7";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 /* The user guide is cached but is deliberately NOT part of the shell. addAll() is

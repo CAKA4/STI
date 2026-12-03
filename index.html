@@ -1823,6 +1823,7 @@
     <div class="stath" style="margin:14px 0 6px">Groups</div>
     <div id="legGroups"></div>
     <div class="btnrow"><button class="alt" onclick="legGroupAdd()">＋ New group</button><button class="alt" onclick="legGroupByType()">Group drawing layers by type</button></div>
+    <div id="legTypes"></div>
     <div class="stath" style="margin:14px 0 6px">Every legend item</div>
     <div id="legItems"></div>
     <div class="btnrow"><button onclick="closeLegendCfg()">Close</button></div>
@@ -3293,7 +3294,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-03 · v264";
+const APP_BUILD  = "2026-12-03 · v266";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -4838,6 +4839,8 @@ function scheduleRedraw(){
 }
 
 const LABEL_MAX = 90;
+const CAD_TEXT_MAX = 350;          // v265: drawing text, nearest the middle of the map first
+let cadTextShown = 0, cadTextInView = 0;
 
 /* ONE PLACE where a tree field becomes label text, so the screen, the exported
    sheet and the settings preview can never disagree about what a tree is called.
@@ -5005,7 +5008,7 @@ function renderLabels(){
      other. */
   let nl = 0;
   refLayers.forEach(L2=>{
-    if(!L2.visible) return;
+    if(!L2.visible || L2.textOnly) return;          // v265: drawing text has its own pass, below
     const c = cfgFor(L2.id);
     if(c.on === false || !c.fields.length || z < c.minZoom) return;
     for(const f of (cadLblFeats(L2, c) || L2.features)){
@@ -5021,6 +5024,34 @@ function renderLabels(){
       nl++;
     }
   });
+  /* v265 — THE DRAWING'S OWN TEXT, NEAREST FIRST. Chris turned on the removal text
+     layers to see the "X" (structure removal) 0.2 m north of T8 and the "//" (pipe
+     removal) beside it: "I don't see any marks or text around T8." The drawing's text
+     was drawn through the label budget of 90, spent layer by layer down the list — on
+     the OPLAN, thousands of pieces of text, so the 90 went on whatever layers came first
+     and the marks at the tree he was looking at were never reached. Now drawing text is
+     gathered from every visible text layer, sorted by distance from the middle of the
+     map, and the nearest CAD_TEXT_MAX are drawn: what is under your eye always shows. */
+  const tcand = [], ctr = fmap.getCenter(), kx = Math.cos(ctr.lat * Math.PI / 180);
+  refLayers.forEach(L2=>{
+    if(!L2.visible || !L2.textOnly) return;
+    const c = cfgFor(L2.id);
+    if(c.on === false || !c.fields.length || z < c.minZoom) return;
+    for(const f of L2.features){
+      const p = labelSpotOf(f);
+      if(!p || !bb.contains([p[0],p[1]])) continue;
+      const dy = p[0] - ctr.lat, dx = (p[1] - ctr.lng) * kx;
+      tcand.push([dx * dx + dy * dy, L2, c, f, p]);
+    }
+  });
+  tcand.sort((a, b) => a[0] - b[0]);
+  cadTextShown = Math.min(tcand.length, CAD_TEXT_MAX); cadTextInView = tcand.length;
+  for(let i = 0; i < cadTextShown; i++){
+    const [, L2, c, f, p] = tcand[i];
+    const html = labelHtml(c, k => f.props[k]);
+    if(!html) continue;
+    L.marker(p,{pane:"labelPane",interactive:false,icon:L.divIcon({className:"",html:`<div style="transform:translate(-50%,-50%);opacity:${cadFadeK(L2).toFixed(2)}">${html}</div>`,iconSize:null,iconAnchor:[0,0]})}).addTo(labelLayer);
+  }
 }
 
 // Where a feature's label sits: the point itself, or the centre of a line/polygon.
@@ -30597,6 +30628,71 @@ function legGroupRemove(i){
   legendCfg.groups.splice(i,1); persistLegendCfg(); renderLegendCfg();
 }
 /* A row belongs to at most one group, so joining one leaves any other. */
+/* ---------- a whole layer type into a group at once (v266) ------------------- *
+
+   Chris, rebuilding his "Existing features" / "Proposed features" key on the revised
+   drawing: the layers were on but not in the legend, and the only way in was one layer
+   at a time — pencil, "Show in legend", then its group in the list. "If you can do
+   that [a whole type at once], that would be good."
+   Legend settings now lists each drawing's layer types (Existing — sewers & watermain,
+   Proposed — road, curb, sidewalk & driveways, …) with a group to put them all in.
+   Choosing one puts every layer of that type (not its text) in the group, shows them in
+   the legend, and gives them the group's look — its colour, and the line weight, dash
+   and transparency of a layer already in it. "Existing / Proposed" does the usual split
+   in one tap, making the two groups if they aren't there. */
+const LEG_TYPE_EXISTING = ["exserv", "exsurf", "sue"];
+const LEG_TYPE_PROPOSED = ["prsurf", "prserv", "removals", "limits"];
+function legTypeLayers(cid, t){ return refLayers.filter(L2 => L2.cadId === cid && !L2.textOnly && !/^cmp_/.test(L2.grp || "") && cadTypeOfLayer(L2) === t); }
+function legTypeGroupOf(cid, t){
+  const ls = legTypeLayers(cid, t); if(!ls.length) return "";
+  const ids = ls.map(L2 => { const g = legendGroupOf("lyr:" + layerKitKey(L2)); return g ? g.id : ""; });
+  return ids.every(x => x === ids[0]) ? ids[0] : "*";
+}
+function legTypeAssign(cid, t, gid){
+  if(gid === "__new"){
+    const nm = normText(prompt("Heading for the new group, as it prints in the legend:", cadTypeLabel(t).replace(/^[^A-Za-z]+/, "")) || "");
+    if(!nm){ renderLegendCfg(); return; }
+    const gp = { id:"g" + Date.now().toString(36), name:nm, keys:[], color:"", kind:"", dashed:false, merge:false };
+    legendCfg.groups.push(gp); gid = gp.id;
+  }
+  const ls = legTypeLayers(cid, t);
+  const gp = legendCfg.groups.find(x => x.id === gid);
+  const like = gp ? groupLayers(gp).find(L2 => ls.indexOf(L2) < 0) : null;    // a member already in it, to match
+  ls.forEach(L2 => {
+    const key = "lyr:" + layerKitKey(L2);
+    legendCfg.groups.forEach(g => { if(!Array.isArray(g.keys)) g.keys = []; const at = g.keys.indexOf(key); if(at >= 0) g.keys.splice(at, 1); });
+    if(!gp) return;                         // "no group": taken out, left as they are
+    gp.keys.push(key);
+    L2.legend = true;
+    if(gp.color) L2.color = gp.color;
+    if(like){ L2.weight = like.weight; L2.opacity = like.opacity; L2.fill = like.fill; if(!gp.vary){ L2.dashed = !!like.dashed; L2.dashPat = like.dashPat ? like.dashPat.slice() : null; } }
+    else if(!gp.vary) L2.dashed = !!gp.dashed;
+  });
+  persistLegendCfg(); persistRefLayers(); drawRefLayers(); renderLegendCfg();
+  toast(gp ? `${ls.length} layer${ls.length === 1 ? "" : "s"} → ${gp.name}${gp.color ? "" : " — tap 🎨 on the group to give it one colour"}` : `${ls.length} layer(s) taken out of their groups`);
+}
+function legTypePreset(cid){
+  const find = re => legendCfg.groups.find(g => re.test(String(g.name || "")));
+  const make = nm => { const g = { id:"g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name:nm, keys:[], color:"", kind:"", dashed:false, merge:false }; legendCfg.groups.push(g); return g; };
+  const ex = find(/^existing/i) || make("Existing features"), pr = find(/^proposed/i) || make("Proposed features");
+  let n = 0;
+  LEG_TYPE_EXISTING.forEach(t => { if(legTypeLayers(cid, t).length){ legTypeAssign(cid, t, ex.id); n += legTypeLayers(cid, t).length; } });
+  LEG_TYPE_PROPOSED.forEach(t => { if(legTypeLayers(cid, t).length){ legTypeAssign(cid, t, pr.id); n += legTypeLayers(cid, t).length; } });
+  toast(`${n} drawing layers sorted into ${ex.name} and ${pr.name} — trees, lot lines, electrical and other are left for you`);
+}
+function legTypesHtml(){
+  const docs = {}; refLayers.forEach(L2 => { if(L2.cadId && !L2.textOnly && !/^cmp_/.test(L2.grp || "")) (docs[L2.cadId] = docs[L2.cadId] || []).push(L2); });
+  const cids = Object.keys(docs); if(!cids.length) return "";
+  const gopts = sel => `<option value="">— no group —</option>` + legendCfg.groups.map(g => `<option value="${esc(g.id)}"${sel === g.id ? " selected" : ""}>${esc(g.name || "Group")}</option>`).join("") +
+    (sel === "*" ? `<option value="*" selected>(mixed)</option>` : "") + `<option value="__new">＋ New group…</option>`;
+  return `<div class="stath" style="margin:14px 0 6px">Drawing layers by type — a whole type into a group</div>` + cids.map(cid => {
+    const d = cadDocs[cid] || {}; const types = CAD_TYPES.map(r => r[0]).filter(t => t !== "text" && legTypeLayers(cid, t).length);
+    return `<div class="mini" style="margin:4px 0"><b>${esc(d.name || d.file || "Drawing")}</b></div>` +
+      `<div class="btnrow"><button class="alt" onclick="legTypePreset('${esc(cid)}')">Existing → Existing features · Proposed, removals &amp; limits → Proposed features</button></div>` +
+      types.map(t => `<div class="docrow legtype"><span class="nm" style="flex:1 1 55%">${esc(cadTypeLabel(t))} <span class="ct">· ${legTypeLayers(cid, t).length} layer(s)</span></span>
+        <select style="flex:1 1 40%;min-width:140px;padding:7px 9px;font-size:13px" onchange="legTypeAssign('${esc(cid)}','${t}',this.value)">${gopts(legTypeGroupOf(cid, t))}</select></div>`).join("");
+  }).join("");
+}
 function legAssign(key, gid){
   legendCfg.groups.forEach(gp=>{
     if(!Array.isArray(gp.keys)) gp.keys = [];
@@ -30619,6 +30715,7 @@ function legHide(key, on){
 
 function renderLegendCfg(){
   { const c = $("legCounts"); if(c) c.checked = legendCfg.counts !== false; }
+  { const t = $("legTypes"); if(t) t.innerHTML = legTypesHtml(); }      // v266
   renderLegendTrees();
   const rows = legendAllRows();
 
