@@ -3329,7 +3329,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-04 · v268";
+const APP_BUILD  = "2026-12-04 · v270";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -4818,15 +4818,44 @@ function worksLevel(t, sig){
   if(worksCache.size > 5000) worksCache.clear();
   worksCache.set(key, lv); return lv;
 }
+/* v270 — Chris, on the Phase 1 map: "I don't see the amber rings here." A 13 px amber ring
+   sat inside the yellow-orange TPZ fills and dashed TPZ circles and the salmon crown
+   outlines, the same family of colours, and a faded one at 35 % was all but gone. Now each
+   ring is bigger and thicker and sits on a dark halo, so it stands off whatever is beneath;
+   a treated tree's ring stays readable — dashed and thinner, not see-through. */
+const WORKS_R = 17;
 function worksRingStyle(lv, treated){
-  const c = lv === "red" ? "#e03131" : "#f59f00";
-  return { renderer:pinRenderer, radius:13, color:c, weight: treated ? 2 : 3.5, opacity: treated ? 0.35 : 0.95,
-    dashArray: treated ? "3 3" : null, fill:false, interactive:false };
+  const c = lv === "red" ? "#ff2020" : "#ffa500";
+  return { renderer:pinRenderer, radius:WORKS_R, color:c, weight: treated ? 3 : 4.5, opacity: treated ? 0.85 : 1,
+    dashArray: treated ? "6 5" : null, fill:false, interactive:false };
+}
+function worksHaloStyle(treated){
+  return { renderer:pinRenderer, radius:WORKS_R, color:"#101010", weight: treated ? 6 : 8, opacity: treated ? 0.45 : 0.7,
+    fill:false, interactive:false, worksHalo:true };
+}
+/* v269 — Chris: "I don't see the symbology of the potential impacts in the legend."
+   Each kind of ring that is on the map is named in the key, with how many trees carry
+   it: red, amber, and the faded rings of trees already treated (either colour). */
+function worksLegendCounts(vt){
+  const sig = worksSig(); if(!worksOn || !sig) return null;
+  const n = { red:0, amber:0, done:0 };
+  (vt || []).forEach(t => { const lv = worksLevel(t, sig); if(!lv) return; if(worksTreated(t)) n.done++; else n[lv]++; });
+  return n;
+}
+function worksLegendHtml(vt, nOn){
+  const n = worksLegendCounts(vt); if(!n || !(n.red + n.amber + n.done)) return "";
+  const ct = k => nOn ? ` <span class="lcn">(${k})</span>` : "";
+  const ring = (c, w, dash, op) => `<span class="sw wring" style="background:transparent;border-radius:50%;box-sizing:border-box;width:15px;height:15px;border:${w}px ${dash ? "dashed" : "solid"} ${c};opacity:${op};box-shadow:0 0 0 1.5px #101010, inset 0 0 0 1px #101010"></span>`;
+  let h = `<h4 style="margin-top:8px">Works in the protection zone</h4>`;
+  if(n.red) h += `<div class="lr">${ring("#ff2020", 3, 0, 1)}<span>red ring = proposed works or removal within 1 m of the trunk${ct(n.red)}</span></div>`;
+  if(n.amber) h += `<div class="lr">${ring("#ffa500", 3, 0, 1)}<span>amber ring = works reach into the TPZ${ct(n.amber)}</span></div>`;
+  if(n.done) h += `<div class="lr">${ring("#ffa500", 2, 1, .85)}<span>dashed ring = works in the TPZ, treatment already recorded${ct(n.done)}</span></div>`;
+  return h;
 }
 function toggleWorks(){
   worksOn = !worksOn;
   if(STORE){ try{ STORE.setItem("st_workson", worksOn ? "1" : "0"); }catch(e){} }
-  renderPins();
+  renderPins(); try{ buildLegend(); }catch(e){}
   if(worksOn){
     const sig = worksSig();
     if(!sig){ toast("No proposed, removal or limit layers are switched on in the drawing — switch some on to see rings", true); return; }
@@ -4885,7 +4914,8 @@ function renderPins(){
     if(!b.contains([lat,lon])) continue;          // off screen: skip entirely
     if(drawn>=PIN_MAX){ pinsTruncated = true; break; }
     if(checkedOn && t._reviewed) L.circleMarker([lat,lon], Object.assign({renderer:pinRenderer}, haloStyle())).addTo(pinLayer);
-    if(worksOn && wsig){ const lv = worksLevel(t, wsig); if(lv) L.circleMarker([lat,lon], worksRingStyle(lv, worksTreated(t))).addTo(pinLayer); }   // v267
+    if(worksOn && wsig){ const lv = worksLevel(t, wsig); if(lv){ const tr = worksTreated(t);   // v267, halo v270
+      L.circleMarker([lat,lon], worksHaloStyle(tr)).addTo(pinLayer); L.circleMarker([lat,lon], worksRingStyle(lv, tr)).addTo(pinLayer); } }
     const m = L.circleMarker([lat,lon], Object.assign({renderer:pinRenderer}, pinStyle(t)));
     m._treeIdx = i;
     m.addTo(pinLayer)
@@ -5245,7 +5275,7 @@ const REF_DRAW_MAX = 1200;    // polygons drawn in one pass, across all layers
 
 function drawRefLayers(){
   if(!refGroup || !fmap) return;
-  if(worksOn && worksSig() !== worksSigDrawn) setTimeout(() => { try{ renderPins(); }catch(e){} }, 0);   // v267: a layer switched on or off
+  if(worksOn && worksSig() !== worksSigDrawn) setTimeout(() => { try{ renderPins(); buildLegend(); }catch(e){} }, 0);   // v267: a layer switched on or off
   refGroup.clearLayers();
   // A parcel fabric is far too big to draw whole: only features touching the current
   // view are drawn, with a ceiling. Lookups still search the entire layer — this is
@@ -8912,6 +8942,7 @@ function buildLegend(){
     h += `<div class="lr"><span class="sw" style="background:#4caf50;border-color:#ffd54f"></span>amber ring = not synced</div>`;
   if(checkedOn && vt.some(t => t._reviewed))
     h += `<div class="lr"><span class="sw" style="background:#4caf50;box-shadow:0 0 0 3px #FF1744"></span>red halo = field checked</div>`;
+  h += worksLegendHtml(vt, nOn);     // v269: the works rings, named in the key
   if(tpzOn) h += `<div class="lr"><span class="sw" style="background:rgba(255,213,79,.25);border-color:#FFD54F"></span>dashed circle = tree protection zone</div>`;
   if(crownOn && !canopyCover) h += `<div class="lr"><span class="sw" style="background:rgba(46,158,79,.14);border-color:${CROWN_COLOR}"></span>green circle = crown diameter</div>`;
   if(crownOn && canopyCover) h += `<div class="lr"><span class="sw" style="background:rgba(46,158,79,.45);border-color:rgba(46,158,79,.45)"></span>green = canopy</div><div class="lr" id="canopyStat" style="font-size:11px;color:#5a7062">${esc(canopyText(canopyInView()))}</div>`;
@@ -27210,7 +27241,7 @@ function railLayersHtml(){
   h += rpSwitch("Crown circles", legOn("btnCrown"), "toggleCrown()", "Crown spread, true size");
   h += rpSwitch("Pruning &amp; removal marks", legOn("btnMarks"), "toggleMarks()", "P and ✕ on the trees that need them");
   h += rpSwitch("Field-checked ring", legOn("btnChecked"), "toggleChecked()", "Red ring on trees someone has opened and saved");
-  if(refLayers.some(L2 => L2.cadId)) h += rpSwitch("Works in the protection zone", worksOn, "toggleWorks()", "Ring: red = proposed works or removals within 1 m of the trunk, amber = in the TPZ; faded = treatment already recorded");
+  if(refLayers.some(L2 => L2.cadId)) h += rpSwitch("Works in the protection zone", worksOn, "toggleWorks()", "Ring: red = proposed works or removals within 1 m of the trunk, amber = in the TPZ; dashed = treatment already recorded");
   h += rpSwitch("Planting sites", sitesOn, "toggleSites()", "Vacant, planned and planted sites — squares numbered S1, S2…");
   h += `<div class="rp-sec">Colour trees by</div>` +
     rpSeg([["Health", symbolMode === "health", "setSymbol('health')"], ["Action", symbolMode === "action", "setSymbol('action')"],
@@ -31543,7 +31574,7 @@ const GUIDE_TPP = [
       return !on ? { txt:"Once a drawing is in" } : g ? { ok:1, txt:`${on} layers on · ${g} legend group${g === 1 ? "" : "s"}` } : { todo:1, txt:`${on} layers on · no legend groups yet` }; },
     go:() => guideOpenTool(openLegendCfg) },
   { t:"Find the trees with works in their zone",
-    h:"Turns on rings: red where proposed works or removals come within 1 m of the trunk, amber where they reach into the TPZ. A faded ring means a treatment is already recorded, so bright rings are the ones still to decide.",
+    h:"Turns on rings: red where proposed works or removals come within 1 m of the trunk, amber where they reach into the TPZ. A dashed ring means a treatment is already recorded, so solid rings are the ones still to decide.",
     s:() => { const w = guideWorks(); if(!w) return { txt:"Switch on proposed / removal layers first" };
       return { ok: worksOn ? 1 : 0, txt:`${w.r} red · ${w.a} amber${worksOn ? "" : " · rings are off"}` }; },
     go:() => { if(!worksOn) guideOpenTool(toggleWorks); else guideOpenTool(() => toast("Rings are on — red and amber trees are the ones the works reach")); } },
