@@ -484,6 +484,31 @@
    heading of whichever section was open simply vanished, which is exactly what
    "can't see the difference between expanded sections" looks like. */
   .mgroup{ margin-bottom:8px; --g:var(--accent); --gsoft:rgba(76,192,121,.17); --gdim:rgba(76,192,121,.07) }
+  #g_guide { --g:#f2c94c; --gsoft:rgba(242,201,76,.17);  --gdim:rgba(242,201,76,.07) }
+  .ghint{ flex:1; margin:0 8px; font-weight:400; font-size:12.5px; color:var(--muted); text-align:right }
+  .gtabs{ display:flex; gap:6px; margin:2px 0 8px }
+  .gtabs button{ flex:1; padding:9px 6px; border-radius:9px; border:1px solid var(--line2); background:var(--surface2);
+    color:var(--text); font-size:13.5px; cursor:pointer }
+  .gtabs button.on{ border-color:var(--g); background:var(--gsoft); font-weight:700 }
+  .gintro{ font-size:12.5px; color:var(--muted); margin:0 2px 8px; line-height:1.4 }
+  .gstep{ display:flex; align-items:flex-start; gap:8px; padding:9px 8px; margin-bottom:6px; border-radius:10px;
+    border:1px solid var(--line2); background:var(--surface2) }
+  .gnum{ flex:0 0 26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:13px; background:var(--gsoft); color:var(--text); border:1px solid var(--g) }
+  .gstep.done .gnum{ background:#2f9e5b; border-color:#2f9e5b; color:#fff }
+  .gstep.todo .gnum{ background:#f59f00; border-color:#f59f00; color:#1b1b1b }
+  .gmain{ flex:1; min-width:0 }
+  .gmain b{ display:block; font-size:14px; line-height:1.3 }
+  .gstat{ font-size:12.5px; color:var(--muted); margin-top:2px; line-height:1.35 }
+  .gstep.todo .gstat{ color:#a35a00; font-weight:600 }
+  .ghelp{ display:none; font-size:12.5px; line-height:1.45; margin-top:6px; padding:7px 9px; border-radius:8px;
+    background:rgba(242,201,76,.10); border-left:3px solid var(--g) }
+  .gstep.help .ghelp{ display:block }
+  .gbtns{ display:flex; gap:5px; flex:0 0 auto }
+  .gbtns button{ min-width:34px; padding:7px 9px; border-radius:8px; border:1px solid var(--line2);
+    background:var(--surface); color:var(--text); font-size:13px; cursor:pointer }
+  .gbtns .ggo{ border-color:var(--g); font-weight:700 }
+  .gstep.help .gq{ background:var(--gsoft); border-color:var(--g) }
   #g_sync  { --g:#5aaee8; --gsoft:rgba(90,174,232,.17);  --gdim:rgba(90,174,232,.07) }
   #g_layers{ --g:#3ec7b4; --gsoft:rgba(62,199,180,.17);  --gdim:rgba(62,199,180,.07) }
   #g_out   { --g:#e0a33a; --gsoft:rgba(224,163,58,.17);  --gdim:rgba(224,163,58,.07) }
@@ -1382,6 +1407,16 @@
     <div id="toolResults"></div>
     <!-- Is the work safe to walk away from? One line, before any group is opened. -->
     <div id="menuReady" style="margin:10px 0 4px"></div>
+
+    <!-- v268: Step by step. Chris: "number the various steps in the menu so a user can then
+         click on the menu and see the various steps in sequence … pop-up text could also
+         appear if the user needs help … self-explanatory for anybody who opens it without
+         any experience … not just used for tree protection." Two tracks; each step says
+         where the project stands, opens the right tool, and has a short "?" explanation. -->
+    <div class="mgroup" id="g_guide">
+      <button class="mhead" onclick="toggleGroup('guide')">🧭 Step by step<small class="ghint" id="guideHint"></small><span class="caret">▸</span></button>
+      <div class="mbody"><div id="guideBody"></div></div>
+    </div>
 
     <div class="mgroup" id="g_sync">
       <button class="mhead" onclick="toggleGroup('sync')">⇅ Sync &amp; the Sheet<span class="caret">▸</span></button>
@@ -3294,7 +3329,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-03 · v266";
+const APP_BUILD  = "2026-12-04 · v268";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -4739,6 +4774,67 @@ function toggleMarks(){
    switch now, it is remembered, and — as with the protection zones, the crowns and
    the pruning marks — THE SHEET FOLLOWS THE SCREEN. What you can see is what
    prints, which is the only rule anybody can hold in their head. */
+/* ---------- Works in the protection zone — rings on the trees (v267) ---------- *
+
+   Chris: "What would be handy … is to visually see the trees symbolized on the map
+   that may be impacted by the proposed activities … the user would be able to turn on
+   and off that symbology, it would just be used to quickly scan the map … identify
+   those trees as having layers such as removals or proposed within the tree
+   protection zone." He chose rings, plus fading the trees already treated.
+     red    proposed works or removals within 1 m of the trunk (or the tree inside one)
+     amber  they reach elsewhere into the protection zone
+     faded  either, on a tree that already has a treatment recorded — fencing, RSE,
+            removal, pruning, stem or ground protection — so the bright rings are the
+            trees still waiting for a decision
+   Counted from the drawing layers switched on whose type is proposed (road / curb /
+   sidewalk / driveway, sewers & watermain), removals, or limits & sediment control —
+   not the engineer's own tree-protection fencing, not existing services, locates,
+   survey or text. The same measure as the tree's pop-up (tpzHits). Screen only. */
+var worksOn = false, worksCache = new Map(), worksSigDrawn = "";
+try{ worksOn = (STORE && STORE.getItem("st_workson")) === "1"; }catch(e){}
+const WORKS_TYPES = ["prsurf", "prserv", "removals", "limits"];
+function worksLayerCounts(L2){
+  if(!L2 || !L2.cadId || L2.textOnly || !L2.visible || /^cmp_/.test(L2.grp || "")) return false;
+  if(WORKS_TYPES.indexOf(cadTypeOfLayer(L2)) < 0) return false;
+  /* not the engineer's annotation: text frames and leaders (…-TEXT, -TEXT-GR), arrows,
+     dimensions, spot grades, the alignment centreline — on the OPLAN those rang T8 and
+     T14 for a storm-sewer label 0.4 m away while the sewer itself is 5.7 m off */
+  const nm = cadLayerName(L2);
+  if(/text|txt|lbl|label|anno|desc|note|farrow|arrow|dim\b|dims|align|-gr$|grades?\b|hatch-?txt/i.test(nm)) return false;
+  if(/(^|[-_ $])ex[-_ ]/i.test(nm)) return false;          // an existing ditch is not works
+  return !/protect|hoard|project limit|tree/i.test(nm);
+}
+function worksSig(){ return refLayers.filter(worksLayerCounts).map(L2 => L2.id + ":" + L2.features.length).join(","); }
+function worksTreated(t){
+  return ["TPZ_FENC", "ROOT_EXC", "TREE_REM", "CAN_PRUNE", "STEM_PROT", "GRND_PROT"].some(k => treatOn(t[k])) ||
+    (typeof tppRemoval === "function" && tppRemoval(t)) || /root\s*prun|fenc|remove|prune/i.test(String(t.PROP_ACT || ""));
+}
+function worksLevel(t, sig){
+  const key = [t.TREE_ID || t.ID || "", t.LAT, t.LON, t.TPZ_M, t.DBH, sig].join("|");
+  if(worksCache.has(key)) return worksCache.get(key);
+  let lv = "";
+  try{ const h = tpzHits(t, worksLayerCounts);
+    if(h && h.hits && h.hits.length) lv = h.hits.some(x => x.within || x.d <= 1.0) ? "red" : "amber"; }catch(e){}
+  if(worksCache.size > 5000) worksCache.clear();
+  worksCache.set(key, lv); return lv;
+}
+function worksRingStyle(lv, treated){
+  const c = lv === "red" ? "#e03131" : "#f59f00";
+  return { renderer:pinRenderer, radius:13, color:c, weight: treated ? 2 : 3.5, opacity: treated ? 0.35 : 0.95,
+    dashArray: treated ? "3 3" : null, fill:false, interactive:false };
+}
+function toggleWorks(){
+  worksOn = !worksOn;
+  if(STORE){ try{ STORE.setItem("st_workson", worksOn ? "1" : "0"); }catch(e){} }
+  renderPins();
+  if(worksOn){
+    const sig = worksSig();
+    if(!sig){ toast("No proposed, removal or limit layers are switched on in the drawing — switch some on to see rings", true); return; }
+    const vt = visibleTrees(); let r = 0, a = 0, open = 0;
+    vt.forEach(t => { const lv = worksLevel(t, sig); if(lv === "red") r++; else if(lv === "amber") a++; if(lv && !worksTreated(t)) open++; });
+    toast(`Works in the TPZ: ${r} red (within 1 m), ${a} amber — ${open} with no treatment recorded yet`);
+  } else toast("Works rings off");
+}
 let checkedOn = true;
 try{ const v = STORE && STORE.getItem("st_checkon"); if(v === "0") checkedOn = false; }catch(e){}
 function toggleChecked(){
@@ -4772,6 +4868,7 @@ function renderPins(){
   popupOpen = false;
   pinLayer.clearLayers();
   pinIndex = [];
+  const wsig = worksOn ? worksSig() : ""; worksSigDrawn = wsig;     // v267
   pinsTruncated = false;
 
   const b = fmap.getBounds().pad(PIN_PAD);
@@ -4788,6 +4885,7 @@ function renderPins(){
     if(!b.contains([lat,lon])) continue;          // off screen: skip entirely
     if(drawn>=PIN_MAX){ pinsTruncated = true; break; }
     if(checkedOn && t._reviewed) L.circleMarker([lat,lon], Object.assign({renderer:pinRenderer}, haloStyle())).addTo(pinLayer);
+    if(worksOn && wsig){ const lv = worksLevel(t, wsig); if(lv) L.circleMarker([lat,lon], worksRingStyle(lv, worksTreated(t))).addTo(pinLayer); }   // v267
     const m = L.circleMarker([lat,lon], Object.assign({renderer:pinRenderer}, pinStyle(t)));
     m._treeIdx = i;
     m.addTo(pinLayer)
@@ -5147,6 +5245,7 @@ const REF_DRAW_MAX = 1200;    // polygons drawn in one pass, across all layers
 
 function drawRefLayers(){
   if(!refGroup || !fmap) return;
+  if(worksOn && worksSig() !== worksSigDrawn) setTimeout(() => { try{ renderPins(); }catch(e){} }, 0);   // v267: a layer switched on or off
   refGroup.clearLayers();
   // A parcel fabric is far too big to draw whole: only features touching the current
   // view are drawn, with a ceiling. Lookups still search the entire layer — this is
@@ -27111,6 +27210,7 @@ function railLayersHtml(){
   h += rpSwitch("Crown circles", legOn("btnCrown"), "toggleCrown()", "Crown spread, true size");
   h += rpSwitch("Pruning &amp; removal marks", legOn("btnMarks"), "toggleMarks()", "P and ✕ on the trees that need them");
   h += rpSwitch("Field-checked ring", legOn("btnChecked"), "toggleChecked()", "Red ring on trees someone has opened and saved");
+  if(refLayers.some(L2 => L2.cadId)) h += rpSwitch("Works in the protection zone", worksOn, "toggleWorks()", "Ring: red = proposed works or removals within 1 m of the trunk, amber = in the TPZ; faded = treatment already recorded");
   h += rpSwitch("Planting sites", sitesOn, "toggleSites()", "Vacant, planned and planted sites — squares numbered S1, S2…");
   h += `<div class="rp-sec">Colour trees by</div>` +
     rpSeg([["Health", symbolMode === "health", "setSymbol('health')"], ["Action", symbolMode === "action", "setSymbol('action')"],
@@ -31353,6 +31453,7 @@ function toggleGroup(k){
   /* v222: the tree exports carry the visit summary, so fetch it while the person is
      still choosing which export they want. */
   if(now === "out") try{ loadVisits(exportScope()); }catch(e){}
+  if(now === "guide") try{ paintGuide(); }catch(e){}
   if(STORE){ try{ STORE.setItem("st_menugroup", now); }catch(e){} }
   paintGroups();
 }
@@ -31363,11 +31464,138 @@ function toggleGroup(k){
    toggleGroup("tpp"), which set openGroup and then CLOSED the five groups listed
    here without opening the sixth. The whole menu collapsed and nothing appeared,
    which reads exactly like the group not being there at all. */
-const MENU_GROUPS = ["sync","layers","out","tpp","review","set"];
+const MENU_GROUPS = ["guide","sync","layers","out","tpp","review","set"];
 function paintGroups(){
   MENU_GROUPS.forEach(k=>{
     const el=$("g_"+k); if(el) el.classList.toggle("open", openGroup===k);
   });
+}
+
+/* ---------- Step by step (v268) ----------
+   Two numbered tracks at the top of the Menu: a plain tree inventory (map, table and
+   photos) and a tree protection plan. Every step reads where the project stands from
+   what the app already holds, so the numbers turn green on their own; "Go" opens the
+   tool that does the step; "?" opens two to four plain lines on what the step is for.
+   Nothing here does work of its own — it is a signpost to tools that already exist, so
+   the rest of the Menu is unchanged and the guide can never disagree with it. */
+var guideTrack = "", guideHelpOpen = "";
+try{ guideTrack = (STORE && STORE.getItem("st_guidetrack")) || ""; }catch(e){}
+function guideTrees(){ try{ return visibleTrees(); }catch(e){ return trees || []; } }
+function guideOpenTool(fn){ try{ closeMenu(); }catch(e){} setTimeout(() => { try{ fn(); }catch(e){ toast("That tool could not open: " + e.message, true); } }, 60); }
+function guideShowGroup(k){ openGroup = ""; toggleGroup(k); const g = $("g_" + k); if(g && g.scrollIntoView) try{ g.scrollIntoView({ block:"start", behavior:"smooth" }); }catch(e){} }
+function guideRecordHint(){ guideOpenTool(() => toast("Stand at the tree and tap ＋ Tree here (GPS) — or tap ✛ Place, then tap the tree on the map. Fill in the form and Save.")); }
+const GUIDE_INV = [
+  { t:"Set up the project",
+    h:"Give the project a name and put your name in as the cruiser, so every tree you record is filed under this job and credited to you. Tree numbers (the ID prefix and counter) are set here too.",
+    s:() => { const st = settings || {}; return (st.project && st.cruiser) ? { ok:1, txt:`${st.project} · ${st.cruiser}` } : { todo:1, txt: st.project ? "Add your name as the cruiser" : "No project name yet" }; },
+    go:() => guideOpenTool(openSettings) },
+  { t:"Bring in the base map and any existing layers",
+    h:"The aerial photo is already on — 🛰 on the map cycles aerial, street map and topo. Optional: bring in parcels, an old tree layer or a site plan so you can see them in the field (📚 Layers).",
+    s:() => { const n = (refLayers || []).filter(L2 => !L2.cadId).length; return n ? { ok:1, txt:`${n} reference layer${n === 1 ? "" : "s"} loaded` } : { txt:"Optional — aerial only for now" }; },
+    go:() => guideOpenTool(openLayers) },
+  { t:"Record the trees in the field",
+    h:"Stand at a tree and tap ＋ Tree here (GPS), or tap ✛ Place and then the tree on the map. Fill in species, DBH and condition and add photos with the camera button. Tap any dot later to edit it.",
+    s:() => { const n = guideTrees().length; return n ? { ok:1, txt:`${n} tree${n === 1 ? "" : "s"} recorded` } : { todo:1, txt:"No trees yet" }; },
+    go:() => guideRecordHint() },
+  { t:"Sync to the Sheet",
+    h:"Sync sends your trees and photos to the shared Google Sheet so they are backed up and the office can see them. It runs on its own when there is a connection; tap Sync to send now.",
+    s:() => { let q = 0; try{ q = syncPending(); }catch(e){} return !trees.length ? { txt:"Nothing to send yet" } : q ? { todo:1, txt:`${q} waiting to send` } : { ok:1, txt:"Everything is on the Sheet" }; },
+    go:() => syncNow() },
+  { t:"Check and tidy",
+    h:"Look for trees missing a species or a DBH, and tidy dictated comments. Find trees (📊 Review) selects them by field so you can fix several at once; Tree tools tidies comments and fills in addresses.",
+    s:() => { const v = guideTrees(); if(!v.length) return { txt:"Once trees are recorded" };
+      const m = v.filter(t => !String(t.SPECIES || "").trim() || !(parseFloat(t.DBH) > 0)).length;
+      return m ? { todo:1, txt:`${m} missing a species or DBH` } : { ok:1, txt:"Every tree has a species and DBH" }; },
+    go:() => guideOpenTool(openQuery) },
+  { t:"Make the map",
+    h:"Set what the dots show (🎯 Colour trees by), the labels (🏷, hold to change them) and the legend (🎨). Zoom to the area you want on the page, then make the Map PDF — what you see is what prints.",
+    s:() => ({ txt:"Set the view, then make the PDF" }),
+    go:() => guideOpenTool(exportMapPDF) },
+  { t:"Export the table and photos",
+    h:"Get data out holds the tree table (CSV, shapefile or GeoJSON), the photo attachment table and a .zip of every photo. Email me the data + photos sends the lot to you.",
+    s:() => { const v = guideTrees(); const ph = v.reduce((a, t) => a + String(t.PHOTOS || "").split(";").filter(x => x.trim()).length, 0);
+      return v.length ? { txt:`${v.length} trees · ${ph} photo${ph === 1 ? "" : "s"} to export` } : { txt:"Once trees are recorded" }; },
+    go:() => guideShowGroup("out") }
+];
+function guideWorks(){
+  let sig = ""; try{ sig = worksSig(); }catch(e){}
+  if(!sig) return null;
+  let r = 0, a = 0, open = 0;
+  guideTrees().forEach(t => { const lv = worksLevel(t, sig); if(lv === "red") r++; else if(lv === "amber") a++; if(lv && !worksTreated(t)) open++; });
+  return { r, a, open };
+}
+const GUIDE_TPP = [
+  { t:"Set up the project as a tree protection plan",
+    h:"Name the project and switch its type to Tree protection plan. That adds the impact and treatment fields to the tree form, and the fence, plantings, schedules and report tools to this Menu.",
+    s:() => { const p = currentProject(); return !p ? { todo:1, txt:"No project name yet" } : isTPP(p) ? { ok:1, txt:`${p} · tree protection plan` } : { todo:1, txt:"Project type is still Tree inventory" }; },
+    go:() => { const p = currentProject(); if(!p) guideOpenTool(openSettings); else if(!isTPP(p)){ toggleProjectMode(); paintGuide(); } else guideOpenTool(openSettings); } },
+  { t:"Inventory the trees",
+    h:"Record every tree that could be affected — species, DBH, condition, TPZ and photos — as in the Tree inventory steps. The TPZ is worked out from the DBH.",
+    s:() => { const n = guideTrees().length; return n ? { ok:1, txt:`${n} tree${n === 1 ? "" : "s"} recorded` } : { todo:1, txt:"No trees yet" }; },
+    go:() => guideRecordHint() },
+  { t:"Bring in the engineer's drawing",
+    h:"Load the engineer's DXF with its world file (.wld) so it lands in the right place. You pick which layers come in; the app sorts them into existing services, proposed works, removals, limits and text.",
+    s:() => { const n = (refLayers || []).filter(L2 => L2.cadId && !L2.textOnly).length; return n ? { ok:1, txt:`${n} drawing layer${n === 1 ? "" : "s"} in` } : { todo:1, txt:"No drawing yet" }; },
+    go:() => cadPick() },
+  { t:"Choose the layers and set up the legend",
+    h:"Switch on the drawing layers that matter to the trees (📚 Layers). In the legend, put whole layer types into groups — Existing features, Proposed works — so the plan's legend reads cleanly.",
+    s:() => { const g = ((legendCfg || {}).groups || []).length; const on = (refLayers || []).filter(L2 => L2.cadId && L2.visible && !L2.textOnly).length;
+      return !on ? { txt:"Once a drawing is in" } : g ? { ok:1, txt:`${on} layers on · ${g} legend group${g === 1 ? "" : "s"}` } : { todo:1, txt:`${on} layers on · no legend groups yet` }; },
+    go:() => guideOpenTool(openLegendCfg) },
+  { t:"Find the trees with works in their zone",
+    h:"Turns on rings: red where proposed works or removals come within 1 m of the trunk, amber where they reach into the TPZ. A faded ring means a treatment is already recorded, so bright rings are the ones still to decide.",
+    s:() => { const w = guideWorks(); if(!w) return { txt:"Switch on proposed / removal layers first" };
+      return { ok: worksOn ? 1 : 0, txt:`${w.r} red · ${w.a} amber${worksOn ? "" : " · rings are off"}` }; },
+    go:() => { if(!worksOn) guideOpenTool(toggleWorks); else guideOpenTool(() => toast("Rings are on — red and amber trees are the ones the works reach")); } },
+  { t:"Record the treatment for each tree",
+    h:"Tap a ringed tree and fill in its Proposed Action, then tick what applies: fencing, root-sensitive excavation, removal, pruning, stem or ground protection. Select a group to tick several at once.",
+    s:() => { const w = guideWorks(); if(!w) return { txt:"After the works check" };
+      return w.open ? { todo:1, txt:`${w.open} tree${w.open === 1 ? "" : "s"} with works and no treatment yet` } : { ok:1, txt:"Every tree the works reach has a treatment" }; },
+    go:() => guideOpenTool(() => { if(!worksOn) toggleWorks(); toast("Tap a bright-ringed tree, record its treatment, then Save"); }) },
+  { t:"Draw the fences and root-sensitive excavation lines",
+    h:"Draw the tree protection fence along the TPZ edge (or the limit of work), and the RSE lines where digging comes into a TPZ. Tap a line later to edit its points or change its type.",
+    s:() => { const n = (feats || []).filter(f => f.kind === "fence").length; return n ? { ok:1, txt:`${n} fence / protection line${n === 1 ? "" : "s"} drawn` } : { todo:1, txt:"None drawn yet" }; },
+    go:() => guideOpenTool(startFence) },
+  { t:"Check the arborist report summary",
+    h:"Counts the trees under each report heading — removals, pruning, root pruning, RSE, fencing, stem and ground protection — and flags records that disagree. Fix what it flags, then download it as Word or text.",
+    s:() => { const v = guideTrees(); if(!v.length) return { txt:"Once trees are recorded" };
+      let c = 0; try{ c = arbSummary(v).checks.length; }catch(e){ return { txt:"" }; }
+      return c ? { todo:1, txt:`${c} thing${c === 1 ? "" : "s"} to check` } : { ok:1, txt:"No disagreements found" }; },
+    go:() => guideOpenTool(openArbSum) },
+  { t:"Produce the plan sheets",
+    h:"Zoom to each part of the site with the drawing, fences, rings off and labels as you want them, then make the Map PDF. Save the arrangement in Plan versions so you can come back to it.",
+    s:() => ({ txt:"One PDF per view" }),
+    go:() => guideOpenTool(exportMapPDF) },
+  { t:"Produce Schedule A, Appendix A and the summary",
+    h:"The Tree protection & reporting group holds Schedule A (the tree table), Table 1, the treatments, Appendix A (tree photographs) and Assemble the final document, which puts it all together with your report.",
+    s:() => ({ txt:"In Tree protection & reporting" }),
+    go:() => guideShowGroup("tpp") }
+];
+function guideTrackNow(){ if(guideTrack === "inv" || guideTrack === "tpp") return guideTrack; try{ return isTPP(currentProject()) ? "tpp" : "inv"; }catch(e){ return "inv"; } }
+function guideSteps(tr){ return (tr || guideTrackNow()) === "tpp" ? GUIDE_TPP : GUIDE_INV; }
+function guideState(tr){ return guideSteps(tr).map(st => { try{ return st.s() || {}; }catch(e){ return {}; } }); }
+function guideSetTrack(tr){ guideTrack = tr; guideHelpOpen = ""; if(STORE){ try{ STORE.setItem("st_guidetrack", tr); }catch(e){} } paintGuide(); }
+function guideHelp(i){ const k = guideTrackNow() + i; guideHelpOpen = (guideHelpOpen === k) ? "" : k; paintGuide(); }
+function guideGo(i){ const st = guideSteps()[i]; if(st) st.go(); }
+function paintGuide(){
+  const el = $("guideBody"); if(!el) return;
+  const tr = guideTrackNow(), steps = guideSteps(tr), state = guideState(tr);
+  const done = state.filter(x => x.ok).length;
+  const hint = $("guideHint"); if(hint) hint.textContent = `${tr === "tpp" ? "Tree protection" : "Inventory"} · ${done} of ${steps.length}`;
+  let h = `<div class="gtabs"><button type="button" class="${tr === "inv" ? "on" : ""}" onclick="guideSetTrack('inv')">🌳 Tree inventory</button>` +
+    `<button type="button" class="${tr === "tpp" ? "on" : ""}" onclick="guideSetTrack('tpp')">🛡 Tree protection plan</button></div>`;
+  h += `<div class="gintro">${tr === "tpp"
+    ? "From the trees to the finished plan. Green = done, orange = needs attention. <b>Go</b> opens the tool; <b>?</b> explains the step."
+    : "Record trees, then make a map, a table and the photos. Green = done, orange = needs attention. <b>Go</b> opens the tool; <b>?</b> explains the step."}</div>`;
+  steps.forEach((st, i) => {
+    const x = state[i] || {}, k = tr + i;
+    const cls = "gstep" + (x.ok ? " done" : x.todo ? " todo" : "") + (guideHelpOpen === k ? " help" : "");
+    h += `<div class="${cls}" data-step="${i}"><div class="gnum">${x.ok ? "✓" : i + 1}</div>` +
+      `<div class="gmain"><b>${esc(st.t)}</b>${x.txt ? `<div class="gstat">${esc(x.txt)}</div>` : ""}<div class="ghelp">${esc(st.h)}</div></div>` +
+      `<div class="gbtns"><button type="button" class="gq" aria-label="What is this step?" onclick="guideHelp(${i})">?</button>` +
+      `<button type="button" class="ggo" onclick="guideGo(${i})">Go</button></div></div>`;
+  });
+  el.innerHTML = h;
 }
 
 /* A crew recording street trees should not have to scroll past schedules, plant
@@ -31436,6 +31664,8 @@ function openMenu(){
   updateArchCount();
   paintMenuReady();     // what it knows now, with no waiting
   menuReadyCheck();     // and the one request that completes the picture, once
+  try{ if(!openGroup && !trees.length) openGroup = "guide"; }catch(e){}   // v268: a first-time user sees the steps
+  try{ paintGuide(); }catch(e){}
   paintGroups();
   $("menuSheet").classList.add("show");
 }
