@@ -1076,6 +1076,7 @@
     margin:14px 0 7px; padding-bottom:5px; border-bottom:1px solid var(--line) }
   .ptlabel{ font:600 10.5px/1.25 var(--mono); color:#fff; text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px #000; white-space:nowrap }
   .ptlabel.s{ font-size:9px } .ptlabel.m{ font-size:10.5px } .ptlabel.l{ font-size:13px }
+  .autolbl .ptlabel{ font-size:10px; white-space:nowrap; max-width:226px; overflow:hidden; text-overflow:ellipsis; opacity:.92 }
   .ptlabel .k{ color:#a8c9b4; font-weight:400 }
   .ptlabel.box{ background:rgba(10,20,14,.62); border-radius:4px; padding:1px 4px }
   /* Ink, and the halo that goes with it. Dark ink over a dark aerial with a dark halo
@@ -2093,6 +2094,11 @@
   <div class="sheet-inner">
     <div class="grab"></div>
     <h2>Labels</h2>
+    <!-- v278 -->
+    <div class="btnrow" style="margin:4px 0 8px;flex-wrap:wrap">
+      <button class="alt" onclick="cadLabelAllOn()" style="flex:1 1 60%">🏷 Label every drawing layer that's on with what it is</button>
+      <button class="alt" onclick="cadLabelAllOff()" style="flex:1 1 30%">Remove those</button>
+    </div>
     <div class="idline" id="labelLayerName">—</div>
     <div class="fld">
       <label>Layer</label>
@@ -3399,7 +3405,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-04 · v276";
+const APP_BUILD  = "2026-12-04 · v278";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -5037,6 +5043,7 @@ function scheduleRedraw(){
 }
 
 const LABEL_MAX = 90;
+var autoLblShown = 0, autoLblCand = 0;   // v278
 const CAD_TEXT_MAX = 350;          // v265: drawing text, nearest the middle of the map first
 let cadTextShown = 0, cadTextInView = 0;
 
@@ -5205,10 +5212,16 @@ function renderLabels(){
      the map was busy enough to need them. Two counters, and neither can starve the
      other. */
   let nl = 0;
+  const acand = [], actr = fmap.getCenter(), akx = Math.cos(actr.lat * Math.PI / 180);
   refLayers.forEach(L2=>{
     if(!L2.visible || L2.textOnly) return;          // v265: drawing text has its own pass, below
     const c = cfgFor(L2.id);
     if(c.on === false || !c.fields.length || z < c.minZoom) return;
+    if(c.thin){   // v278: thinned labels go through the no-overlap pass below
+      (cadLblFeats(L2, c) || []).forEach(f => { const p = labelSpotOf(f); if(!p || !bb.contains([p[0], p[1]])) return;
+        const dy = p[0] - actr.lat, dx = (p[1] - actr.lng) * akx; acand.push([dx * dx + dy * dy, L2, c, f, p]); });
+      return;
+    }
     for(const f of (cadLblFeats(L2, c) || L2.features)){
       if(nl>=LABEL_MAX) break;
       /* Inside the polygon, not the mean of its corners — the screen had the same
@@ -5222,6 +5235,20 @@ function renderLabels(){
       nl++;
     }
   });
+  /* v278 — the one-tap layer labels: nearest the middle first, none touching another */
+  acand.sort((a, b) => a[0] - b[0]);
+  const placed = [], AUTO_LBL_MAX = 60;
+  for(const [, L2, c, f, p] of acand){
+    if(placed.length >= AUTO_LBL_MAX) break;
+    const txt = String(f.props._MEANING || f.props._OWN || f.props._NEAR || ""); if(!txt) continue;
+    const q = fmap.latLngToContainerPoint(p), w = Math.min(232, txt.length * 6.6 + 18), h = 19;
+    const r = { x1:q.x - w / 2 - 3, x2:q.x + w / 2 + 3, y1:q.y - h / 2 - 3, y2:q.y + h / 2 + 3 };
+    if(placed.some(o => r.x1 < o.x2 && r.x2 > o.x1 && r.y1 < o.y2 && r.y2 > o.y1)) continue;
+    const html = labelHtml(c, k => f.props[k]); if(!html) continue;
+    placed.push(r);
+    L.marker(p, { pane:"labelPane", interactive:false, icon:L.divIcon({ className:"", html:`<div class="autolbl" style="transform:translate(-50%,-50%)">${html}</div>`, iconSize:null, iconAnchor:[0, 0] }) }).addTo(labelLayer);
+  }
+  autoLblShown = placed.length; autoLblCand = acand.length;
   /* v265 — THE DRAWING'S OWN TEXT, NEAREST FIRST. Chris turned on the removal text
      layers to see the "X" (structure removal) 0.2 m north of T8 and the "//" (pipe
      removal) beside it: "I don't see any marks or text around T8." The drawing's text
@@ -5235,19 +5262,21 @@ function renderLabels(){
     if(!L2.visible || !L2.textOnly) return;
     const c = cfgFor(L2.id);
     if(c.on === false || !c.fields.length || z < c.minZoom) return;
-    for(const f of L2.features){
+    L2.features.forEach((f, fi) => {
       const p = labelSpotOf(f);
-      if(!p || !bb.contains([p[0],p[1]])) continue;
+      if(!p || !bb.contains([p[0],p[1]])) return;
       const dy = p[0] - ctr.lat, dx = (p[1] - ctr.lng) * kx;
-      tcand.push([dx * dx + dy * dy, L2, c, f, p]);
-    }
+      tcand.push([dx * dx + dy * dy, L2, c, f, p, fi]);
+    });
   });
   tcand.sort((a, b) => a[0] - b[0]);
   cadTextShown = Math.min(tcand.length, CAD_TEXT_MAX); cadTextInView = tcand.length;
+  cadTextSpots = [];
   for(let i = 0; i < cadTextShown; i++){
-    const [, L2, c, f, p] = tcand[i];
+    const [, L2, c, f, p, fi] = tcand[i];
     const html = labelHtml(c, k => f.props[k]);
     if(!html) continue;
+    cadTextSpots.push({ id:L2.id, fi, p });
     L.marker(p,{pane:"labelPane",interactive:false,icon:L.divIcon({className:"",html:`<div style="transform:translate(-50%,-50%);opacity:${cadFadeK(L2).toFixed(2)}">${html}</div>`,iconSize:null,iconAnchor:[0,0]})}).addTo(labelLayer);
   }
 }
@@ -5399,6 +5428,23 @@ function drawRefLayers(){
    looks for the topmost reference feature under the finger — a line or point before a
    fill — and opens its pop-up: layer name, CAD layer, ＋ Tree here, Set fields. Not
    while a map tool (draw, notes, identify, measure, select…) or Place is listening. */
+/* v277 — Chris, of the "200MM" / "500MM" beside the surveyed trees: "I'm trying to click on
+   text that represents the diameter of the surveyed tree from the dxf layer and it does
+   not appear as a layer to turn off … can we allow for this layer to be selected on the
+   map to turn off." Drawing text is drawn as labels, which never took a tap. Every piece
+   of drawing text on screen now leaves its spot behind; a tap within 18 px of one opens
+   the same pop-up a drawing line does — its layer (TRH-SURVEY-TREE-DESC), the words,
+   Turn layer off, ☰ Find in Layers. */
+var cadTextSpots = [];
+function cadTextHitAt(cp){
+  let best = null, bd = 18 * 18;
+  for(const t of cadTextSpots){
+    const L2 = refLayerById(t.id); if(!L2 || !L2.visible) continue;
+    const q = fmap.latLngToContainerPoint(t.p), dx = q.x - cp.x, dy = q.y - cp.y, d = dx * dx + dy * dy;
+    if(d < bd){ bd = d; best = t; }
+  }
+  return best;
+}
 function refTapFallback(e){
   if(placeMode) return;
   /* a map tool that owns the tap (draw, note, identify, measure, select, quick draw,
@@ -5422,6 +5468,10 @@ function refTapFallback(e){
     for(let k = fs.length - 1; k >= 0; k--){ const l = fs[k]; if(!l._containsPoint) continue;
       let inside = false; try{ inside = l._containsPoint(lp); }catch(x){}
       if(inside){ l.fire("click", { latlng:e.latlng, layerPoint:lp, containerPoint:e.containerPoint, originalEvent:e.originalEvent }); return; } } }
+  /* v277: drawing text under the finger, before the lines it sits on */
+  { const t = cadTextHitAt(e.containerPoint);
+    if(t){ refPick = { layerId:t.id, fi:t.fi, lat:t.p[0], lon:t.p[1] };
+      L.popup({ maxWidth:280, autoPanPadding:[24,24] }).setLatLng(t.p).setContent(refPopupHtml(t.id, t.fi)).openOn(fmap); return; } }
   const ls = refGroup.getLayers();
   for(let k = ls.length - 1; k >= 0; k--){
     const l = ls[k]; if(!l._containsPoint) continue;
@@ -6386,14 +6436,56 @@ let cadLblFeatCache = new Map();
 function cadLblFeats(L2, c){
   if(!L2 || !L2.cadId || L2.textOnly || !c || !(c.fields || []).some(cadIsVField)) return null;
   const nearIds = c.nearLyr ? [c.nearLyr] : cadTextLayersOf(L2).map(T => T.id);
-  const marks = cadMarksOf(L2), nearM = +c.nearM || 5, own = String(c.own || "").trim(), mean = cadMeaning(L2), nm = cadLayerName(L2).toUpperCase();
+  const marks = c.thin ? cadThinMarks(cadMarksOf(L2), +c.thin > 1 ? +c.thin : CAD_THIN_M) : cadMarksOf(L2), nearM = +c.nearM || 5, own = String(c.own || "").trim(), mean = cadMeaning(L2), nm = cadLayerName(L2).toUpperCase();
   const wantNear = (c.fields || []).indexOf("_NEAR") >= 0;
-  const key = [L2.id, marks.length, wantNear ? nearIds.join(",") : "", wantNear ? nearIds.map(id => { const T = refLayers.find(x => x.id === id); return T ? T.features.length : 0; }).join(",") : "", nearM, own, mean].join("|");
+  const key = [L2.id, marks.length, wantNear ? nearIds.join(",") : "", wantNear ? nearIds.map(id => { const T = refLayers.find(x => x.id === id); return T ? T.features.length : 0; }).join(",") : "", nearM, own, mean, c.thin || 0].join("|");
   const hit = cadLblFeatCache.get(L2.id); if(hit && hit.key === key) return hit.feats;
   const ix = wantNear ? cadNearIndex(nearIds) : null;
   const feats = marks.map(m => ({ geom:{ t:"pt", c:m }, props:{ CAD_LAYER:nm, _MEANING:mean, _OWN:own, _NEAR: ix ? (cadNearText(ix, m[0], m[1], nearM) || "") : "" } }));
   cadLblFeatCache.set(L2.id, { key, feats });
   return feats;
+}
+/* v278 — LABEL EVERY DRAWING LAYER THAT'S ON WITH WHAT IT IS. Chris: label the lines "with
+   what it is — basically the layer name and the common wording for the layer name … is
+   there a way to turn them all on?" and then: "ensure that the labels do not overlap …
+   it doesn't look messy and they're appropriately sized."
+   One tap gives each visible drawing layer that has no labels of its own a small panel
+   label with its meaning ("Proposed watermain"). Three things keep it tidy:
+     · thinned — one label per CAD_THIN_M metres of each layer, not one per piece;
+     · no overlaps — on screen they are placed nearest the middle first, and one that
+       would touch a label already placed is left out (zoom in and it appears);
+     · close in only — from zoom 18, small type on a panel so it reads over the drawing.
+   Layers he set up himself are left as they are; "Remove" takes off only these. */
+const CAD_THIN_M = 60;
+function cadThinMarks(marks, m){
+  const out = [], kx = 111320 * Math.cos(((marks[0] || [0, 43])[1]) * Math.PI / 180), ky = 111130, m2 = m * m;
+  for(const q of marks){ if(out.every(o => { const dx = (q[0] - o[0]) * kx, dy = (q[1] - o[1]) * ky; return dx * dx + dy * dy >= m2; })) out.push(q); }
+  return out;
+}
+const AUTO_LBL = { fields:["_MEANING"], sep:"NL", size:"s", names:0, box:1, minZoom:18, on:true, ink:"white", bold:0, units:1, thin:CAD_THIN_M, auto:1 };
+function cadAutoLabelTargets(){
+  /* not the drafting layers — leaders, alignments, dimensions, "no plot", hatches, viewports */
+  const SKIP = /(^|[-_ $])(text|txt|lbl|label|labels|anno|desc|note|notes|arrow|leader|dim|dims|align|nplt|noplot|no-plot|defpoints|vport|viewport|hatch|title|border|grid|match|sta)([-_ $]|$)/i;
+  return refLayers.filter(L2 => L2.cadId && L2.visible && !L2.textOnly && !/^cmp_/.test(L2.grp || "") && cadMeaning(L2)
+    && !SKIP.test(cadLayerName(L2).split("$0$").pop()) && !/no plot|label|align|dimension/i.test(cadMeaning(L2)));
+}
+function cadLabelAllOn(){
+  let n = 0, kept = 0;
+  cadAutoLabelTargets().forEach(L2 => { const c = labelCfg[L2.id];
+    if(c && (c.fields || []).length && !c.auto){ kept++; return; }
+    labelCfg[L2.id] = Object.assign({}, AUTO_LBL); n++; });
+  persistLabelCfg(); try{ cadLblFeatCache.clear(); }catch(e){}
+  try{ syncLabelBtn(); }catch(e){} renderLabels();
+  try{ if($("labelSheet").classList.contains("show")) loadLabelCfg(); }catch(e){}
+  toast(n ? `${n} drawing layer${n === 1 ? "" : "s"} labelled with what ${n === 1 ? "it is" : "they are"}${kept ? ` · ${kept} of your own left as they were` : ""} — zoom in close to see them`
+          : "No drawing layers on to label — switch some on in Layers first", !n);
+}
+function cadLabelAllOff(){
+  let n = 0;
+  Object.keys(labelCfg).forEach(id => { const c = labelCfg[id]; if(c && c.auto){ labelCfg[id] = Object.assign({}, LBL_DEFAULT); n++; } });
+  persistLabelCfg(); try{ cadLblFeatCache.clear(); }catch(e){} renderLabels();
+  try{ if($("labelSheet").classList.contains("show")) loadLabelCfg(); }catch(e){}
+  toast(n ? `Labels taken off ${n} drawing layer${n === 1 ? "" : "s"}` : "No layer labels from the one-tap button to take off");
 }
 /* Labels sheet: the extra settings for a drawing layer */
 function labelCadBoxPaint(){
@@ -27504,6 +27596,7 @@ function railLayersHtml(){
   h += rpSwitch("Show the legend on the map", legOn("btnLegend"), "toggleLegend()");
   h += `<div class="rp-sec">Settings</div>`;
   h += rpItem("🏷", "Label settings…", "closeRail();openLabels()", "Which fields each label shows");
+  if(refLayers.some(L2 => L2.cadId)) h += rpItem("🏷", "Label drawing layers with what they are", "closeRail();cadLabelAllOn()", "Every drawing layer that's on — small, spaced out, no overlaps; from close zoom");
   h += rpItem("🎨", "Legend settings…", "closeRail();openLegendCfg()", "Names, colours, groups, heading");
   h += rpItem("📚", "All layers — style, add, remove…", "closeRail();openLayers()",
               `${refLayers.length} loaded — drawings, parcels, streets, GPX tracks`);
