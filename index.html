@@ -268,18 +268,21 @@
   /* v280 — Chris: the layer and legend windows covered the middle of the map; "I want to be
      able to see the map and be able to move the map so that I can see the change to the
      symbology as I change the symbology in the legend." They are side panels now too. */
-  #dcmpSheet.show, #arbSheet.show, #legendSheet.show, #layersSheet.show, #layerStyleSheet.show{ background:transparent; pointer-events:none; z-index:990 }
-  #dcmpSheet .sheet-inner, #arbSheet .sheet-inner, #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner{ pointer-events:auto }
+  /* v281: Label settings too — "I need to be able to move the map while I'm working with that" */
+  /* v281 — and every window used while working the layers: "ensure that all the features,
+     when I'm working with the layers, I'm able to view the map at the same time and move it" */
+  #dcmpSheet.show, #arbSheet.show, #legendSheet.show, #layersSheet.show, #layerStyleSheet.show, #labelSheet.show, #xferSheet.show, #featSheet.show, #layerExpSheet.show, #imgSheet.show, #cadSheet.show, #cmpSheet.show, #mapOptSheet.show, #kitSheet.show, #lineSheet.show, #annSheet.show, #tzcSheet.show, #pvSheet.show{ background:transparent; pointer-events:none; z-index:990 }
+  #dcmpSheet .sheet-inner, #arbSheet .sheet-inner, #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner, #labelSheet .sheet-inner, #xferSheet .sheet-inner, #featSheet .sheet-inner, #layerExpSheet .sheet-inner, #imgSheet .sheet-inner, #cadSheet .sheet-inner, #cmpSheet .sheet-inner, #mapOptSheet .sheet-inner, #kitSheet .sheet-inner, #lineSheet .sheet-inner, #annSheet .sheet-inner, #tzcSheet .sheet-inner, #pvSheet .sheet-inner{ pointer-events:auto }
   #layerStyleSheet.show{ z-index:995 }
   @media (min-width:700px){
-    #legendSheet.show, #layersSheet.show, #layerStyleSheet.show{ align-items:stretch; justify-content:flex-end;
+    #legendSheet.show, #layersSheet.show, #layerStyleSheet.show, #labelSheet.show, #xferSheet.show, #featSheet.show, #layerExpSheet.show, #imgSheet.show, #cadSheet.show, #cmpSheet.show, #mapOptSheet.show, #kitSheet.show, #lineSheet.show, #annSheet.show, #tzcSheet.show, #pvSheet.show{ align-items:stretch; justify-content:flex-end;
       padding:max(calc(var(--barh) + 10px), calc(env(safe-area-inset-top) + 58px)) calc(84px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 0 }
-    #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner{ width:min(460px, 46vw); max-width:none; max-height:none; border-radius:16px; box-shadow:0 6px 28px rgba(0,0,0,.5) }
+    #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner, #labelSheet .sheet-inner, #xferSheet .sheet-inner, #featSheet .sheet-inner, #layerExpSheet .sheet-inner, #imgSheet .sheet-inner, #cadSheet .sheet-inner, #cmpSheet .sheet-inner, #mapOptSheet .sheet-inner, #kitSheet .sheet-inner, #lineSheet .sheet-inner, #annSheet .sheet-inner, #tzcSheet .sheet-inner, #pvSheet .sheet-inner{ width:min(460px, 46vw); max-width:none; max-height:none; border-radius:16px; box-shadow:0 6px 28px rgba(0,0,0,.5) }
     #dcmpSheet.show, #arbSheet.show{ align-items:stretch; justify-content:flex-end;
       padding:max(calc(var(--barh) + 10px), calc(env(safe-area-inset-top) + 58px)) calc(84px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 0 }
     #dcmpSheet .sheet-inner, #arbSheet .sheet-inner{ width:min(440px, 48vw); max-width:none; max-height:none; border-radius:16px; box-shadow:0 6px 28px rgba(0,0,0,.5) }
   }
-  @media (max-width:699px){ #dcmpSheet .sheet-inner, #arbSheet .sheet-inner, #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner{ max-height:52vh } }
+  @media (max-width:699px){ #dcmpSheet .sheet-inner, #arbSheet .sheet-inner, #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner, #labelSheet .sheet-inner, #xferSheet .sheet-inner, #featSheet .sheet-inner, #layerExpSheet .sheet-inner, #imgSheet .sheet-inner, #cadSheet .sheet-inner, #cmpSheet .sheet-inner, #mapOptSheet .sheet-inner, #kitSheet .sheet-inner, #lineSheet .sheet-inner, #annSheet .sheet-inner, #tzcSheet .sheet-inner, #pvSheet .sheet-inner{ max-height:52vh } }
   /* v274: tap a heading or a line of the arborist summary → those trees, highlighted on the map */
   #arbBody .arbh.go, #arbBody .arbrow.go, #arbBody .arbc.go{ cursor:pointer; border-radius:8px }
   #arbBody .arbh.go:hover, #arbBody .arbrow.go:hover, #arbBody .arbc.go:hover{ background:rgba(255,0,200,.08) }
@@ -1083,7 +1086,12 @@
     margin:14px 0 7px; padding-bottom:5px; border-bottom:1px solid var(--line) }
   .ptlabel{ font:600 10.5px/1.25 var(--mono); color:#fff; text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px #000; white-space:nowrap }
   .ptlabel.s{ font-size:9px } .ptlabel.m{ font-size:10.5px } .ptlabel.l{ font-size:13px }
-  .autolbl .ptlabel{ font-size:10px; white-space:nowrap; max-width:226px; overflow:hidden; text-overflow:ellipsis; opacity:.92 }
+  .autolbl .ptlabel{ white-space:nowrap; max-width:260px; overflow:hidden; text-overflow:ellipsis; opacity:.95 }
+  /* v282: the size he picks, not a fixed 10 px; the line's own colour on a pale panel */
+  .autolbl .ptlabel.s{ font-size:10px } .autolbl .ptlabel.m{ font-size:12px } .autolbl .ptlabel.l{ font-size:14.5px }
+  .autolbl.lc .ptlabel{ color:var(--lc) !important; text-shadow:0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff }
+  .autolbl.lc .ptlabel.box{ background:rgba(255,255,255,.88); text-shadow:none }
+  .autolbl.man .ptlabel{ outline:1px dashed rgba(255,255,255,.0) }
   .ptlabel .k{ color:#a8c9b4; font-weight:400 }
   .ptlabel.box{ background:rgba(10,20,14,.62); border-radius:4px; padding:1px 4px }
   /* Ink, and the halo that goes with it. Dark ink over a dark aerial with a dark halo
@@ -2111,6 +2119,19 @@
     <div class="btnrow" style="margin:4px 0 8px;flex-wrap:wrap">
       <button class="alt" onclick="cadLabelAllOn($('labelAllScope').value)" style="flex:1 1 60%">🏷 Label them</button>
       <button class="alt" onclick="cadLabelAllOff($('labelAllScope').value)" style="flex:1 1 30%">Remove those</button>
+    </div>
+    <!-- v282: how they look — shows on the map as it changes -->
+    <div class="row2" style="margin-top:2px">
+      <div class="fld"><label>Size</label><select id="lblLookSize" onchange="cadLookSet()"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></div>
+      <div class="fld"><label>Lettering</label><select id="lblLookInk" onchange="cadLookSet()"><option value="white">White</option><option value="black">Black</option><option value="layer">The line's own colour</option></select></div>
+    </div>
+    <div class="row2">
+      <div class="fld"><label>Background</label><select id="lblLookBox" onchange="cadLookSet()"><option value="1">Panel behind the words</option><option value="0">Outline only</option></select></div>
+      <div class="fld"><label>Bold</label><select id="lblLookBold" onchange="cadLookSet()"><option value="0">No</option><option value="1">Yes</option></select></div>
+    </div>
+    <div class="row2">
+      <div class="fld"><label>Along the lines</label><select id="lblLookFollow" onchange="cadLookSet()"><option value="1">Follow the line</option><option value="0">Always level</option></select></div>
+      <div class="fld"><label>Place one yourself</label><button class="alt" type="button" style="width:100%;padding:10px 8px;font-size:13.5px" onclick="manLblStart()">🏷 Tap a line to label it</button></div>
     </div>
     <div class="idline" id="labelLayerName">—</div>
     <div class="fld">
@@ -3418,7 +3439,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-04 · v280";
+const APP_BUILD  = "2026-12-04 · v282";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -5057,6 +5078,19 @@ function scheduleRedraw(){
 
 const LABEL_MAX = 90;
 var autoLblShown = 0, autoLblCand = 0;   // v278
+const AUTO_CH = { s:6.3, m:7.5, l:9.1 }, AUTO_H = { s:17, m:20, l:24 };
+function autoLblBox(q, txt, c, ang){
+  const sz = c.size || "s", w = Math.min(266, txt.length * (AUTO_CH[sz] || 6.3) * (c.bold ? 1.08 : 1) + 16), h = AUTO_H[sz] || 17;
+  const a = (ang || 0) * Math.PI / 180, W = Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)), H = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a));
+  /* the text sits just off the line, on its upper side */
+  const off = ang != null ? h * 0.6 : 0, ox = off * Math.sin(a), oy = -off * Math.cos(a);
+  return { x1:q.x + ox - W / 2 - 3, x2:q.x + ox + W / 2 + 3, y1:q.y + oy - H / 2 - 3, y2:q.y + oy + H / 2 + 3 };
+}
+function autoLblWrap(html, c, L2, ang, extra){
+  const lc = c.inkLayer && L2 && L2.color ? ` lc" style="--lc:${L2.color};` : `" style="`;
+  const tf = ang != null ? `transform:translate(-50%,-50%) rotate(${ang}deg) translate(0,-0.6em)` : `transform:translate(-50%,-50%)`;
+  return `<div class="autolbl${extra ? " " + extra : ""}${lc}${tf}">${html}</div>`;
+}
 const CAD_TEXT_MAX = 350;          // v265: drawing text, nearest the middle of the map first
 let cadTextShown = 0, cadTextInView = 0;
 
@@ -5254,14 +5288,14 @@ function renderLabels(){
   for(const [, L2, c, f, p] of acand){
     if(placed.length >= AUTO_LBL_MAX) break;
     const txt = String(f.props._MEANING || f.props._OWN || f.props._NEAR || ""); if(!txt) continue;
-    const q = fmap.latLngToContainerPoint(p), w = Math.min(232, txt.length * 6.6 + 18), h = 19;
-    const r = { x1:q.x - w / 2 - 3, x2:q.x + w / 2 + 3, y1:q.y - h / 2 - 3, y2:q.y + h / 2 + 3 };
+    const r = autoLblBox(fmap.latLngToContainerPoint(p), txt, c, f._ang);
     if(placed.some(o => r.x1 < o.x2 && r.x2 > o.x1 && r.y1 < o.y2 && r.y2 > o.y1)) continue;
     const html = labelHtml(c, k => f.props[k]); if(!html) continue;
     placed.push(r);
-    L.marker(p, { pane:"labelPane", interactive:false, icon:L.divIcon({ className:"", html:`<div class="autolbl" style="transform:translate(-50%,-50%)">${html}</div>`, iconSize:null, iconAnchor:[0, 0] }) }).addTo(labelLayer);
+    L.marker(p, { pane:"labelPane", interactive:false, icon:L.divIcon({ className:"", html: autoLblWrap(html, c, L2, f._ang), iconSize:null, iconAnchor:[0, 0] }) }).addTo(labelLayer);
   }
   autoLblShown = placed.length; autoLblCand = acand.length;
+  manLblDraw(z, bb);    // v282: the ones he placed himself — always shown
   /* v265 — THE DRAWING'S OWN TEXT, NEAREST FIRST. Chris turned on the removal text
      layers to see the "X" (structure removal) 0.2 m north of T8 and the "//" (pipe
      removal) beside it: "I don't see any marks or text around T8." The drawing's text
@@ -5449,6 +5483,66 @@ function drawRefLayers(){
    the same pop-up a drawing line does — its layer (TRH-SURVEY-TREE-DESC), the words,
    Turn layer off, ☰ Find in Layers. */
 var cadTextSpots = [];
+/* v282 — A LABEL WHERE HE PUTS IT. Chris: "have the ability to manually position or place
+   them, so I can be on the map, click on a line and have the label placed at that point."
+   "🏷 Tap a line to label it" (Label settings), or "🏷 Label here" in a drawing line's
+   pop-up: the label goes exactly where the line was tapped, along the line there, in the
+   layer's words and the look chosen above. It always shows — no thinning, no making way —
+   on the map and on the plan. Tap it to change its words or take it away. */
+var manLbls = [], manLblArm = false, manLblSpots = [];
+try{ const v = JSON.parse(STORE && STORE.getItem("st_manlbl")); if(Array.isArray(v)) manLbls = v; }catch(e){}
+function manLblPersist(){ if(STORE){ try{ STORE.setItem("st_manlbl", JSON.stringify(manLbls)); }catch(e){} } }
+function manLblStart(){
+  manLblArm = true;
+  try{ closeLabels(); }catch(e){}
+  toast("Tap a drawing line where its label should go");
+}
+function manLblAngleAt(L2, fi, lat, lon){
+  const f = L2 && L2.features[fi]; if(!f || !f.geom || f.geom.t === "pt") return null;
+  let best = null, bd = Infinity; const k = Math.cos(lat * Math.PI / 180);
+  eachRing(f.geom.c, r => { for(let i = 1; i < r.length; i++){ const A = r[i - 1], B = r[i];
+    const ax = (A[0] - lon) * k, ay = A[1] - lat, bx = (B[0] - lon) * k, by = B[1] - lat, dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0, px = ax + dx * t, py = ay + dy * t, d = px * px + py * py;
+    if(d < bd){ bd = d; best = [A, B]; } } });
+  return best ? cadAngDeg(best[0][0], best[0][1], best[1][0], best[1][1]) : null;
+}
+function manLblAdd(layerId, fi, lat, lon){
+  const L2 = refLayerById(layerId); if(!L2) return;
+  const words = (L2.cadId ? cadMeaning(L2) : "") || L2.name || "Label";
+  const ang = autoLook.follow ? manLblAngleAt(L2, fi, lat, lon) : null;
+  manLbls.push({ id:"ml" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), layer:layerId, lat, lon, ang, text:words });
+  manLblPersist(); manLblArm = false;
+  try{ fmap.closePopup(); }catch(e){}
+  renderLabels();
+  toast(`“${words}” placed — tap it to change the words or remove it`);
+}
+function manLblCfg(){ return autoLookApply(Object.assign({}, AUTO_LBL)); }
+function manLblDraw(z, bb){
+  manLblSpots = [];
+  if(!manLbls.length || z < 15) return;
+  const c = manLblCfg();
+  manLbls.forEach(m => { const L2 = refLayerById(m.layer); if(L2 && !L2.visible) return;
+    if(!bb.contains([m.lat, m.lon])) return;
+    const html = labelHtml(Object.assign({}, c, { fields:["T"] }), () => m.text); if(!html) return;
+    L.marker([m.lat, m.lon], { pane:"labelPane", interactive:false, icon:L.divIcon({ className:"", html: autoLblWrap(html, c, L2, m.ang, "man"), iconSize:null, iconAnchor:[0, 0] }) }).addTo(labelLayer);
+    manLblSpots.push(m); });
+}
+function manLblHitAt(cp){
+  let best = null, bd = 26 * 26;
+  manLblSpots.forEach(m => { const q = fmap.latLngToContainerPoint([m.lat, m.lon]); const d = (q.x - cp.x) ** 2 + (q.y - cp.y) ** 2; if(d < bd){ bd = d; best = m; } });
+  return best;
+}
+function manLblOpen(m){
+  L.popup({ maxWidth:280 }).setLatLng([m.lat, m.lon]).setContent(`<div class="tpop"><span class="lyr">Placed label</span>
+    <div class="fld" style="margin:6px 0"><input id="manLblTxt" type="text" maxlength="60" value="${esc(m.text)}" style="width:100%;box-sizing:border-box"></div>
+    <div class="acts"><a href="javascript:void(0)" onclick="manLblSave('${m.id}')">Save words</a>
+    <a class="alt" href="javascript:void(0)" onclick="manLblDel('${m.id}')">Remove label</a></div></div>`).openOn(fmap);
+}
+function manLblSave(id){ const m = manLbls.find(x => x.id === id); if(!m) return; const v = normText(($("manLblTxt") || {}).value || "").slice(0, 60);
+  if(v) m.text = v; manLblPersist(); try{ fmap.closePopup(); }catch(e){} renderLabels(); }
+function manLblDel(id){ const k = manLbls.findIndex(x => x.id === id); if(k < 0) return; const m = manLbls.splice(k, 1)[0];
+  manLblPersist(); try{ fmap.closePopup(); }catch(e){} renderLabels();
+  toastAct("Label removed", "Undo", () => { manLbls.push(m); manLblPersist(); renderLabels(); }); }
 function cadTextHitAt(cp){
   let best = null, bd = 18 * 18;
   for(const t of cadTextSpots){
@@ -5481,9 +5575,11 @@ function refTapFallback(e){
     for(let k = fs.length - 1; k >= 0; k--){ const l = fs[k]; if(!l._containsPoint) continue;
       let inside = false; try{ inside = l._containsPoint(lp); }catch(x){}
       if(inside){ l.fire("click", { latlng:e.latlng, layerPoint:lp, containerPoint:e.containerPoint, originalEvent:e.originalEvent }); return; } } }
+  /* v282: a label he placed, under the finger */
+  { const m = manLblHitAt(e.containerPoint); if(m && !manLblArm){ manLblOpen(m); return; } }
   /* v277: drawing text under the finger, before the lines it sits on */
   { const t = cadTextHitAt(e.containerPoint);
-    if(t){ refPick = { layerId:t.id, fi:t.fi, lat:t.p[0], lon:t.p[1] };
+    if(t && !manLblArm){ refPick = { layerId:t.id, fi:t.fi, lat:t.p[0], lon:t.p[1] };
       L.popup({ maxWidth:280, autoPanPadding:[24,24] }).setLatLng(t.p).setContent(refPopupHtml(t.id, t.fi)).openOn(fmap); return; } }
   const ls = refGroup.getLayers();
   for(let k = ls.length - 1; k >= 0; k--){
@@ -5492,7 +5588,15 @@ function refTapFallback(e){
     if(!inside) continue;
     if(l instanceof L.Polygon){ if(!hitPoly) hitPoly = l; } else { hitLine = l; break; }
   }
-  const l = hitLine || hitPoly; if(!l) return;
+  const l = hitLine || hitPoly;
+  if(manLblArm){   // v282: "Tap a line to label it"
+    if(!l){ toast("No drawing line there — tap right on a line", true); return; }
+    l.fire("click", { latlng:e.latlng, layerPoint:lp, containerPoint:e.containerPoint, originalEvent:e.originalEvent });
+    try{ fmap.closePopup(); }catch(x){}
+    if(refPick) manLblAdd(refPick.layerId, refPick.fi, e.latlng.lat, e.latlng.lng);
+    return;
+  }
+  if(!l) return;
   l.fire("click", { latlng:e.latlng, layerPoint:lp, containerPoint:e.containerPoint, originalEvent:e.originalEvent });
 }
 function eachRing(co,fn){ if(typeof co[0][0]==="number") fn(co); else co.forEach(c=>eachRing(c,fn)); }
@@ -6477,12 +6581,13 @@ let cadLblFeatCache = new Map();
 function cadLblFeats(L2, c){
   if(!L2 || !L2.cadId || L2.textOnly || !c || !(c.fields || []).some(cadIsVField)) return null;
   const nearIds = c.nearLyr ? [c.nearLyr] : cadTextLayersOf(L2).map(T => T.id);
-  const marks = c.thin ? cadThinMarks(cadMarksOf(L2), +c.thin > 1 ? +c.thin : CAD_THIN_M) : cadMarksOf(L2), nearM = +c.nearM || 5, own = String(c.own || "").trim(), mean = cadMeaning(L2), nm = cadLayerName(L2).toUpperCase();
+  const marks = c.thin ? cadThinMarks(cadAutoSpots(L2, +c.thin > 1 ? +c.thin : CAD_THIN_M), +c.thin > 1 ? +c.thin : CAD_THIN_M) : cadMarksOf(L2), nearM = +c.nearM || 5, own = String(c.own || "").trim(), mean = cadMeaning(L2), nm = cadLayerName(L2).toUpperCase();
   const wantNear = (c.fields || []).indexOf("_NEAR") >= 0;
-  const key = [L2.id, marks.length, wantNear ? nearIds.join(",") : "", wantNear ? nearIds.map(id => { const T = refLayers.find(x => x.id === id); return T ? T.features.length : 0; }).join(",") : "", nearM, own, mean, c.thin || 0].join("|");
+  const key = [L2.id, marks.length, wantNear ? nearIds.join(",") : "", wantNear ? nearIds.map(id => { const T = refLayers.find(x => x.id === id); return T ? T.features.length : 0; }).join(",") : "", nearM, own, mean, c.thin || 0, c.follow === false ? 0 : 1, "v282"].join("|");
   const hit = cadLblFeatCache.get(L2.id); if(hit && hit.key === key) return hit.feats;
   const ix = wantNear ? cadNearIndex(nearIds) : null;
-  const feats = marks.map(m => ({ geom:{ t:"pt", c:m }, props:{ CAD_LAYER:nm, _MEANING:mean, _OWN:own, _NEAR: ix ? (cadNearText(ix, m[0], m[1], nearM) || "") : "" } }));
+  const feats = marks.map(m => ({ geom:{ t:"pt", c:[m[0], m[1]] }, _ang: (c.thin && c.follow !== false && m[2] != null) ? m[2] : null,
+    props:{ CAD_LAYER:nm, _MEANING:mean, _OWN:own, _NEAR: ix ? (cadNearText(ix, m[0], m[1], nearM) || "") : "" } }));
   cadLblFeatCache.set(L2.id, { key, feats });
   return feats;
 }
@@ -6498,10 +6603,58 @@ function cadLblFeats(L2, c){
      · close in only — from zoom 18, small type on a panel so it reads over the drawing.
    Layers he set up himself are left as they are; "Remove" takes off only these. */
 const CAD_THIN_M = 60;
+/* v282 — LABELS THAT FOLLOW THE LINE. Chris: "Is it possible for the labels to follow the
+   line features?" — and to change how they look and how big. Each line now gives spots
+   along its length (one every CAD_THIN_M metres, or its middle if shorter), each with
+   the line's direction there; points and areas keep a level label. The angle is a
+   screen angle, north up, turned so text never reads upside down. */
+function cadAngDeg(lon1, lat1, lon2, lat2){
+  const k = Math.cos(((lat1 + lat2) / 2) * Math.PI / 180);
+  let a = -Math.atan2(lat2 - lat1, (lon2 - lon1) * k) * 180 / Math.PI;
+  if(a > 90) a -= 180; if(a <= -90) a += 180;
+  return Math.round(a * 10) / 10;
+}
+function cadAutoSpots(L2, m){
+  const out = [];
+  let la0 = null;
+  (L2.features || []).forEach(f => { const g = f.geom; if(!g) return;
+    if(g.t === "pt"){ out.push([g.c[0], g.c[1], null]); return; }
+    if(g.t === "pg"){ const q = labelPointOf(f); if(q) out.push([q[1], q[0], null]); return; }
+    eachRing(g.c, r => { if(r.length < 2) return;
+      if(la0 == null) la0 = r[0][1];
+      const kx = 111320 * Math.cos(la0 * Math.PI / 180), ky = 111130, seg = []; let tot = 0;
+      for(let i = 1; i < r.length; i++){ const d = Math.hypot((r[i][0] - r[i - 1][0]) * kx, (r[i][1] - r[i - 1][1]) * ky); seg.push(d); tot += d; }
+      if(tot < 4){ const c = r[Math.floor(r.length / 2)]; out.push([c[0], c[1], null]); return; }   // a symbol, not a run of line
+      const at = tot <= m ? [tot / 2] : (() => { const a = []; for(let d = m / 2; d < tot; d += m) a.push(d); return a; })();
+      let i = 0, run = 0;
+      at.forEach(d => { while(i < seg.length - 1 && run + seg[i] < d){ run += seg[i]; i++; }
+        const t = seg[i] ? (d - run) / seg[i] : 0, A = r[i], B = r[i + 1];
+        out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, cadAngDeg(A[0], A[1], B[0], B[1])]); }); });
+  });
+  return out;
+}
 function cadThinMarks(marks, m){
   const out = [], kx = 111320 * Math.cos(((marks[0] || [0, 43])[1]) * Math.PI / 180), ky = 111130, m2 = m * m;
   for(const q of marks){ if(out.every(o => { const dx = (q[0] - o[0]) * kx, dy = (q[1] - o[1]) * ky; return dx * dx + dy * dy >= m2; })) out.push(q); }
   return out;
+}
+var autoLook = { size:"s", ink:"white", inkLayer:0, box:1, bold:0, follow:1 };
+try{ const v = JSON.parse(STORE && STORE.getItem("st_autolook")); if(v && typeof v === "object") autoLook = Object.assign(autoLook, v); }catch(e){}
+function autoLookApply(c){ c.size = autoLook.size; c.ink = autoLook.inkLayer ? "white" : autoLook.ink; c.inkLayer = autoLook.inkLayer ? 1 : 0;
+  c.box = autoLook.box ? 1 : 0; c.bold = autoLook.bold ? 1 : 0; c.follow = autoLook.follow ? true : false; return c; }
+function cadLookPaint(){
+  const set = (id, v) => { const e = $(id); if(e) e.value = String(v); };
+  set("lblLookSize", autoLook.size); set("lblLookInk", autoLook.inkLayer ? "layer" : autoLook.ink);
+  set("lblLookBox", autoLook.box ? 1 : 0); set("lblLookBold", autoLook.bold ? 1 : 0); set("lblLookFollow", autoLook.follow ? 1 : 0);
+}
+function cadLookSet(){
+  const v = id => ($(id) || {}).value;
+  const ink = v("lblLookInk") || "white";
+  autoLook = { size: v("lblLookSize") || "s", ink: ink === "layer" ? "white" : ink, inkLayer: ink === "layer" ? 1 : 0,
+    box: v("lblLookBox") === "1" ? 1 : 0, bold: v("lblLookBold") === "1" ? 1 : 0, follow: v("lblLookFollow") !== "0" ? 1 : 0 };
+  if(STORE){ try{ STORE.setItem("st_autolook", JSON.stringify(autoLook)); }catch(e){} }
+  Object.keys(labelCfg).forEach(id => { const c = labelCfg[id]; if(c && c.auto) autoLookApply(c); });
+  persistLabelCfg(); try{ cadLblFeatCache.clear(); }catch(e){} renderLabels();
 }
 const AUTO_LBL = { fields:["_MEANING"], sep:"NL", size:"s", names:0, box:1, minZoom:18, on:true, ink:"white", bold:0, units:1, thin:CAD_THIN_M, auto:1 };
 function cadLabelScopeFill(){
@@ -6524,7 +6677,7 @@ function cadLabelAllOn(gid){
   let n = 0, kept = 0;
   cadAutoLabelTargets(gid || "").forEach(L2 => { const c = labelCfg[L2.id];
     if(c && (c.fields || []).length && !c.auto){ kept++; return; }
-    labelCfg[L2.id] = Object.assign({}, AUTO_LBL); n++; });
+    labelCfg[L2.id] = autoLookApply(Object.assign({}, AUTO_LBL)); n++; });
   persistLabelCfg(); try{ cadLblFeatCache.clear(); }catch(e){}
   try{ syncLabelBtn(); }catch(e){} renderLabels();
   try{ if($("labelSheet").classList.contains("show")) loadLabelCfg(); }catch(e){}
@@ -8819,7 +8972,8 @@ function refPopupHtml(layerId, fi){
     <div class="acts">
       <a class="alt" href="javascript:void(0)" onclick="refOffFromPopup('${esc(layerId)}')">Turn layer off</a>
       <a class="alt" href="javascript:void(0)" onclick="refShowInLayers('${esc(layerId)}')">☰ Find in Layers</a>
-    </div>
+    </div>${L2.cadId && !L2.textOnly ? `
+    <div class="acts"><a class="alt" href="javascript:void(0)" onclick="refPick && manLblAdd(refPick.layerId, refPick.fi, refPick.lat, refPick.lon)">🏷 Label here</a></div>` : ""}
   </div>`;
 }
 
@@ -9033,6 +9187,7 @@ function openLabels(target){
   $("labelZoom").innerHTML = zs.map(z=>`<option value="${z}">${z}${z<=15?" (far out)":z>=19?" (close in)":""}</option>`).join("");
   loadLabelCfg();
   try{ cadLabelScopeFill(); }catch(e){}      // v279
+  try{ cadLookPaint(); }catch(e){}           // v282
   $("labelSheet").classList.add("show");
 }
 function closeLabels(){ $("labelSheet").classList.remove("show"); }
@@ -9099,7 +9254,8 @@ function applyLabels(){
   persistLabelCfg();
   syncLabelBtn();
   renderLabels();
-  closeLabels();
+  if(innerWidth < 700) closeLabels();   // v281: on a wide screen the panel stays beside the map
+  else loadLabelCfg();
   toast(c.fields.length ? `${layerName(labelTarget)}: ${c.fields.length} field(s) labelled` : "Labels off for "+layerName(labelTarget));
 }
 // Hides this layer's labels but keeps the field selection for next time.
@@ -28651,8 +28807,36 @@ async function runSingleExport(opt){
     /* A parcel fabric can be tens of thousands of features. The bbox cull below runs
        on all of them, which is cheap; this caps what is PLACED, which is not. */
     const LYR_LABEL_MAX = 400;
+    /* v282: one-tap labels and placed labels — along their lines, in the chosen look */
+    const autoDraw = (L2, c, lat, lon, ang, txt, force) => {
+      const pp = P(lat, lon), sz = { s:0.78, m:0.92, l:1.1 }[c.size || "s"] || 0.78, AF = Math.max(7, Math.round(FS * sz));
+      g.font = `${c.bold ? 800 : 600} ${AF}px sans-serif`;
+      const w = g.measureText(txt).width + AF * 0.7, h = AF * 1.35, a = (ang || 0) * Math.PI / 180;
+      const W = Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)), H = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a));
+      const off = ang != null ? h * 0.6 : 0, cx = pp[0] + off * Math.sin(a), cy = pp[1] - off * Math.cos(a);
+      const box = { x1:cx - W / 2, y1:cy - H / 2, x2:cx + W / 2, y2:cy + H / 2 };
+      if(box.x1 < fx + 4 || box.x2 > fx + fw - 4 || box.y1 < fy + 4 || box.y2 > fy + fh - 4) return false;
+      if(!force && overlaps(box)) return false;
+      taken.push(box);
+      const lineInk = c.inkLayer && L2 && L2.color ? L2.color : null, ink = lineInk || labelInkHex(c);
+      const darkHalo = !lineInk && labelHaloDark(c);
+      g.save(); g.translate(cx, cy); g.rotate(a); g.textAlign = "center"; g.textBaseline = "middle";
+      if(c.box){ g.fillStyle = (lineInk || !darkHalo) ? "rgba(255,255,255,.88)" : "rgba(10,20,14,.62)"; g.fillRect(-w / 2, -h / 2, w, h); }
+      else { g.strokeStyle = darkHalo ? "rgba(0,0,0,.9)" : "rgba(255,255,255,.95)"; g.lineWidth = AF * 0.3; g.lineJoin = "round"; g.strokeText(txt, 0, 0); }
+      g.fillStyle = ink; g.fillText(txt, 0, 0); g.restore();
+      return true;
+    };
+    manLbls.forEach(m => { const L2 = refLayerById(m.layer); if(L2 && !L2.visible) return;
+      if(m.lat > b.getNorth() || m.lat < b.getSouth() || m.lon > b.getEast() || m.lon < b.getWest()) return;
+      autoDraw(L2, manLblCfg(), m.lat, m.lon, m.ang, m.text, true); });
     lblLayers.forEach(L2=>{
       const c = labelCfg[L2.id];
+      if(c.thin){
+        (cadLblFeats(L2, c) || []).forEach(f => { const ll = f.geom.c;
+          if(ll[1] > b.getNorth() || ll[1] < b.getSouth() || ll[0] > b.getEast() || ll[0] < b.getWest()) return;
+          const txt = String(f.props._MEANING || f.props._OWN || f.props._NEAR || ""); if(txt) autoDraw(L2, c, ll[1], ll[0], f._ang, txt, false); });
+        return;
+      }
       const LFS = Math.max(8, Math.round(FS*0.82));   // a shade under the tree numbers
       const ink = labelInkHex(c), dark = labelHaloDark(c);
       const halo = dark ? "rgba(0,0,0,.9)" : "rgba(255,255,255,.95)";
