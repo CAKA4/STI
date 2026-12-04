@@ -2133,6 +2133,8 @@
       <div class="fld"><label>Along the lines</label><select id="lblLookFollow" onchange="cadLookSet()"><option value="1">Follow the line</option><option value="0">Always level</option></select></div>
       <div class="fld"><label>Place one yourself</label><button class="alt" type="button" style="width:100%;padding:10px 8px;font-size:13.5px" onclick="manLblStart()">🏷 Tap a line to label it</button></div>
     </div>
+    <!-- v283: "How do I remove all the labels I placed?" -->
+    <div class="btnrow" style="margin:0 0 6px"><button class="alt" type="button" id="manLblClearBtn" onclick="manLblClearAll()">Remove all the labels I placed</button></div>
     <div class="idline" id="labelLayerName">—</div>
     <div class="fld">
       <label>Layer</label>
@@ -3439,7 +3441,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-04 · v282";
+const APP_BUILD  = "2026-12-04 · v284";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -4440,6 +4442,14 @@ async function initMap(){
   fmap.createPane("canopyPane"); fmap.getPane("canopyPane").style.zIndex = 379;
   fmap.getPane("canopyPane").style.opacity = ".42"; fmap.getPane("canopyPane").style.pointerEvents = "none";
   fmap.createPane("heatPane");  fmap.getPane("heatPane").style.zIndex  = 395; fmap.getPane("heatPane").style.pointerEvents = "none";
+  /* v284 — Chris: the yellow protection zones "when I move the map, some of them change to
+     green." The zones and the crown circles were drawn on the drawing's own canvas, so
+     whatever was redrawn last after a pan — the drawing's green survey-tree circles, or a
+     crown circle the same size as the zone — painted over the yellow. Each now has a pane
+     of its own above the drawing: crowns, then protection zones on top. */
+  fmap.createPane("crownPane"); fmap.getPane("crownPane").style.zIndex = 386; fmap.getPane("crownPane").style.pointerEvents = "none";
+  fmap.createPane("tpzPane");   fmap.getPane("tpzPane").style.zIndex   = 388; fmap.getPane("tpzPane").style.pointerEvents = "none";
+  tpzRenderer = L.canvas({ pane:"tpzPane", padding:0.4 }); crownRenderer = L.canvas({ pane:"crownPane", padding:0.4 });
   fmap.createPane("sitePane");  fmap.getPane("sitePane").style.zIndex  = 430;   // v233: planting sites, tappable, over the pins
   // Labels are for reading, never for tapping — they must not shadow the pins.
   fmap.getPane("labelPane").style.pointerEvents = "none";
@@ -4710,7 +4720,7 @@ let pinRenderer = null, refRenderer = null, pinIndex = [], pinsTruncated = false
    L.circle takes a radius in metres, so it stays correct as you zoom, which a
    pixel-radius marker would not. Under the pins and non-interactive, so it cannot
    take a tap meant for a tree. */
-let tpzLayer = null, tpzOn = false;
+let tpzLayer = null, tpzOn = false, tpzRenderer = null, crownRenderer = null;
 try{ tpzOn = (STORE&&STORE.getItem("st_tpzon")) === "1"; }catch(e){}
 function toggleTPZ(){
   tpzOn = !tpzOn;
@@ -4732,7 +4742,7 @@ function renderTPZ(){
     // Fall back to the DBH rule for a tree whose TPZ has not been stored yet.
     const r = parseFloat(t.TPZ_M) || tpzFor(t.DBH);
     if(!r) return;
-    shapes.push(L.circle([la,lo], { radius:r, pane:"refPane", interactive:false,
+    shapes.push(L.circle([la,lo], { radius:r, pane:"tpzPane", renderer:tpzRenderer || undefined, interactive:false,
       color:"#FFD54F", weight:2, opacity:.95, dashArray:"5 4",
       fillColor:"#FFD54F", fillOpacity:.10 }));
   });
@@ -4848,7 +4858,7 @@ function renderCrown(){
     if(!(r > 0)) return;
     shapes.push(canopyCover
       ? L.circle([la,lo], { radius:r, pane:"canopyPane", interactive:false, stroke:false, fillColor:CROWN_COLOR, fillOpacity:1 })
-      : L.circle([la,lo], { radius:r, pane:"refPane", interactive:false,
+      : L.circle([la,lo], { radius:r, pane:"crownPane", renderer:crownRenderer || undefined, interactive:false,
       color:CROWN_COLOR, weight:1.5, opacity:.55,
       fillColor:CROWN_COLOR, fillOpacity:.07 }));
   });
@@ -5536,10 +5546,36 @@ function manLblOpen(m){
   L.popup({ maxWidth:280 }).setLatLng([m.lat, m.lon]).setContent(`<div class="tpop"><span class="lyr">Placed label</span>
     <div class="fld" style="margin:6px 0"><input id="manLblTxt" type="text" maxlength="60" value="${esc(m.text)}" style="width:100%;box-sizing:border-box"></div>
     <div class="acts"><a href="javascript:void(0)" onclick="manLblSave('${m.id}')">Save words</a>
-    <a class="alt" href="javascript:void(0)" onclick="manLblDel('${m.id}')">Remove label</a></div></div>`).openOn(fmap);
+    <a class="alt" href="javascript:void(0)" onclick="manLblDel('${m.id}')">Remove label</a></div>
+    <div class="acts"><a class="alt" href="javascript:void(0)" onclick="manLblMoveStart('${m.id}')">✥ Move</a>
+    <a class="alt" href="javascript:void(0)" onclick="manLblTurn('${m.id}',-5)">↺ Turn</a>
+    <a class="alt" href="javascript:void(0)" onclick="manLblTurn('${m.id}',5)">↻ Turn</a></div></div>`).openOn(fmap);
+}
+/* v283 — Chris: "when I place a label, I can actually move it a little bit manually?"
+   ✥ Move: the next tap on the map is where it goes (its angle kept). ↺ / ↻ turn it 5° at
+   a time, so it can be set exactly along a curve. */
+var manLblMoving = "";
+function manLblMoveStart(id){ manLblMoving = id; try{ fmap.closePopup(); }catch(e){} toast("Tap where the label should go"); }
+function manLblMoveTo(ll){
+  const m = manLbls.find(x => x.id === manLblMoving); manLblMoving = ""; if(!m) return;
+  const was = [m.lat, m.lon]; m.lat = ll.lat; m.lon = ll.lng; manLblPersist(); renderLabels();
+  toastAct("Label moved", "Undo", () => { m.lat = was[0]; m.lon = was[1]; manLblPersist(); renderLabels(); });
+}
+function manLblTurn(id, d){
+  const m = manLbls.find(x => x.id === id); if(!m) return;
+  let a = (m.ang == null ? 0 : m.ang) + d; if(a > 90) a -= 180; if(a <= -90) a += 180;
+  m.ang = Math.round(a * 10) / 10; manLblPersist(); renderLabels();
 }
 function manLblSave(id){ const m = manLbls.find(x => x.id === id); if(!m) return; const v = normText(($("manLblTxt") || {}).value || "").slice(0, 60);
   if(v) m.text = v; manLblPersist(); try{ fmap.closePopup(); }catch(e){} renderLabels(); }
+/* v283 — Chris: "How do I remove all the labels I placed?" One tap, with Undo. */
+function manLblClearAll(){
+  if(!manLbls.length){ toast("No placed labels to remove"); return; }
+  const was = manLbls.slice(), n = was.length;
+  manLbls = []; manLblPersist(); try{ fmap.closePopup(); }catch(e){} renderLabels(); manLblBtnPaint();
+  toastAct(`${n} placed label${n === 1 ? "" : "s"} removed`, "Undo", () => { manLbls = was; manLblPersist(); renderLabels(); manLblBtnPaint(); });
+}
+function manLblBtnPaint(){ const b = $("manLblClearBtn"); if(b) b.textContent = manLbls.length ? `Remove all the labels I placed (${manLbls.length})` : "Remove all the labels I placed"; }
 function manLblDel(id){ const k = manLbls.findIndex(x => x.id === id); if(k < 0) return; const m = manLbls.splice(k, 1)[0];
   manLblPersist(); try{ fmap.closePopup(); }catch(e){} renderLabels();
   toastAct("Label removed", "Undo", () => { manLbls.push(m); manLblPersist(); renderLabels(); }); }
@@ -5575,6 +5611,8 @@ function refTapFallback(e){
     for(let k = fs.length - 1; k >= 0; k--){ const l = fs[k]; if(!l._containsPoint) continue;
       let inside = false; try{ inside = l._containsPoint(lp); }catch(x){}
       if(inside){ l.fire("click", { latlng:e.latlng, layerPoint:lp, containerPoint:e.containerPoint, originalEvent:e.originalEvent }); return; } } }
+  /* v283: a placed label being moved goes where the finger lands */
+  if(manLblMoving){ manLblMoveTo(e.latlng); return; }
   /* v282: a label he placed, under the finger */
   { const m = manLblHitAt(e.containerPoint); if(m && !manLblArm){ manLblOpen(m); return; } }
   /* v277: drawing text under the finger, before the lines it sits on */
@@ -9188,6 +9226,7 @@ function openLabels(target){
   loadLabelCfg();
   try{ cadLabelScopeFill(); }catch(e){}      // v279
   try{ cadLookPaint(); }catch(e){}           // v282
+  try{ manLblBtnPaint(); }catch(e){}         // v283
   $("labelSheet").classList.add("show");
 }
 function closeLabels(){ $("labelSheet").classList.remove("show"); }
