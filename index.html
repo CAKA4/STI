@@ -265,14 +265,21 @@
   #peditBar button:disabled{ opacity:.45 }
   @media (max-width:600px){ #peditBar.show{ flex-wrap:wrap; row-gap:6px } #peditBar .msg{ flex-basis:100% } #peditBar button{ flex:1 1 auto; padding-left:6px; padding-right:6px; font-size:13px; min-width:0 } }
   /* v264: Drawing changes near the trees — a panel beside the live map, not a sheet over it */
-  #dcmpSheet.show, #arbSheet.show{ background:transparent; pointer-events:none; z-index:990 }
-  #dcmpSheet .sheet-inner, #arbSheet .sheet-inner{ pointer-events:auto }
+  /* v280 — Chris: the layer and legend windows covered the middle of the map; "I want to be
+     able to see the map and be able to move the map so that I can see the change to the
+     symbology as I change the symbology in the legend." They are side panels now too. */
+  #dcmpSheet.show, #arbSheet.show, #legendSheet.show, #layersSheet.show, #layerStyleSheet.show{ background:transparent; pointer-events:none; z-index:990 }
+  #dcmpSheet .sheet-inner, #arbSheet .sheet-inner, #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner{ pointer-events:auto }
+  #layerStyleSheet.show{ z-index:995 }
   @media (min-width:700px){
+    #legendSheet.show, #layersSheet.show, #layerStyleSheet.show{ align-items:stretch; justify-content:flex-end;
+      padding:max(calc(var(--barh) + 10px), calc(env(safe-area-inset-top) + 58px)) calc(84px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 0 }
+    #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner{ width:min(460px, 46vw); max-width:none; max-height:none; border-radius:16px; box-shadow:0 6px 28px rgba(0,0,0,.5) }
     #dcmpSheet.show, #arbSheet.show{ align-items:stretch; justify-content:flex-end;
       padding:max(calc(var(--barh) + 10px), calc(env(safe-area-inset-top) + 58px)) calc(84px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 0 }
     #dcmpSheet .sheet-inner, #arbSheet .sheet-inner{ width:min(440px, 48vw); max-width:none; max-height:none; border-radius:16px; box-shadow:0 6px 28px rgba(0,0,0,.5) }
   }
-  @media (max-width:699px){ #dcmpSheet .sheet-inner, #arbSheet .sheet-inner{ max-height:48vh } }
+  @media (max-width:699px){ #dcmpSheet .sheet-inner, #arbSheet .sheet-inner, #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner{ max-height:52vh } }
   /* v274: tap a heading or a line of the arborist summary → those trees, highlighted on the map */
   #arbBody .arbh.go, #arbBody .arbrow.go, #arbBody .arbc.go{ cursor:pointer; border-radius:8px }
   #arbBody .arbh.go:hover, #arbBody .arbrow.go:hover, #arbBody .arbc.go:hover{ background:rgba(255,0,200,.08) }
@@ -2095,9 +2102,15 @@
     <div class="grab"></div>
     <h2>Labels</h2>
     <!-- v278 -->
+    <!-- v279 — Chris, after labelling every layer: "it's pretty noisy … there's a lot of layers
+         to go through." One legend group at a time, e.g. only Proposed features. -->
+    <div class="fld" style="margin:4px 0 2px">
+      <label>Label drawing layers with what they are — which ones</label>
+      <select id="labelAllScope"></select>
+    </div>
     <div class="btnrow" style="margin:4px 0 8px;flex-wrap:wrap">
-      <button class="alt" onclick="cadLabelAllOn()" style="flex:1 1 60%">🏷 Label every drawing layer that's on with what it is</button>
-      <button class="alt" onclick="cadLabelAllOff()" style="flex:1 1 30%">Remove those</button>
+      <button class="alt" onclick="cadLabelAllOn($('labelAllScope').value)" style="flex:1 1 60%">🏷 Label them</button>
+      <button class="alt" onclick="cadLabelAllOff($('labelAllScope').value)" style="flex:1 1 30%">Remove those</button>
     </div>
     <div class="idline" id="labelLayerName">—</div>
     <div class="fld">
@@ -3405,7 +3418,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-04 · v278";
+const APP_BUILD  = "2026-12-04 · v280";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -5827,7 +5840,7 @@ function openGroupStyle(gid){
     : `Nothing in this group is a layer — the colour applies to the key only`;
   $("lsVary").checked = !!gp.vary;
   featStyleFields(true); lsVaryRow(true); lsPatRow(false); lsHaloRow(false);
-  $("layerStyleSheet").classList.add("show");
+  lsSnap(groupLayers(gp)); $("layerStyleSheet").classList.add("show");
 }
 function saveGroupStyle(){
   const gp = groupStyleTarget(styleId); if(!gp) return;
@@ -5877,7 +5890,7 @@ function saveGroupStyle(){
   if(mine.length){ persistRefLayers(); drawRefLayers(); }
   renderLayerList(); buildLegend();
   if(typeof renderLegendCfg === "function"){ try{ renderLegendCfg(); }catch(e){} }
-  closeLayerStyle();
+  lsKeep(); closeLayerStyle();
   /* Back where he came from, because a group is usually set up alongside its
      neighbours rather than one at a time. */
   if(typeof openLegendCfg === "function"){ try{ openLegendCfg(); }catch(e){} }
@@ -5910,6 +5923,7 @@ function openLayerStyle(id){
     { line:"lines", square:"areas", dot:"points" }[layerKindGuess(L2)] }`;
   featStyleFields(true); lsVaryRow(false); lsPatRow(false); lsHaloRow(false);
   lsGroupFill(L2);
+  lsSnap([L2]);
   $("layerStyleSheet").classList.add("show");
 }
 function lsGroupFill(L2){
@@ -5933,7 +5947,7 @@ function lsGroupNote(){
    Town has to ask about. */
 function openFeatStyle(id){
   const F = featStyleTarget(id); if(!F) return;
-  styleId = id;
+  styleId = id; lsPrev = null;
   { const r = $("lsGroupRow"); if(r) r.style.display = "none"; }
   lsWords("Line name & legend", "Name — this is what the legend prints",
           "Draw this line dashed, on the map and on the plan",
@@ -6020,15 +6034,42 @@ function saveFeatStyle(){
   F.opacity = Math.max(0, Math.min(100, parseInt($("lsOpacity").value,10)));
   persistFeatStyle();
   renderFeats(); renderAnnots(); renderLayerList(); buildLegend();
-  closeLayerStyle();
+  lsKeep(); closeLayerStyle();
   toast(`“${nm}” updated`);
 }
 function pickLayerColor(c){
-  $("lsHex").value = c;
+  $("lsHex").value = c; setTimeout(lsPreview, 0);
   Array.prototype.forEach.call($("lsSwatch").querySelectorAll(".swb"), b =>
     b.classList.toggle("on", (b.style.background || "").toLowerCase().indexOf(c.slice(1).toLowerCase()) >= 0));
 }
-function closeLayerStyle(){ $("layerStyleSheet").classList.remove("show"); }
+function closeLayerStyle(){ lsRestore(); $("layerStyleSheet").classList.remove("show"); }
+/* v280 — LIVE PREVIEW. Every change in the style window shows on the map at once, so the
+   map beside the panel is the preview. Save keeps it; Back / closing puts the layer(s)
+   back as they were. */
+var lsPrev = null;
+function lsSnap(layers){
+  lsPrev = (layers || []).map(l => ({ l, v:{ color:l.color, weight:l.weight, opacity:l.opacity, fill:l.fill, dashed:l.dashed, dashPat:l.dashPat ? l.dashPat.slice() : undefined } }));
+}
+function lsRestore(){
+  if(!lsPrev) return;
+  const was = lsPrev; lsPrev = null;
+  was.forEach(({ l, v }) => { Object.assign(l, v); if(v.dashPat === undefined) delete l.dashPat; });
+  try{ drawRefLayers(); }catch(e){}
+}
+function lsKeep(){ lsPrev = null; }
+function lsPreview(){
+  if(!lsPrev || !$("layerStyleSheet").classList.contains("show")) return;
+  const hex = String($("lsHex").value || "").trim(), ok = /^#[0-9a-fA-F]{6}$/.test(hex);
+  const w = Math.max(1, Math.min(24, Number($("lsWeight").value) || 3));
+  const op = Math.max(0, Math.min(100, parseInt($("lsOpacity").value, 10)));
+  const fl = Math.max(0, Math.min(100, parseInt($("lsFill").value, 10)));
+  const dash = !!$("lsDash").checked;
+  lsPrev.forEach(({ l }) => { if(ok) l.color = hex; l.weight = w; if(isFinite(op)) l.opacity = op; if(isFinite(fl)) l.fill = fl;
+    if(!l.dashPat || !dash) l.dashed = dash; });
+  try{ drawRefLayers(); }catch(e){}
+}
+document.addEventListener("change", e => { if(e.target && e.target.closest && e.target.closest("#layerStyleSheet") && e.target.id !== "lsName") lsPreview(); });
+document.addEventListener("input", e => { if(e.target && e.target.id === "lsHex") lsPreview(); });
 function saveLayerStyle(){
   if(isFeatStyleId(styleId)) return saveFeatStyle();
   if(isGroupStyleId(styleId)) return saveGroupStyle();
@@ -6049,7 +6090,7 @@ function saveLayerStyle(){
       if((was ? was.id : "") !== want) legAssign(key, want); } }
   persistRefLayers();
   drawRefLayers(); renderLayerList(); buildLegend();
-  closeLayerStyle();
+  lsKeep(); closeLayerStyle();
   toast(`“${nm}” updated`);
 }
 
@@ -6463,15 +6504,25 @@ function cadThinMarks(marks, m){
   return out;
 }
 const AUTO_LBL = { fields:["_MEANING"], sep:"NL", size:"s", names:0, box:1, minZoom:18, on:true, ink:"white", bold:0, units:1, thin:CAD_THIN_M, auto:1 };
-function cadAutoLabelTargets(){
+function cadLabelScopeFill(){
+  const sel = $("labelAllScope"); if(!sel) return;
+  const keep = sel.value;
+  const gs = ((legendCfg || {}).groups || []).map(g => [g, groupLayers(g).filter(L2 => L2.cadId && L2.visible && !L2.textOnly).length]).filter(x => x[1]);
+  sel.innerHTML = gs.map(([g, n]) => `<option value="${esc(g.id)}">Legend group: ${esc(g.name || "Group")} (${n} on)</option>`).join("") +
+    `<option value="">Every drawing layer that's on</option>`;
+  const pr = gs.find(([g]) => /propos/i.test(g.name || ""));
+  sel.value = keep && [...sel.options].some(o => o.value === keep) ? keep : pr ? pr[0].id : (gs[0] ? gs[0][0].id : "");
+}
+function cadAutoLabelTargets(gid){
   /* not the drafting layers — leaders, alignments, dimensions, "no plot", hatches, viewports */
   const SKIP = /(^|[-_ $])(text|txt|lbl|label|labels|anno|desc|note|notes|arrow|leader|dim|dims|align|nplt|noplot|no-plot|defpoints|vport|viewport|hatch|title|border|grid|match|sta)([-_ $]|$)/i;
-  return refLayers.filter(L2 => L2.cadId && L2.visible && !L2.textOnly && !/^cmp_/.test(L2.grp || "") && cadMeaning(L2)
+  const inGrp = gid ? (() => { const g = legendCfg.groups.find(x => x.id === gid); const ks = (g && g.keys) || []; return L2 => ks.indexOf("lyr:" + layerKitKey(L2)) >= 0; })() : () => true;
+  return refLayers.filter(L2 => L2.cadId && L2.visible && !L2.textOnly && !/^cmp_/.test(L2.grp || "") && cadMeaning(L2) && inGrp(L2)
     && !SKIP.test(cadLayerName(L2).split("$0$").pop()) && !/no plot|label|align|dimension/i.test(cadMeaning(L2)));
 }
-function cadLabelAllOn(){
+function cadLabelAllOn(gid){
   let n = 0, kept = 0;
-  cadAutoLabelTargets().forEach(L2 => { const c = labelCfg[L2.id];
+  cadAutoLabelTargets(gid || "").forEach(L2 => { const c = labelCfg[L2.id];
     if(c && (c.fields || []).length && !c.auto){ kept++; return; }
     labelCfg[L2.id] = Object.assign({}, AUTO_LBL); n++; });
   persistLabelCfg(); try{ cadLblFeatCache.clear(); }catch(e){}
@@ -6480,9 +6531,12 @@ function cadLabelAllOn(){
   toast(n ? `${n} drawing layer${n === 1 ? "" : "s"} labelled with what ${n === 1 ? "it is" : "they are"}${kept ? ` · ${kept} of your own left as they were` : ""} — zoom in close to see them`
           : "No drawing layers on to label — switch some on in Layers first", !n);
 }
-function cadLabelAllOff(){
+function cadLabelAllOff(gid){
   let n = 0;
-  Object.keys(labelCfg).forEach(id => { const c = labelCfg[id]; if(c && c.auto){ labelCfg[id] = Object.assign({}, LBL_DEFAULT); n++; } });
+  const g = gid ? legendCfg.groups.find(x => x.id === gid) : null, ks = g ? (g.keys || []) : null;
+  Object.keys(labelCfg).forEach(id => { const c = labelCfg[id]; if(!c || !c.auto) return;
+    if(ks){ const L2 = refLayerById(id); if(!L2 || ks.indexOf("lyr:" + layerKitKey(L2)) < 0) return; }
+    labelCfg[id] = Object.assign({}, LBL_DEFAULT); n++; });
   persistLabelCfg(); try{ cadLblFeatCache.clear(); }catch(e){} renderLabels();
   try{ if($("labelSheet").classList.contains("show")) loadLabelCfg(); }catch(e){}
   toast(n ? `Labels taken off ${n} drawing layer${n === 1 ? "" : "s"}` : "No layer labels from the one-tap button to take off");
@@ -8978,6 +9032,7 @@ function openLabels(target){
   const zs=[]; for(let z=12;z<=21;z++) zs.push(z);
   $("labelZoom").innerHTML = zs.map(z=>`<option value="${z}">${z}${z<=15?" (far out)":z>=19?" (close in)":""}</option>`).join("");
   loadLabelCfg();
+  try{ cadLabelScopeFill(); }catch(e){}      // v279
   $("labelSheet").classList.add("show");
 }
 function closeLabels(){ $("labelSheet").classList.remove("show"); }
@@ -27596,7 +27651,7 @@ function railLayersHtml(){
   h += rpSwitch("Show the legend on the map", legOn("btnLegend"), "toggleLegend()");
   h += `<div class="rp-sec">Settings</div>`;
   h += rpItem("🏷", "Label settings…", "closeRail();openLabels()", "Which fields each label shows");
-  if(refLayers.some(L2 => L2.cadId)) h += rpItem("🏷", "Label drawing layers with what they are", "closeRail();cadLabelAllOn()", "Every drawing layer that's on — small, spaced out, no overlaps; from close zoom");
+  if(refLayers.some(L2 => L2.cadId)) h += rpItem("🏷", "Label drawing layers with what they are…", "closeRail();openLabels()", "One legend group at a time (e.g. Proposed features), or every layer that's on");
   h += rpItem("🎨", "Legend settings…", "closeRail();openLegendCfg()", "Names, colours, groups, heading");
   h += rpItem("📚", "All layers — style, add, remove…", "closeRail();openLayers()",
               `${refLayers.length} loaded — drawings, parcels, streets, GPX tracks`);
