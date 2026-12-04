@@ -1907,6 +1907,12 @@
     <div class="btnrow"><button class="alt" onclick="legGroupAdd()">＋ New group</button><button class="alt" onclick="legGroupByType()">Group drawing layers by type</button></div>
     <div id="legTypes"></div>
     <div class="stath" style="margin:14px 0 6px">Every legend item</div>
+    <!-- v276: a find box for the long list -->
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+      <input id="legFind" type="search" autocomplete="off" placeholder="Find a layer — e.g. survey tree" oninput="legFilter()"
+             style="flex:1;padding:8px 10px;font-size:14px">
+      <span class="mini" id="legFindCt" style="white-space:nowrap"></span>
+    </div>
     <div id="legItems"></div>
     <div class="btnrow"><button onclick="closeLegendCfg()">Close</button></div>
   </div>
@@ -2656,6 +2662,14 @@
       <label id="lsNameLabel">Name — this is what the legend prints</label>
       <input id="lsName" type="text" autocomplete="off" placeholder="e.g. Limit of grading">
     </div>
+    <!-- v276 — Chris: the drawing's survey-tree circles turned purple when the layer types were
+         grouped, and finding the layer in Legend settings' long list was hard. "Can I get it
+         out of that group from the prior window?" The group is set here now, too. -->
+    <div class="fld" id="lsGroupRow" style="display:none">
+      <label>Legend group</label>
+      <select id="lsGroup" onchange="lsGroupNote()"></select>
+      <div class="mini" id="lsGroupNote" style="margin-top:4px"></div>
+    </div>
     <div class="fld">
       <label>Colour</label>
       <div class="swatches" id="lsSwatch"></div>
@@ -3385,7 +3399,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-04 · v275";
+const APP_BUILD  = "2026-12-04 · v276";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -5845,7 +5859,23 @@ function openLayerStyle(id){
   $("lsHint").textContent = `${L2.features.length} feature(s) · mostly ${
     { line:"lines", square:"areas", dot:"points" }[layerKindGuess(L2)] }`;
   featStyleFields(true); lsVaryRow(false); lsPatRow(false); lsHaloRow(false);
+  lsGroupFill(L2);
   $("layerStyleSheet").classList.add("show");
+}
+function lsGroupFill(L2){
+  const row = $("lsGroupRow"); if(!row) return;
+  if(!L2 || !legendCfg || !Array.isArray(legendCfg.groups)){ row.style.display = "none"; return; }
+  const key = "lyr:" + layerKitKey(L2), gp = legendGroupOf(key);
+  $("lsGroup").innerHTML = `<option value="">— no group (its own colour) —</option>` +
+    legendCfg.groups.map(g => `<option value="${esc(g.id)}"${gp && gp.id === g.id ? " selected" : ""}>${esc(g.name || "Group")}</option>`).join("");
+  row.style.display = "";
+  lsGroupNote();
+}
+function lsGroupNote(){
+  const sel = $("lsGroup"), n = $("lsGroupNote"); if(!sel || !n) return;
+  const g = legendCfg.groups.find(x => x.id === sel.value);
+  n.textContent = !g ? "Out of any group: it keeps the colour and line set below — pick its own colour there, then Save."
+    : `Listed under “${g.name || "Group"}” in the legend${g.color ? `; restyling the group sets this layer to ${g.color} again` : ""}.`;
 }
 /* The fence and the excavation line in the same sheet. The legend tick and the legend
    symbol are hidden for these two: they are always lines and they are always in the
@@ -5854,6 +5884,7 @@ function openLayerStyle(id){
 function openFeatStyle(id){
   const F = featStyleTarget(id); if(!F) return;
   styleId = id;
+  { const r = $("lsGroupRow"); if(r) r.style.display = "none"; }
   lsWords("Line name & legend", "Name — this is what the legend prints",
           "Draw this line dashed, on the map and on the plan",
           "Show this line in the legend");
@@ -5963,6 +5994,9 @@ function saveLayerStyle(){
   L2.weight = Math.max(1, Math.min(24, Number($("lsWeight").value) || 3));
   L2.opacity = Math.max(0, Math.min(100, parseInt($("lsOpacity").value,10)));
   L2.fill    = Math.max(0, Math.min(100, parseInt($("lsFill").value,10)));
+  { const row = $("lsGroupRow");   // v276: the legend group, from here
+    if(row && row.style.display !== "none"){ const key = "lyr:" + layerKitKey(L2), was = legendGroupOf(key), want = $("lsGroup").value;
+      if((was ? was.id : "") !== want) legAssign(key, want); } }
   persistRefLayers();
   drawRefLayers(); renderLayerList(); buildLegend();
   closeLayerStyle();
@@ -31076,7 +31110,7 @@ function renderLegendCfg(){
     }).join("");
 
   $("legItems").innerHTML = rows.map(r=>`
-    <div class="docrow" style="flex-wrap:wrap">
+    <div class="docrow legitem" style="flex-wrap:wrap" data-find="${esc((r.label + " " + r.key + " " + (legendCfg.titles[r.key] || "")).toLowerCase())}">
       <label class="nm" style="flex:1 1 100%">
         <input type="checkbox" ${legendCfg.hidden[r.key]?"":"checked"}
                onchange="legHide('${esc(jsq(r.key))}',this.checked)">
@@ -31087,6 +31121,15 @@ function renderLegendCfg(){
       <select style="flex:1 1 35%;min-width:120px;padding:7px 9px;font-size:13px"
               onchange="legAssign('${esc(jsq(r.key))}',this.value)">${opts(r.key)}</select>
     </div>`).join("") || `<div class="mini">Nothing to list yet.</div>`;
+  legFilter();
+}
+function legFilter(){
+  const box = $("legFind"), ct = $("legFindCt"); if(!box) return;
+  const words = String(box.value || "").toLowerCase().replace(/[-_$]+/g, " ").split(/\s+/).filter(Boolean);
+  const rows = document.querySelectorAll("#legItems .legitem"); let n = 0;
+  rows.forEach(r => { const h = (r.getAttribute("data-find") || "").replace(/[-_$]+/g, " ");
+    const on = !words.length || words.every(w => h.indexOf(w) >= 0); r.style.display = on ? "" : "none"; if(on) n++; });
+  if(ct) ct.textContent = words.length ? `${n} of ${rows.length}` : "";
 }
 /* Was a prompt box asking for a hex code, and it set nothing but the key's colour.
    It opens the styling sheet now — see openGroupStyle. */
