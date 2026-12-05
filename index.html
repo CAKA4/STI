@@ -3441,7 +3441,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-05 · v285";
+const APP_BUILD  = "2026-12-05 · v287";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -3449,7 +3449,7 @@ const APP_BUILD  = "2026-12-05 · v285";
    often than the backend does, so every app-only release would have told him the
    deployment was behind when it was perfectly current. Nagging somebody to redeploy
    for nothing is how a real "you need to deploy this" gets ignored. */
-const GS_EXPECTED = "2026-12-05 · v170";  // bump alongside the service-worker cache version
+const GS_EXPECTED = "2026-12-05 · v171";  // bump alongside the service-worker cache version
 
 const $ = id => document.getElementById(id);
 let STORE = null; try { STORE = window.localStorage; localStorage.setItem("_t","1"); localStorage.removeItem("_t"); } catch(e){ STORE=null; }
@@ -3830,7 +3830,7 @@ const FIELDS = [
   {k:"SITELOCA", t:"C", w:22}, {k:"STRUDEFE", t:"C", w:16}, {k:"FAILPOTE", t:"C", w:8},
   {k:"WOUNCANK", t:"C", w:16}, {k:"DEADDECAY", t:"C", w:32}, {k:"PESTDISEAS", t:"C", w:28},
   {k:"IMPEDMNT", t:"C", w:14}, {k:"RECOTREA", t:"C", w:40},
-  {k:"COMMENTS", t:"C", w:180}, {k:"CMNT_RAW", t:"C", w:180},
+  {k:"COMMENTS", t:"C", w:180}, {k:"CMNT_RAW", t:"C", w:180}, {k:"CMNT_TIDY", t:"C", w:180},
   {k:"LAT", t:"N", w:12, d:6}, {k:"LON", t:"N", w:13, d:6},
   {k:"ADDRESS", t:"C", w:80}, {k:"ADDR_DIST", t:"N", w:6, d:1},
   {k:"STREET", t:"C", w:40}, {k:"STREET_M", t:"N", w:6, d:1}, {k:"PARK", t:"C", w:40},
@@ -6447,7 +6447,8 @@ const CAD_WORDS = { PR:"Proposed", PROP:"Proposed", EX:"Existing", EXIST:"Existi
   SUE:"", QLA:"(QL-A)", QLB:"(QL-B)", QLC:"(QL-C)", QLD:"(QL-D)", BE:"buried electric", BT:"Bell", TV:"cable TV", FOC:"fibre", GAS:"gas",
   UNK:"unknown utility", SYM:"symbols", WV:"valve", CS:"curb stop", MH:"manhole", CB:"catch basin", PED:"pedestal", HP:"hydro pole",
   LS:"light standard", TL:"traffic light", WIDTH:"width", OVERHEAD:"overhead", EL:"electrical", PRO:"proposed", CCT:"circuit",
-  BRK:"break", POWR:"power", POLE:"pole", SL:"streetlight", GND:"ground", PTRSYM:"symbols", LIGHTING:"lighting", GV:"gas valve", DB:"DB" };
+  BRK:"break", POWR:"power", POLE:"pole", SL:"streetlight", GND:"ground", PTRSYM:"symbols", LIGHTING:"lighting", GV:"gas valve", DB:"DB",
+  /* v287 */ SEW:"sewer", EASEMENTS:"easements", EASEMENT:"easement" };
 function cadLblText(L2, mode){
   const full = cadLayerName(L2).toUpperCase(), tail = full.split("$0$").pop();
   if(mode === "full") return full;
@@ -6527,6 +6528,20 @@ function cadLblRender(){
   });
 }
 function cadTypeOfLayer(L2){ return cadTypeOf(cadLayerName(L2), !!L2.textOnly); }
+/* v287 — THE KEY SAYS WHAT A DRAWING LAYER IS, NOT WHAT THE CAD FILE CALLS IT.
+   Chris's IFT sheet printed "Utility locates (SUE) — 222082 - T2UE SUE - 2026-10-28$0$SUE-GAS,
+   …" for a dozen lines, where the 90% sheet read "Existing features — Driveway, Sanitary
+   sewer…". A drawing layer he has not renamed now goes into the key in the same plain
+   words the line labels use ("Gas", "Bell", "Existing lot line"); one he has renamed, or
+   retitled in the legend, keeps his words. */
+function legendLayerName(L2){
+  const nm = String(L2 && L2.name || "");
+  if(!L2 || !L2.cadId || L2.textOnly) return nm;
+  if(nm.trim().toLowerCase() !== cadLayerName(L2).trim().toLowerCase()) return nm;
+  let w = "";
+  try{ w = cadLblText(L2, "plain"); }catch(e){}
+  return w || nm;
+}
 /* v259 — LABELLING DRAWING FEATURES THAT CARRY NO LABEL. Chris, of a street-light layer:
    "does this layer have a label? Wondering if we should be able to label features even
    if they dont have a label in the layer." It hasn't: a CAD feature knows only its layer,
@@ -11999,7 +12014,10 @@ function saveTree(){
   /* v241: a comment improved with ✨ keeps the words it started from, once — the same
      CMNT_RAW the Sheet's tidy uses, so "Put the original wording back" covers both. */
   if(aiRawKeep != null && !String(t.CMNT_RAW || "").trim() && aiRawKeep !== t.COMMENTS) t.CMNT_RAW = aiRawKeep;
-  aiRawKeep = null;
+  /* v286: saved exactly as ✨ suggested, it is the AI's wording — mark it, so the tidy
+     does not send it again. Edited after Use this, it is left for the tidy. */
+  if(aiUsedSug != null && normText(aiUsedSug).replace(/\s+/g, " ") === String(t.COMMENTS || "").replace(/\s+/g, " ")) t.CMNT_TIDY = t.COMMENTS;
+  aiRawKeep = null; aiUsedSug = null;
   t.STREET = normText($("fSTREET").value);
   /* HGT_BAS records how the height was arrived at, exactly as CROWN_BAS does for the
      crown, and for the same reason: so nothing in the export is mistaken for a field
@@ -20570,7 +20588,7 @@ const SCHEDB_FIELDS = [
    everyday ones stay at the top; the rest of the record's fields follow under "More",
    by their own names. Housekeeping (coordinates, the photo list, who emailed) is left
    out — none of it means anything under a photograph or in a table. */
-const ATTR_SKIP = { TREE_ID:1, TREE_NO:1, LAT:1, LON:1, PHOTOS:1, PHOTO_LINK:1, EMAIL:1, ACCURACY:1, SOURCE:1, PROJECT:1, CMNT_RAW:1 };
+const ATTR_SKIP = { TREE_ID:1, TREE_NO:1, LAT:1, LON:1, PHOTOS:1, PHOTO_LINK:1, EMAIL:1, ACCURACY:1, SOURCE:1, PROJECT:1, CMNT_RAW:1, CMNT_TIDY:1 };
 const ATTR_EXTRA = { TPZ_LAYERS:"Drawing layers in TPZ", IMPACT_POT:"Potential construction impact", PROGNOSIS:"Prognosis", REC_ACT:"Recommended action",
   TPZ_FENC:"Protection fencing", ROOT_EXC:"Root-sensitive excavation", TREE_REM:"Tree removal", CAN_PRUNE:"Canopy pruning",
   ELV_RISK:"Elevation / clearance pruning", STEM_PROT:"Stem protection", GRND_PROT:"Root zone compaction protection", SHEET_NO:"TPP page", COND_PCT:"Condition %", COMP_INCL:"Counted for compensation",
@@ -25264,11 +25282,16 @@ function toolRunning(btn, on, label){
    spacing the Sheet uses, so the free tier is not tripped. */
 function runTidy(){
   if(toolBusy){ toolStop = true; toast("Stopping after this batch"); return; }
-  jsonpGet("tidystatus", {}, st=>{
+  /* v286: the count is asked for the same project the batches work on. It used to
+     count every project, so the number offered and the number done could differ. */
+  const scope = toolScope();
+  const where = scope.project ? ` in ${scope.project}` : "";
+  jsonpGet("tidystatus", scope, st=>{
     if(!st || !st.ok){ $("tidyLine").textContent = "Could not reach the Sheet."; return; }
     if(!st.hasKey){ $("tidyLine").textContent = "No AI key set on the Sheet — ask the owner to add one."; return; }
-    if(!st.pending){ $("tidyLine").textContent = "All comments already tidied."; return; }
-    if(!confirm(`Tidy ${st.pending} dictated comment(s)?\n\n` +
+    if(!st.pending){ $("tidyLine").textContent = `All comments${where} already tidied, and none edited since.`; return; }
+    if(!confirm(`Tidy ${st.pending} dictated comment(s)${where}?` +
+      (st.edits ? `\n${st.edits} of them were edited after they were last tidied.` : "") + `\n\n` +
       `About ${Math.ceil(st.pending/40)} request(s), roughly ${Math.ceil(st.pending/40*11.5/60)} minute(s).\n\n` +
       `The original wording is kept and can be put back.`)) return;
 
@@ -25360,10 +25383,10 @@ function runReport(){
 /* v241 — ✨ ONE COMMENT, ON THE FORM. The Sheet asks the AI and sends back a suggestion;
    nothing is written until "Use this", and nothing is kept until the tree is saved.
    Report style by default (remembered); "Tidy only" for spelling and punctuation. */
-let aiRawKeep = null, aiReq = 0;
+let aiRawKeep = null, aiReq = 0, aiUsedSug = null;
 let aiStyle = "report";
 try{ aiStyle = (STORE && STORE.getItem("st_aistyle")) || "report"; }catch(e){}
-function aiReset(){ aiRawKeep = null; aiReq++; const b = $("aiBox"); if(b){ b.style.display = "none"; } }
+function aiReset(){ aiRawKeep = null; aiUsedSug = null; aiReq++; const b = $("aiBox"); if(b){ b.style.display = "none"; } }
 function aiPaintStyle(){ document.querySelectorAll("#aiBox .aistyle button").forEach(b => b.classList.toggle("on", b.dataset.s === aiStyle)); }
 function improveComment(style){
   const ta = $("fCOMMENTS"); const box = $("aiBox"), out = $("aiText"), use = $("aiUseBtn");
@@ -25397,6 +25420,7 @@ function aiUse(){
   const box = $("aiBox"), sug = $("aiText").dataset.sug;
   if(!sug) return;
   if(aiRawKeep == null) aiRawKeep = box.dataset.src;     // the first wording, once per edit
+  aiUsedSug = sug;
   const ta = $("fCOMMENTS"); ta.value = sug;
   try{ ta.dispatchEvent(new Event("input", { bubbles:true })); }catch(e){}
   box.style.display = ""; aiClose();
@@ -31573,7 +31597,7 @@ function sheetLegendRaw(shown){
      named in the key as a filled region. The two numbers a layer already has decide
      it, which also means a layer set back on screen is set back in the key. */
   refLayers.filter(l => l.visible && layerInLegend(l)).forEach(l =>
-    present.push({ key:"lyr:"+layerKitKey(l), label:l.name, color:l.color,
+    present.push({ key:"lyr:"+layerKitKey(l), label:legendLayerName(l), color:l.color,
                    kind:layerLegendKind(l), dashed:layerDash(l), dash:layerDashPat(l),
                    fillA:refFillOp(l), edgeA:refOp(l) }));   // v256: as painted, see-through included
   if(pdfOverlay && pdfVisible && sheetPlanDrawn !== false) present.push({key:"pdf", label:pdfName||"Site plan", color:"#b0bec5", kind:"square"});
@@ -33124,6 +33148,7 @@ function showHelp(){
     <p><b>Fast entry</b><br>Your most-used values sit in a "Most used" group at the top of each list — DBH, pest, impediment and treatment in their drop-downs, species at the top of the search screen. The full lists follow underneath.</p>
     <p><b>Tree tools, from the phone</b><br><i>Menu → Sync &amp; the Sheet → Tree tools</i> runs the jobs that live on the Sheet without needing access to it: tidy the dictated comments, fill in missing addresses, recalculate crown, height, TPZ and risk, and prepare everything for download. Each works a batch at a time with a running count, and can be stopped. <b>Prepare everything for download</b> builds the workbook, the trees as CSV, a shapefile, GeoJSON, the photo table and the zipped photos into Drive and hands back tappable links — the comments in them are the tidied ones. A <b>Set-up &amp; maintenance</b> section holds the rest: fill species taxonomy, fill i-Tree codes, re-apply codes to the trees, rebuild the summary and photo links, and back up the workbook. Those either fill blanks or rebuild a derived tab, so none of them can lose anything. Archiving, clearing data, restoring original comments, seeding the species list and setting the AI key stay in the Sheet — they destroy or move data, or hold a secret — where only the owner can reach them.</p>
     <p><b>Tidying dictated comments</b><br>Dictated notes arrive with homophones and missing punctuation. The tidy is run either from the phone or, in the Sheet, from <i>Tree Tools → Tidy dictated comments with Gemini</i>. It works in batches — a 700-tree job is about 18 requests and three or four minutes, not 700 requests and an hour. It fixes spelling, punctuation and misheard arboricultural terms, and is instructed not to add or remove any observation. The original dictation is kept in <b>CMNT_RAW</b> and <i>Put the original wording back</i> (Sheet → Tree Tools → Dictated comments) restores it.</p>
+    <p><b>Only what needs it, one project at a time</b><br>A comment is sent to the AI if it has never been tidied, or if it was changed after it was tidied — the Sheet keeps the tidied wording in <b>CMNT_TIDY</b> and compares. Everything else is left alone, so running the tidy again costs nothing. On the phone it works on the project you are in; in the Sheet it lists the projects with anything to tidy and asks which (A for all). The first dictation stays in CMNT_RAW even after a second tidy, so <i>Put the original wording back</i> goes all the way back to it, past any later edits. Comments tidied before v286 are taken as they stand the first time the tidy runs after the Sheet script is updated; edits from then on are picked up.</p>
     <p><b>Report style, and ✨ on one comment</b><br><i>Tree tools → 📝 Rewrite comments in report style</i> (or the same item in the Sheet's Dictated comments menu) goes further than the tidy: complete sentences, third person, defects before site conflicts — under the same rule, nothing added and nothing removed. It goes through every comment in the project, a batch at a time, and keeps the first wording in CMNT_RAW. On the tree form, <b>✨ Improve</b> beside Comments asks for a suggestion for that one comment: <i>Report style</i> or <i>Tidy only</i>, shown under the box. <i>Use this</i> puts it in the box (nothing is saved until you Save); <i>Keep mine</i> leaves yours. Both need a connection, the AI key on the Sheet and Sheet script v167. Read the suggestion before you use it — the AI is told not to add findings, but it is your report.</p>
     <p><b>Dictation</b><br>Tap the microphone on the keyboard in Notes, Address, DBH or the species search. Curly quotes and dashes are folded to plain text on save, and spoken numbers like "forty two point five" are reduced to 42.5. The Clear button beside Notes and Address wipes the field for a fresh dictation.</p>
     <p><b>Crown size</b><br>Two methods, chosen in settings. <i>By species</i> differentiates columnar, dwarf and weeping forms; <i>Aurora equation</i> reproduces the historical calculation, which treated every species alike. Crown radius is estimated from DBH, species and stem count, and the spread is twice it. The line under the field says where the number came from: a species the source study actually measured, a genus assigned to one of its five allometric types, and any cultivar form correction. These are <i>open-grown potential</i> — the crown a tree that size could reach unrestricted — so a tree pruned off wires or squeezed between buildings will be narrower. Typing your own value marks it as measured and stops it being recalculated.</p>
