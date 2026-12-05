@@ -3441,7 +3441,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-05 · v290";
+const APP_BUILD  = "2026-12-05 · v292";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -6448,7 +6448,7 @@ const CAD_WORDS = { PR:"Proposed", PROP:"Proposed", EX:"Existing", EXIST:"Existi
   UNK:"unknown utility", SYM:"symbols", WV:"valve", CS:"curb stop", MH:"manhole", CB:"catch basin", PED:"pedestal", HP:"hydro pole",
   LS:"light standard", TL:"traffic light", WIDTH:"width", OVERHEAD:"overhead", EL:"electrical", PRO:"proposed", CCT:"circuit",
   BRK:"break", POWR:"power", POLE:"pole", SL:"streetlight", GND:"ground", PTRSYM:"symbols", LIGHTING:"lighting", GV:"gas valve", DB:"DB",
-  /* v287 */ SEW:"sewer", EASEMENTS:"easements", EASEMENT:"easement", /* v290 */ ELEC:"electrical" };
+  /* v287 */ SEW:"sewer", EASEMENTS:"easements", EASEMENT:"easement", /* v290 */ ELEC:"electrical", /* v291 */ LIGH:"lighting", PTRS:"symbols" };
 function cadLblText(L2, mode){
   const full = cadLayerName(L2).toUpperCase(), tail = full.split("$0$").pop();
   if(mode === "full") return full;
@@ -6464,7 +6464,8 @@ function cadLblText(L2, mode){
     if(w === "REMOVALS" && k > 0) return "removals";
     return Object.prototype.hasOwnProperty.call(CAD_WORDS, w) ? CAD_WORDS[w] : w.toLowerCase(); });
   const t = words.filter(Boolean).join(" ").replace(/\s+/g, " ").trim()
-    .replace(/\b(\w+) \1\b/gi, "$1");          // v290: "SILT-FENCE" → "silt fence", not "silt fence fence"
+    .replace(/\b(\w+) \1\b/gi, "$1")           // v290: "SILT-FENCE" → "silt fence", not "silt fence fence"
+    .replace(/ [a-z]$/i, "");                      // v291: a stray last letter ("SL-L") says nothing
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : short;
 }
 /* Where the labels go along a set of screen polylines: every `gap` px, on the segment
@@ -6543,6 +6544,43 @@ function tileDraw(g, im, x, y, s){
   g.drawImage(im, X0, Y0, X1 - X0, Y1 - Y0);
 }
 function cadTypeOfLayer(L2){ return cadTypeOf(cadLayerName(L2), !!L2.textOnly); }
+/* v292 — ONE PLAIN WORD FOR SIMILAR THINGS. Chris, of the IFT key: "the existing
+   features and proposed features include a lot of information that most people
+   wouldn't understand … I just don't want to have a lot of repetition. And if some
+   things are similar, the same word can be used to represent both."
+   In a one-row group each drawing layer is put under one of a short list of words a
+   reader knows; labels, symbols and text say nothing in a key and are left out. The
+   list is in the order the key prints it. A layer that matches none keeps its own
+   plain name. */
+const LEG_COMMON = [
+  [/\b(text|labels?|symbols?|annotation|notes?|descriptions?|flow arrows|grades?|dims?|dimensions?|hatch)\b/i, ""],
+  [/\bremoval/i, "Removals"],
+  [/limit|disturbance|silt|sediment|erosion|esc\b|hoard/i, "Limit of work & sediment control"],
+  [/sanitary|\bsan\b/i, "Sanitary sewer"],
+  [/storm|\bstm\b|catch basin|\bcb\b/i, "Storm sewer"],
+  [/culvert|ditch|swale/i, "Ditch & culvert"],
+  [/sewer|manhole|\bmh\b|pipe|structure|cipp|lining/i, "Sewers"],
+  [/water|\bwm\b|hydrant|valve|curb stop/i, "Watermain"],
+  [/\bgas\b|gas valve/i, "Gas"],
+  [/bell|cable|fibre|fiber|telecom|\btv\b/i, "Telecommunications"],
+  [/street ?light|light standard|lighting|traffic light|\blight\b/i, "Street lighting"],
+  [/electric|hydro|power|pole|duct|circuit|ground|pedestal|transformer|electrical layout/i, "Hydro & electrical"],
+  [/utility|locate/i, "Other utilities"],
+  [/curb|gutter/i, "Curb"],
+  [/sidewalk|walkway|concrete|\bconc\b/i, "Sidewalk"],
+  [/driveway|interlock|paver/i, "Driveway"],
+  [/asphalt|pavement|road|\bep\b|gravel/i, "Road"],
+  [/grass|sod|topsoil|seed|landscap|vegetation/i, "Grass & landscaping"],
+  [/fence/i, "Fence"],
+  [/lot line|lot-line|property|easement|street ?line|parcel/i, "Property & easement lines"]
+];
+function legendCommonWord(nm){
+  const s = String(nm || "");
+  for(const [re, w] of LEG_COMMON) if(re.test(s)) return w;
+  return s;
+}
+function legendCommonOrder(w){ const i = LEG_COMMON.findIndex(x => x[1] === w); return i < 0 ? 999 : i; }
+
 /* v287 — THE KEY SAYS WHAT A DRAWING LAYER IS, NOT WHAT THE CAD FILE CALLS IT.
    Chris's IFT sheet printed "Utility locates (SUE) — 222082 - T2UE SUE - 2026-10-28$0$SUE-GAS,
    …" for a dozen lines, where the 90% sheet read "Existing features — Driveway, Sanitary
@@ -6551,10 +6589,24 @@ function cadTypeOfLayer(L2){ return cadTypeOf(cadLayerName(L2), !!L2.textOnly); 
    retitled in the legend, keeps his words. */
 function legendLayerName(L2){
   const nm = String(L2 && L2.name || "");
-  if(!L2 || !L2.cadId || L2.textOnly) return nm;
-  if(nm.trim().toLowerCase() !== cadLayerName(L2).trim().toLowerCase()) return nm;
+  if(!L2 || L2.textOnly) return nm;
+  /* v291: a name carrying an xref's "$0$" is a CAD name whatever else is true of the
+     layer — Chris's IFT key still printed "Electrical Layout from 2026-11-13$0$LIGH"
+     for layers whose record did not match the drawing's own name exactly. */
+  const xref = nm.indexOf("$0$") >= 0;
+  if(!xref && (!L2.cadId || nm.trim().toLowerCase() !== cadLayerName(L2).trim().toLowerCase())) return nm;
   let w = "";
-  try{ w = cadLblText(L2, "plain"); }catch(e){}
+  try{ w = cadLblText({ name: nm }, "plain"); }catch(e){}
+  const tail = nm.split("$0$").pop().replace(/^TRH[-_ ]/i, "").trim();
+  if(w && w.replace(/[-_ ]/g, "").toLowerCase() !== tail.replace(/[-_ ]/g, "").toLowerCase()) return w;
+  if(w && /[a-z]/.test(w) && w !== tail) return w;
+  /* Nothing left after the xref prefix ("…$0$TRH-"): say which drawing it came from,
+     without the date — "Electrical layout" — rather than print the CAD string. */
+  if(!tail || w === ""){
+    const pre = nm.split("$0$")[0].replace(/\b(19|20)\d\d-\d\d-\d\d\b/g, "").replace(/^\d+\s*-\s*/, "")
+      .replace(/\bfrom\s*$/i, "").replace(/[-_\s]+$/, "").replace(/\s+/g, " ").trim();
+    if(pre) return pre.charAt(0).toUpperCase() + pre.slice(1).toLowerCase();
+  }
   return w || nm;
 }
 /* v259 — LABELLING DRAWING FEATURES THAT CARRY NO LABEL. Chris, of a street-light layer:
@@ -31837,10 +31889,26 @@ function sheetLegendRows(shown){
       mine.forEach(r=>{
         let nm = legendTitle(r).trim();
         if(lead && lead.test(nm)){ const s = nm.replace(lead, ""); if(s) nm = s.charAt(0).toUpperCase() + s.slice(1); }
+        /* v291: one feature, one name. A drawing splits a curb into "Curb (Phase 1)",
+           "Curb (Phase 2)", "Curb cut left" and "Curb cut right"; the key needs "Curb"
+           and "Curb cut" once each. Only the drawing's own wording is folded — a title
+           typed in Legend settings is printed as typed. */
+        const typed = legendCfg.titles && legendCfg.titles[r.key];
+        if(!typed){
+          const f = nm.replace(/\s*\((phase|stage)\s*\d+\)/gi, "").replace(/\s*\((ql-[a-d])\)/gi, "")
+            .replace(/\s+(left|right|partial|lt|rt)\b/gi, "").replace(/\s+/g, " ").trim();
+          if(f) nm = f.charAt(0).toUpperCase() + f.slice(1);
+          nm = legendCommonWord(nm);                 // v292: one plain word; "" = say nothing
+          if(!nm) return;
+        }
         const k = nm.toLowerCase();
         if(!nm || seen[k]) return;
         seen[k] = 1; names.push(nm);
       });
+      names.sort((a, b2) => legendCommonOrder(a) - legendCommonOrder(b2));   // v292: the order a reader expects, stable otherwise
+      /* "Sewers" (manholes, structures, pipe of no stated kind) beside "Sanitary sewer"
+         or "Storm sewer" says the same thing twice. */
+      if(names.indexOf("Sewers") >= 0 && (names.indexOf("Sanitary sewer") >= 0 || names.indexOf("Storm sewer") >= 0)) names.splice(names.indexOf("Sewers"), 1);
       out.push({ label: (gp.name || "Group") + (names.length ? " — " + names.join(", ") : ""),
                  color: gp.color || mine[0].color,
                  kind: ((gp.kind && gp.kind !== "auto") ? gp.kind : mine[0].kind),
