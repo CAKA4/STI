@@ -3441,7 +3441,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-05 · v292";
+const APP_BUILD  = "2026-12-05 · v293";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -6448,7 +6448,7 @@ const CAD_WORDS = { PR:"Proposed", PROP:"Proposed", EX:"Existing", EXIST:"Existi
   UNK:"unknown utility", SYM:"symbols", WV:"valve", CS:"curb stop", MH:"manhole", CB:"catch basin", PED:"pedestal", HP:"hydro pole",
   LS:"light standard", TL:"traffic light", WIDTH:"width", OVERHEAD:"overhead", EL:"electrical", PRO:"proposed", CCT:"circuit",
   BRK:"break", POWR:"power", POLE:"pole", SL:"streetlight", GND:"ground", PTRSYM:"symbols", LIGHTING:"lighting", GV:"gas valve", DB:"DB",
-  /* v287 */ SEW:"sewer", EASEMENTS:"easements", EASEMENT:"easement", /* v290 */ ELEC:"electrical", /* v291 */ LIGH:"lighting", PTRS:"symbols" };
+  /* v287 */ SEW:"sewer", EASEMENTS:"easements", EASEMENT:"easement", /* v290 */ ELEC:"electrical", /* v291 */ LIGH:"lighting", PTRS:"symbols", /* v293 */ PO:"pole" };
 function cadLblText(L2, mode){
   const full = cadLayerName(L2).toUpperCase(), tail = full.split("$0$").pop();
   if(mode === "full") return full;
@@ -6577,6 +6577,9 @@ const LEG_COMMON = [
 function legendCommonWord(nm){
   const s = String(nm || "");
   for(const [re, w] of LEG_COMMON) if(re.test(s)) return w;
+  /* v293: a bare code of four letters or fewer that matched nothing ("Po", "Blac" — what
+     is left of a CAD layer name) means nothing to a reader, so it is left out. */
+  if(/^[A-Za-z]{1,4}$/.test(s.trim())) return "";
   return s;
 }
 function legendCommonOrder(w){ const i = LEG_COMMON.findIndex(x => x[1] === w); return i < 0 ? 999 : i; }
