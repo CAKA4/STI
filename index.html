@@ -3441,7 +3441,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-05 · v288";
+const APP_BUILD  = "2026-12-05 · v290";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -6448,7 +6448,7 @@ const CAD_WORDS = { PR:"Proposed", PROP:"Proposed", EX:"Existing", EXIST:"Existi
   UNK:"unknown utility", SYM:"symbols", WV:"valve", CS:"curb stop", MH:"manhole", CB:"catch basin", PED:"pedestal", HP:"hydro pole",
   LS:"light standard", TL:"traffic light", WIDTH:"width", OVERHEAD:"overhead", EL:"electrical", PRO:"proposed", CCT:"circuit",
   BRK:"break", POWR:"power", POLE:"pole", SL:"streetlight", GND:"ground", PTRSYM:"symbols", LIGHTING:"lighting", GV:"gas valve", DB:"DB",
-  /* v287 */ SEW:"sewer", EASEMENTS:"easements", EASEMENT:"easement" };
+  /* v287 */ SEW:"sewer", EASEMENTS:"easements", EASEMENT:"easement", /* v290 */ ELEC:"electrical" };
 function cadLblText(L2, mode){
   const full = cadLayerName(L2).toUpperCase(), tail = full.split("$0$").pop();
   if(mode === "full") return full;
@@ -6463,7 +6463,8 @@ function cadLblText(L2, mode){
     if(w === "WM") return "watermain";
     if(w === "REMOVALS" && k > 0) return "removals";
     return Object.prototype.hasOwnProperty.call(CAD_WORDS, w) ? CAD_WORDS[w] : w.toLowerCase(); });
-  const t = words.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  const t = words.filter(Boolean).join(" ").replace(/\s+/g, " ").trim()
+    .replace(/\b(\w+) \1\b/gi, "$1");          // v290: "SILT-FENCE" → "silt fence", not "silt fence fence"
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : short;
 }
 /* Where the labels go along a set of screen polylines: every `gap` px, on the segment
@@ -19669,6 +19670,15 @@ function mergeDetailLib(remote){
   (Array.isArray(remote) ? remote : []).forEach(d => { if(d && d.id) byId[d.id] = d; });
   const out = (Array.isArray(remote) ? remote.slice() : []);
   let onlyHere = 0;
+  /* v289: a caption typed here that the Sheet has not taken yet wins over the Sheet's
+     older one, and is sent again — otherwise a caption typed offline would be undone
+     by the next refresh. */
+  detailLib.forEach(d => {
+    if(!d || !d.id || !d.capPending || !byId[d.id]) return;
+    if(String(byId[d.id].caption || "") === String(d.caption || "")) return;   // the Sheet has it: done
+    const at = out.indexOf(byId[d.id]);
+    if(at >= 0) out[at] = Object.assign({}, byId[d.id], { caption: d.caption || "", capPending: true });
+  });
   detailLib.forEach(d => {
     if(!d || !d.id || byId[d.id]) return;
     const copy = Object.assign({}, d, { notSent: true });
@@ -19688,6 +19698,7 @@ function refreshDetailLib(){
       detailLib = m.items;
       detailLibAt = Date.now();
       saveDetailLib();
+      detailLib.filter(d => d.capPending && !d.notSent).forEach(d => { detailCapSend(d); });
       res({ ok:true, n:detailLib.length, fromSheet:r.items.length, onlyHere:m.onlyHere });
     }, 45000);
   });
@@ -19820,11 +19831,35 @@ function setPickWhere(i, where){
 /* A CAPTION ONLY IF IT IS WANTED. Chris: "I would like to have the ability to add
    that if necessary. Sometimes the drawing already has the caption on it." Blank
    prints nothing at all — no empty strip, no default made up from the file name. */
+/* v289 — THE CAPTION GOES TO THE LIBRARY. Chris, re-typing the names of the standard
+   details for the IFT set: "I would like these names to hold for future projects …
+   can we not update the app to use the names I'm entering here?" The box in the job's
+   list was saved only on the device it was typed on, so on another machine the
+   drawings fell back to "Recovered drawing 1". It now writes the drawing's own caption
+   in the shared library — on Drive, for every project and every device — exactly as
+   Edit does, and the job keeps no separate copy that could disagree with it. */
 function setPickCaption(i, txt){
   const list = picksFor().slice();
   if(!list[i]) return;
-  list[i].cap = normCaption(txt).slice(0, 160);
+  const cap = normCaption(txt).slice(0, 160);
+  const d = detailById(list[i].id);
+  if(!d){ list[i].cap = cap; setPicks(list); return; }
+  list[i].cap = "";
   setPicks(list);
+  if((d.caption || "") === cap) return;
+  d.caption = cap;
+  saveDetailLib();
+  d.capPending = true;                  // until the Sheet has it — see mergeDetailLib
+  saveDetailLib();
+  if(connected && !isOffline())
+    detailCapSend(d).then(ok => toast(ok ? (cap ? "Caption saved for every project" : "Caption cleared for every project")
+                                         : "Saved here; it goes to the library on the next connection", !ok));
+  else toast("Caption saved on this device — it goes to the library when you are online");
+}
+function detailCapSend(d){
+  return postJson({ _action:"detailmeta", id:d.id, name:d.name, muni:d.muni, caption:d.caption })
+    .then(()=>true)          // handed over; the flag stays until a refresh shows the Sheet has it
+    .catch(()=>false);
 }
 /* NOT normText. That is for field data — it turns an en or em dash into a hyphen and
    an ellipsis into three dots, which is right for a dictated comment and wrong for a
@@ -20171,8 +20206,8 @@ function renderPicks(){
               : `<span class="pth"></span>`}
           <div class="pnw">
             <div class="pnm">${esc(nm)}${d && d.muni ? ` <span class="mini">· ${esc(d.muni)}</span>` : ""}</div>
-            <input class="pcap" type="text" placeholder="Caption (optional — leave blank if the drawing has one)"
-                   value="${esc(p.cap || "")}" onchange="setPickCaption(${i}, this.value)">
+            <input class="pcap" type="text" placeholder="Caption — kept for every project (leave blank if the drawing has one)"
+                   value="${esc(p.cap || (d && d.caption) || "")}" onchange="setPickCaption(${i}, this.value)">
           </div>
           <div class="pctl">
             <select class="pwh" onchange="setPickWhere(${i}, this.value)">
@@ -30443,6 +30478,22 @@ function wrapLines(g, text, maxW){
   });
   return out;
 }
+/* v290 — A ROW THAT IS TOO LONG IS SHORTENED, NOT DROPPED. Chris's IFT legend lost
+   Existing features AND Proposed features: a one-row group listing ~60 drawing layers
+   wrapped taller than the legend box, the loop stopped at it, and every row after it
+   went too. The first n lines are kept and the last ends in "…". */
+function clampLines(g, lines, n, maxW){
+  if(lines.length <= n) return lines;
+  const out = lines.slice(0, Math.max(1, n));
+  let last = out[out.length - 1].replace(/[,;\s]+$/, "");
+  while(last && g.measureText(last + " …").width > maxW){
+    const cut = last.lastIndexOf(" ");
+    if(cut <= 0){ last = ""; break; }
+    last = last.slice(0, cut).replace(/[,;\s]+$/, "");
+  }
+  out[out.length - 1] = (last ? last + " " : "") + "…";
+  return out;
+}
 function drawWrapped(g, text, x, y, maxW, lineH){
   wrapLines(g, text, maxW).forEach((ln,i)=>{ if(ln) g.fillText(ln, x, y + i*lineH); });
   return y + wrapLines(g, text, maxW).length * lineH;
@@ -30596,6 +30647,32 @@ async function drawTppFrame(g, W, H, opt){
     let y = yLeg + Math.round(PDF_DPI*0.40);
     const floor = yLeg + hLeg - Math.round(PDF_DPI*0.08);
     g.font = `${fs}px ${TPP_FONT}`;
+    /* v290 — THE ROOM IS SHARED, NOT TAKEN BY WHICHEVER ROW COMES FIRST. If every row
+       fits as written, nothing is touched. If not, the longest rows are all cut to the
+       same number of lines — the largest number at which the whole key still fits —
+       so Existing features cannot crowd Proposed features out. */
+    /* Laid out in a dry run first, exactly as the loop below draws it — the rows
+       beside the north arrow are narrower, a ring is taller than its words — so the
+       cap is the real one, not an estimate. */
+    const layoutEnd = cap => {
+      let yy = y;
+      for(const r2 of rows){
+        if(r2.heading){ yy = yy + Math.round(fs*0.30) + lh; continue; }
+        const ind2 = r2.indent ? Math.round(fs*0.55) : 0;
+        let n2 = wrapLines(g, r2.label, widthAt(yy) - ind2).length;
+        if(r2.kind !== "circle") n2 = Math.min(n2, cap);
+        const sym2 = (r2.kind === "circle") ? fs*1.72 + 4 : 0;
+        const lead2 = Math.max(0, (sym2 - n2*lh) / 2);
+        yy += lead2 + Math.max(n2*lh, sym2 - lead2) + Math.round(fs*0.20);
+      }
+      return yy - Math.round(fs*0.20);
+    };
+    let lineCap = Infinity;
+    if(layoutEnd(Infinity) > floor){
+      let c2 = rows.reduce((m, r2) => r2.heading ? m : Math.max(m, wrapLines(g, r2.label, txWide).length + 2), 3);
+      while(c2 > 3 && layoutEnd(c2) > floor) c2--;
+      lineCap = c2;
+    }
     for(const r of rows){
       /* A GROUP HEADING: no swatch, bold, and the members beneath it indented. */
       if(r.heading){
@@ -30609,7 +30686,15 @@ async function drawTppFrame(g, W, H, opt){
         continue;
       }
       const ind = r.indent ? Math.round(fs*0.55) : 0;
-      const lines = wrapLines(g, r.label, widthAt(y) - ind);
+      /* v290: long rows share the room (lineCap, above); one that would still run past
+         the box is cut to the lines that are left, ending in "…" — so the rows after
+         it are still there. */
+      let lines = wrapLines(g, r.label, widthAt(y) - ind);
+      if(r.kind !== "circle" && lines.length > lineCap) lines = clampLines(g, lines, lineCap, widthAt(y) - ind);
+      if(r.kind !== "circle" && y + lines.length*lh > floor){
+        const fit = Math.floor((floor - y) / lh);
+        if(fit >= 1) lines = clampLines(g, lines, fit, widthAt(y) - ind);
+      }
       /* A RING IS TALLER THAN ITS WORDS, above the baseline as well as below it. The
          rings grew to 0.86 of the face, so a one-line row is 1.72 of it — and the
          clearance has to be taken at the TOP too, or the first ring under a heading
@@ -31744,8 +31829,14 @@ function sheetLegendRows(shown){
          two sanitary, and a key that lists "Storm sewer" three times is the thing
          being escaped from. First spelling wins, order kept. */
       const seen = {}, names = [];
+      /* v290: inside "Existing features" every name saying "Existing …" again is
+         the group's own word twice — "Existing features — Storm sewer, Sanitary sewer"
+         reads the same at half the length, and the row has to fit the legend box. */
+      const gw = /^\s*(existing|proposed)\b/i.exec(String(gp.name || ""));
+      const lead = gw ? new RegExp("^" + gw[1] + "\\s+", "i") : null;
       mine.forEach(r=>{
-        const nm = legendTitle(r).trim();
+        let nm = legendTitle(r).trim();
+        if(lead && lead.test(nm)){ const s = nm.replace(lead, ""); if(s) nm = s.charAt(0).toUpperCase() + s.slice(1); }
         const k = nm.toLowerCase();
         if(!nm || seen[k]) return;
         seen[k] = 1; names.push(nm);
