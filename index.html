@@ -3441,7 +3441,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-05 · v287";
+const APP_BUILD  = "2026-12-05 · v288";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -6526,6 +6526,20 @@ function cadLblRender(){
         html:`<div class="cadlbl" style="font-size:${size}px;color:${q.color};opacity:${q.op.toFixed(2)};transform:translate(-50%,-50%) rotate(${q.ang.toFixed(1)}deg)">${esc(q.text)}</div>` }) }).addTo(labelLayer);
     });
   });
+}
+/* v288 — NO WHITE GRID OVER THE AIR PHOTO. Chris: "In the PDF, I see white lines in a
+   grid … sometimes I see it at a different scale. Sometimes it disappears." The tiles
+   were drawn at fractional pixel positions, so where two met mid-pixel each covered it
+   only partly and the white page showed through — a hairline baked into the picture,
+   which a PDF viewer shows at some zooms and smooths away at others. Each tile's edges
+   now land on whole device pixels, computed the same way for both neighbours, so they
+   meet exactly: no gap and no overlap. */
+function tileDraw(g, im, x, y, s){
+  let k = 1;
+  try{ const m = g.getTransform && g.getTransform(); if(m && m.a) k = Math.abs(m.a); }catch(e){}
+  const X0 = Math.round(x * k) / k, Y0 = Math.round(y * k) / k;
+  const X1 = Math.round((x + s) * k) / k, Y1 = Math.round((y + s) * k) / k;
+  g.drawImage(im, X0, Y0, X1 - X0, Y1 - Y0);
 }
 function cadTypeOfLayer(L2){ return cadTypeOf(cadLayerName(L2), !!L2.textOnly); }
 /* v287 — THE KEY SAYS WHAT A DRAWING LAYER IS, NOT WHAT THE CAD FILE CALLS IT.
@@ -28327,7 +28341,7 @@ async function runSingleExport(opt){
   let missing=0;
   tiles.forEach(({im,tx,ty})=>{
     if(!im){ missing++; return; }
-    g.drawImage(im,(tx*256-x0)*sc+offX,(ty*256-y0)*sc+offY,256*sc,256*sc);
+    tileDraw(g, im, (tx*256-x0)*sc+offX, (ty*256-y0)*sc+offY, 256*sc);
   });
   /* v226: the aerial faded as on screen (opt.aerialFade, 0–0.8, overrides). Over the
      photo only — road names, the site plan and everything after stay full strength. */
@@ -28335,7 +28349,7 @@ async function runSingleExport(opt){
   if(fadeA > 0){ g.fillStyle = `rgba(255,255,255,${fadeA})`; g.fillRect(fx, fy, fw, fh); }
   roadTiles.concat(placeTiles).forEach(({im,tx,ty,f})=>{
     f = f || 1;
-    if(im) g.drawImage(im,(tx*256*f-x0)*sc+offX,(ty*256*f-y0)*sc+offY,256*f*sc,256*f*sc);
+    if(im) tileDraw(g, im, (tx*256*f-x0)*sc+offX, (ty*256*f-y0)*sc+offY, 256*f*sc);
   });
 
   /* v225: THE SITE PLAN GOES ON THE PAPER. Chris: "On the one page maps … does this
@@ -29303,7 +29317,7 @@ async function drawKeyMap(g, x, y, w, h, opt){
   for(let tx=t0;tx<=t1;tx++) for(let ty=u0;ty<=u1;ty++)
     jobs.push(loadTile(url.replace("{z}",kz).replace("{x}",tx).replace("{y}",ty)).then(im=>({im,tx,ty})));
   (await Promise.all(jobs)).forEach(({im,tx,ty})=>{
-    if(im) g.drawImage(im, X(tx*256), Y(ty*256), 256*ks, 256*ks);
+    if(im) tileDraw(g, im, X(tx*256), Y(ty*256), 256*ks);
   });
   /* v240: ROAD NAMES ON THE KEY MAP, when asked for — over the aerial only; the
      street, topographic and OpenStreetMap bases carry their own. "Larger" draws the
@@ -29316,7 +29330,7 @@ async function drawKeyMap(g, x, y, w, h, opt){
     for(const [u2, set] of [[ROADS_URL, "road"], [PLACES_URL, "place"]])
       for(let tx=r0;tx<=r1;tx++) for(let ty=v0;ty<=v1;ty++)
         rj.push(loadTile(u2.replace("{z}",kzr).replace("{x}",tx).replace("{y}",ty), set, kzr, tx, ty).then(im=>({im,tx,ty})));
-    (await Promise.all(rj)).forEach(({im,tx,ty})=>{ if(im) g.drawImage(im, X(tx*side), Y(ty*side), side*ks, side*ks); });
+    (await Promise.all(rj)).forEach(({im,tx,ty})=>{ if(im) tileDraw(g, im, X(tx*side), Y(ty*side), side*ks); });
   }
 
   /* every sheet of the series, numbered */
