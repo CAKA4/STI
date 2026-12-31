@@ -1505,6 +1505,7 @@
         <button class="menuitem" onclick="document.getElementById('sitePdfInput').click()">Site plan<small class="msub"><span class="msep"> — </span>a PDF or image (placed by hand if it has no georeference)</small></button>
         <button class="menuitem" onclick="cadPick()">CAD drawing (DXF)<small class="msub"><span class="msep"> — </span>an engineer's site plan: pick its layers, place it</small></button>
         <button class="menuitem" onclick="document.getElementById('lineInput').click()">Fences &amp; protection lines from a layer</button>
+        <button class="menuitem" onclick="openLio()">🍁 Ontario layers<small class="msub"><span class="msep"> — </span>watercourses, wetlands, lots &amp; concessions, roads, contours… from the province</small></button>
       </div>
     </div>
 
@@ -1538,6 +1539,7 @@
         <div class="mini msubh" style="padding:2px 4px 6px">For the client</div>
         <button class="menuitem prime" onclick="emailPackage()">Download / email the deliverable package<small class="msub"><span class="msep"> — </span>the Excel workbook (report table and valuation), CSV, shapefile, GeoJSON, photos</small></button>
         <button class="menuitem" onclick="exportMapPDF()">Map of this view (PDF)</button>
+        <button class="menuitem" onclick="openGx()">🗺 Export for ArcGIS<small class="msub"><span class="msep"> — </span>GeoPackage of the layers you tick, photos, and a tool that makes the geodatabase</small></button>
         <button class="menuitem" onclick="openWorkReport()">Work completed report<small class="msub"><span class="msep"> — </span>PDF or CSV</small></button>
         <div id="outTpp" style="display:none">
         <div class="mini msubh" style="padding:10px 4px 6px">Tables — already in the assembled document</div>
@@ -2056,6 +2058,57 @@
   </div>
 </div>
 
+<div class="sheet" id="gxSheet">
+  <div class="sheet-inner">
+    <div class="grab"></div>
+    <h2>🗺 Export for ArcGIS</h2>
+    <div class="hint">One GeoPackage holding every layer you tick, with the tree photos and a small ArcGIS Pro tool.
+      In Pro: <b>Add Folder Connection</b> to the unzipped folder → expand <b>Tree_to_Geodatabase.pyt</b> → double-click
+      <b>Make geodatabase (with photos)</b>. You get a .gdb in NAD 1983 UTM with the photos attached to the trees. QGIS opens the .gpkg directly.</div>
+    <div class="btnrow" style="margin:6px 0"><button onclick="gxAll(true)">Tick all</button><button onclick="gxAll(false)">Clear all</button></div>
+    <div id="gxList"></div>
+    <label class="menuitem" style="display:flex;align-items:center;gap:10px;text-align:left;margin-top:8px">
+      <input type="checkbox" id="gxPhotos" onchange="gxPhotosSet(this.checked)" style="width:17px;height:17px;padding:0;flex:0 0 auto">
+      <span style="flex:1">Include the tree photos<small class="msub"><span class="msep"> — </span><span id="gxPhotoN"></span></small></span></label>
+    <div class="mini" id="gxStatus" style="margin:8px 0">—</div>
+    <div class="btnrow">
+      <button class="prime" onclick="gxMake()">⬇ Make the package</button>
+      <button onclick="closeGx()">Close</button>
+    </div>
+  </div>
+</div>
+<div class="sheet" id="rnSheet">
+  <div class="sheet-inner">
+    <div class="grab"></div>
+    <h2>✎ Road names</h2>
+    <div class="hint">The official names round this project's trees, as they will print on the plan. Untick one to leave it off; edit the wording to correct it. Kept for this project on this device.</div>
+    <div id="rnList"></div>
+    <div class="btnrow"><button class="prime" onclick="rnSave()">Save</button><button onclick="$('rnSheet').classList.remove('show')">Close</button></div>
+  </div>
+</div>
+<div class="sheet" id="lioSheet">
+  <div class="sheet-inner">
+    <div class="grab"></div>
+    <h2>🍁 Ontario layers</h2>
+    <div class="hint">Provincial reference layers from Land Information Ontario — the same ones the FRI Plot Card uses.
+      Each one is added to <b>Layers</b> under <b>Ontario layers</b>, where it can be renamed, recoloured, switched off,
+      shown in the legend and drawn on the plan like any other layer. Fetching again replaces it and keeps its look.</div>
+    <div id="lioList"></div>
+    <div class="map-field" style="margin:10px 0">
+      <label>Area</label>
+      <select id="lioArea" onchange="lioAreaSet(this.value)">
+        <option value="trees">This project's trees, and 200 m round them</option>
+        <option value="view">The map as shown now</option>
+      </select>
+    </div>
+    <div class="mini" id="lioStatus" style="margin:8px 0">—</div>
+    <div class="btnrow">
+      <button class="prime" onclick="lioFetchNow()">⬇ Fetch</button>
+      <button onclick="lioRemoveAll()">✕ Remove Ontario layers</button>
+      <button onclick="closeLio()">Close</button>
+    </div>
+  </div>
+</div>
 <div class="sheet" id="layersSheet">
   <div class="sheet-inner">
     <div class="grab"></div>
@@ -2372,6 +2425,12 @@
         <input type="checkbox" id="mapRoadBig" onchange="mapRoadsChanged()" style="width:17px;height:17px;padding:0;flex:0 0 auto">
         <span>Print the names larger, so they can be read on paper</span>
       </label>
+      <label style="margin-top:8px">Names from</label>
+      <select id="mapRoadSrc" onchange="rnSrcSet(this.value)">
+        <option value="esri">Esri map labels</option>
+        <option value="official">Official street names — Statistics Canada / Ontario Road Network, along each road</option>
+      </select>
+      <button type="button" id="rnEditBtn" style="margin-top:6px;display:none" onclick="openRn()">✎ Road names… — hide or reword a name for this project</button>
     </div>
     <div class="fld">
       <label>Key map scale</label>
@@ -3458,7 +3517,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-05 · v300";
+const APP_BUILD  = "2026-12-11 · v304";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -3466,7 +3525,7 @@ const APP_BUILD  = "2026-12-05 · v300";
    often than the backend does, so every app-only release would have told him the
    deployment was behind when it was perfectly current. Nagging somebody to redeploy
    for nothing is how a real "you need to deploy this" gets ignored. */
-const GS_EXPECTED = "2026-12-05 · v176";  // bump alongside the service-worker cache version
+const GS_EXPECTED = "2026-12-05 · v177";  // bump alongside the service-worker cache version
 
 const $ = id => document.getElementById(id);
 let STORE = null; try { STORE = window.localStorage; localStorage.setItem("_t","1"); localStorage.removeItem("_t"); } catch(e){ STORE=null; }
@@ -5671,6 +5730,621 @@ function refFeaturesOf(fc){
     }
   });
   return out;
+}
+
+/* ============ v302 — ONTARIO LAYERS (Land Information Ontario) ============
+   Chris (2026-12-05): "Can you incorporate some of the GIS layers that [the Plot Card] is using …
+   you could actually include all the provincial layers, as an option to illustrate on the map if
+   necessary." The same provincial services and layer list the FRI Plot Card uses (checked live there:
+   no key, GeoJSON, paged 1,000 at a time). Each layer that comes back becomes an ordinary REFERENCE
+   LAYER — so it is listed in Layers, can be renamed, recoloured, switched off, shown in the legend,
+   drawn on the plan and exported, with nothing new to learn. Fetching again replaces it, keeping
+   whatever name, colour and on/off it was given. Layer ids are looked up by NAME, because the
+   province renumbers them when it republishes. */
+const LIO_BASE = "https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/LIO_OPEN_DATA/";
+const LIO_ATTRIB = "Contains information licensed under the Open Government Licence – Ontario.";
+const LIO_LAYERS = [
+  {k:"roads",     label:"Roads (Ontario Road Network)", svc:"LIO_Open09", id:0,  name:"ORN Road Net Element",      fields:"OGF_ID,ROAD_ELEMENT_TYPE",                                      color:"#ffd54f", weight:2, on:false},
+  {k:"lots",      label:"Lots & concessions",           svc:"LIO_Open06", id:2,  name:"Lot Fabric Improved",       fields:"OGF_ID,LOT_IDENT,CONCESSION_IDENT,GEOGRAPHIC_TOWNSHIP_NAME",   color:"#ff8a65", weight:2, fill:0, on:false},
+  {k:"water",     label:"Watercourses",                 svc:"LIO_Open01", id:26, name:"OHN Watercourse",           fields:"OGF_ID,WATERCOURSE_TYPE,OFFICIAL_NAME_LABEL,PERMANENCY",        color:"#4fc3f7", weight:3, on:true},
+  {k:"waterbody", label:"Water bodies",                 svc:"LIO_Open01", id:25, name:"OHN Waterbody",             fields:"OGF_ID,WATERBODY_TYPE,OFFICIAL_NAME_LABEL,PERMANENCY",          color:"#29b6f6", weight:2, fill:35, on:true},
+  {k:"wetland",   label:"Wetlands",                     svc:"LIO_Open01", id:15, name:"Wetland With Significance", fields:"OGF_ID,WETLAND_TYPE,WETLAND_SIGNIFICANCE,EVALUATED_WETLAND_NAME", color:"#26a69a", weight:2, fill:30, on:true},
+  {k:"woodland",  label:"Woodland",                     svc:"LIO_Open07", id:29, name:"Wooded Area",               fields:"OGF_ID,WOODED_AREA_TYPE", off:0.00002,                          color:"#66bb6a", weight:1, fill:25, on:false},
+  {k:"contour",   label:"Contours",                     svc:"LIO_Open01", id:29, name:"Contour",                   fields:"OGF_ID,ELEVATION", off:0.00002,                                 color:"#bcaaa4", weight:1, on:false},
+  {k:"building",  label:"Buildings",                    svc:"LIO_Open01", id:34, name:"Building To Scale",         fields:"OGF_ID,BUILDING_TYPE",                                          color:"#e0e0e0", weight:1, fill:20, on:false}
+];
+const LIO_PAGE = 1000, LIO_MAX_PAGES = 25, LIO_TIMEOUT_MS = 20000, LIO_MARGIN_M = 200;
+let lioPick = {}; LIO_LAYERS.forEach(L_ => { lioPick[L_.k] = L_.on; });
+try{ Object.assign(lioPick, JSON.parse((STORE && STORE.getItem("st_liopick")) || "null") || {}); }catch(e){}
+let lioArea = "trees";
+try{ lioArea = (STORE && STORE.getItem("st_lioarea")) === "view" ? "view" : "trees"; }catch(e){}
+let lioBusy = false;
+
+function lioFetchJson_(url){
+  const once = () => new Promise((res, rej) => {
+    let ctl = null; try{ ctl = new AbortController(); }catch(e){}
+    const t = setTimeout(() => { try{ ctl && ctl.abort(); }catch(e){} rej(new Error("timed out")); }, LIO_TIMEOUT_MS);
+    fetch(url, ctl ? {signal:ctl.signal} : {}).then(r => { if(r && r.ok === false) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(j => { clearTimeout(t); if(j && j.error) rej(new Error(String((j.error && j.error.message) || "service error"))); else res(j); })
+      .catch(e => { clearTimeout(t); rej(e); });
+  });
+  return once().catch(() => once());                       // the service is sometimes slow: one more try
+}
+/* Layer ids by name, remembered for a month. */
+function lioResolve_(svc){
+  let memo = {}; try{ memo = JSON.parse((STORE && STORE.getItem("st_lioids")) || "{}") || {}; }catch(e){ memo = {}; }
+  const m = memo[svc]; if(m && m.at && Date.now() - m.at < 30 * 864e5 && m.map) return Promise.resolve(m.map);
+  return lioFetchJson_(LIO_BASE + svc + "/MapServer?f=json").then(j => {
+    const map = {}; ((j && j.layers) || []).forEach(x => { if(x && x.name != null) map[String(x.name).trim().toLowerCase()] = x.id; });
+    if(Object.keys(map).length){ memo[svc] = {at:Date.now(), map:map}; try{ STORE && STORE.setItem("st_lioids", JSON.stringify(memo)); }catch(e){} }
+    return map;
+  }).catch(() => (m && m.map) || {});
+}
+/* One layer for a box [w,s,e,n]. Pages until a page comes back empty, and drops duplicates on
+   OGF_ID — both seen in the Plot Card's live tests. */
+async function lioFetchLayer_(L_, bbox){
+  const ids = await lioResolve_(L_.svc), want = String(L_.name).toLowerCase();
+  const id = (ids && ids[want] != null) ? ids[want] : L_.id;
+  const seen = {}, feats = []; let ended = false;
+  for(let page = 0; page < LIO_MAX_PAGES; page++){
+    const q = ["geometry=" + bbox.join(","), "geometryType=esriGeometryEnvelope", "inSR=4326", "spatialRel=esriSpatialRelIntersects",
+      "outFields=" + L_.fields, "returnGeometry=true", "outSR=4326", "geometryPrecision=6", "orderByFields=OBJECTID",
+      "resultOffset=" + (page * LIO_PAGE), "resultRecordCount=" + LIO_PAGE, "f=geojson"];
+    if(L_.off) q.push("maxAllowableOffset=" + L_.off);
+    const j = await lioFetchJson_(LIO_BASE + L_.svc + "/MapServer/" + id + "/query?" + q.join("&"));
+    const fs = (j && Array.isArray(j.features)) ? j.features : null;
+    if(!fs) throw new Error("no features in the reply");
+    if(!fs.length){ ended = true; break; }
+    let fresh = 0;
+    fs.forEach(f => { const pr = (f && f.properties) || {};
+      const key = pr.OGF_ID != null ? "o" + pr.OGF_ID : (f.id != null ? "i" + f.id : "g" + JSON.stringify(f.geometry).slice(0, 200));
+      if(seen[key]) return; seen[key] = 1; fresh++; feats.push({type:"Feature", properties:pr, geometry:f.geometry}); });
+    if(!fresh){ ended = true; break; }
+  }
+  return {type:"FeatureCollection", features:feats, cut:!ended};
+}
+function lioPad_(b, m){ const lat = (b[1] + b[3]) / 2, dy = m / 111320, dx = m / (111320 * Math.max(0.2, Math.cos(lat * Math.PI / 180)));
+  return [+(b[0] - dx).toFixed(6), +(b[1] - dy).toFixed(6), +(b[2] + dx).toFixed(6), +(b[3] + dy).toFixed(6)]; }
+/* The box to ask for: this project's trees and 200 m round them, or the map as shown. */
+function lioBox_(area){
+  if(area !== "view"){
+    let w = 1/0, s = 1/0, e = -1/0, n = -1/0, k = 0;
+    visibleTrees().forEach(t => { const la = parseFloat(t.LAT), lo = parseFloat(t.LON); if(!isFinite(la) || !isFinite(lo)) return;
+      k++; if(lo < w) w = lo; if(lo > e) e = lo; if(la < s) s = la; if(la > n) n = la; });
+    if(k) return lioPad_([w, s, e, n], LIO_MARGIN_M);
+  }
+  if(!fmap) return null;
+  const b = fmap.getBounds();
+  return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(v => +v.toFixed(6));
+}
+/* A fetched collection into the reference layers, replacing an earlier fetch of the same layer
+   but keeping the name, colour, line and on/off it had been given. */
+function lioInstall_(L_, fc){
+  const id = "lio_" + L_.k, feats = refFeaturesOf(fc);
+  const was = refLayers.find(x => x.id === id);
+  const lay = { id:id, src:"lio:" + L_.k, name:L_.label, color:L_.color, weight:L_.weight || 2,
+                opacity:90, fill:L_.fill != null ? L_.fill : 10, visible:true, features:feats,
+                grp:"lio", grpName:"Ontario layers", credit:LIO_ATTRIB };
+  if(was){ layerStyleInto(lay, layerStyleOf(was)); lay.visible = was.visible !== false; lay.features = feats;
+           refLayers[refLayers.indexOf(was)] = lay; }
+  else refLayers.push(lay);
+  return feats.length;
+}
+function lioSay_(m){ const el = $("lioStatus"); if(el) el.innerHTML = m; }
+function lioRender_(){
+  const box = $("lioList"); if(!box) return;
+  box.innerHTML = LIO_LAYERS.map(L_ => {
+    const have = refLayers.find(x => x.id === "lio_" + L_.k);
+    return `<label class="menuitem" style="display:flex;align-items:center;gap:10px;text-align:left">
+      <input type="checkbox" ${lioPick[L_.k] ? "checked" : ""} onchange="lioPickSet('${L_.k}',this.checked)" style="width:17px;height:17px;padding:0;flex:0 0 auto">
+      <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${L_.color};flex:0 0 auto"></span>
+      <span style="flex:1">${esc(L_.label)}${have ? `<small class="msub"><span class="msep"> — </span>on the map, ${have.features.length} feature${have.features.length === 1 ? "" : "s"}</small>` : ""}</span></label>`;
+  }).join("");
+  const a = $("lioArea"); if(a) a.value = lioArea;
+}
+function lioPickSet(k, on){ lioPick[k] = !!on; try{ STORE && STORE.setItem("st_liopick", JSON.stringify(lioPick)); }catch(e){} }
+function lioAreaSet(v){ lioArea = v === "view" ? "view" : "trees"; try{ STORE && STORE.setItem("st_lioarea", lioArea); }catch(e){} }
+function openLio(){ closeMenu(); lioRender_(); lioSay_("Choose the layers, then <b>Fetch</b>. They are added to <i>Layers</i> under <b>Ontario layers</b>."); $("lioSheet").classList.add("show"); }
+function closeLio(){ $("lioSheet").classList.remove("show"); }
+async function lioFetchNow(){
+  if(lioBusy) return;
+  const want = LIO_LAYERS.filter(L_ => lioPick[L_.k]);
+  if(!want.length){ toast("Tick at least one layer", true); return; }
+  if(isOffline()){ toast("No signal — the provincial layers need a connection", true); return; }
+  const bbox = lioBox_(lioArea);
+  if(!bbox){ toast("Open the map first", true); return; }
+  lioBusy = true;
+  const done = [], failed = [], cut = [], none = [];
+  try{
+    for(const L_ of want){
+      lioSay_(`Fetching <b>${esc(L_.label)}</b> from the province…`);
+      try{ const fc = await lioFetchLayer_(L_, bbox);
+        if(!(fc.features || []).length){ none.push(L_.label); continue; }      // nothing here: no empty row in Layers
+        const n = lioInstall_(L_, fc); done.push(L_.label + " (" + n + ")"); if(fc.cut) cut.push(L_.label); }
+      catch(e){ failed.push(L_.label); }
+    }
+    if(done.length){ persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend(); }
+    lioRender_();
+    lioSay_((done.length ? "Added: " + esc(done.join(", ")) + "." : "Nothing came back.") +
+      (none.length ? `<br>None in this area: ${esc(none.join(", "))}.` : "") +
+      (cut.length ? `<br>${esc(cut.join(", "))}: stopped at ${LIO_PAGE * LIO_MAX_PAGES} features — use a smaller area (<i>The map as shown now</i>, zoomed in).` : "") +
+      (failed.length ? `<br><span style="color:#ffb74d">The province did not answer for ${esc(failed.join(", "))} — try again in a minute.</span>` : "") +
+      `<br><small>${esc(LIO_ATTRIB)}</small>`);
+    toast(done.length ? `Ontario layers: ${done.length} added` : (failed.length ? "The province did not answer — try again" : "None of those layers has anything in this area"), !done.length && failed.length > 0);
+  } finally { lioBusy = false; }
+}
+function lioRemoveAll(){
+  const ids = refLayers.filter(x => x.grp === "lio").map(x => x.id); if(!ids.length){ toast("No Ontario layers on the map"); return; }
+  if(removeRefLayers(ids, ids.length === 1 ? "the Ontario layer" : "the " + ids.length + " Ontario layers")) lioRender_();
+}
+
+/* ============ v303 — OFFICIAL ROAD NAMES ON THE PLAN ============
+   Chris (2026-12-05), choosing from the FRI Plot Card: "Road names on the plan". The Plot Card's
+   names: Statistics Canada's Road Network File (2025, then 2023), and when StatCan does not answer,
+   the Ontario Road Network's official street names. Written in capitals with the type spelled out
+   ("CENTRE STREET EAST") and laid along the road, instead of Esri's label tiles, which print small
+   and sometimes abbreviated. Names can be hidden or reworded per project (✎ Road names…). If no
+   name can be looked up, the plan falls back to Esri's labels and says so — a plan is never left
+   with no street names at all. */
+const RN_SERVICES = ["https://geo.statcan.gc.ca/geo_wa/rest/services/2025/lrnf000r25s_e/MapServer",
+                     "https://geo.statcan.gc.ca/geo_wa/rest/services/2023/lrnf000r23s_e/MapServer"];
+const RN_LAYERS = [0, 1, 2, 3, 4];
+const RN_TYPE = {RD:"ROAD",ST:"STREET",AVE:"AVENUE",AV:"AVENUE",DR:"DRIVE",CRES:"CRESCENT",CR:"CRESCENT",CRT:"COURT",CT:"COURT",LANE:"LANE",LN:"LANE",
+  TRAIL:"TRAIL",TRL:"TRAIL",LINE:"LINE",CONC:"CONCESSION",SDRD:"SIDEROAD",SIDERD:"SIDEROAD",HWY:"HIGHWAY",BLVD:"BOULEVARD",PL:"PLACE",CIR:"CIRCLE",
+  CIRCT:"CIRCLE",TERR:"TERRACE",PKY:"PARKWAY",PKWY:"PARKWAY",SQ:"SQUARE",TLINE:"TOWNLINE",TOWNLINE:"TOWNLINE",GATE:"GATE",WAY:"WAY",RTE:"ROUTE",
+  ROW:"ROW",HTS:"HEIGHTS",GDNS:"GARDENS",GRV:"GROVE",HILL:"HILL",PT:"POINT",RG:"RANGE",RANG:"RANGE",CLOSE:"CLOSE",ACCESS:"ACCESS",FWY:"FREEWAY",EXPY:"EXPRESSWAY"};
+const RN_DIR = {N:"NORTH",S:"SOUTH",E:"EAST",W:"WEST",NE:"NORTHEAST",NW:"NORTHWEST",SE:"SOUTHEAST",SW:"SOUTHWEST"};
+const RN_CREDIT_STATCAN = "Road names: Statistics Canada Road Network File (Statistics Canada Open Licence)";
+const RN_CREDIT_ORN = "Road names: Ontario Road Network (Open Government Licence – Ontario)";
+let rnSrc = "esri";
+try{ rnSrc = (STORE && STORE.getItem("st_rnsrc")) === "official" ? "official" : "esri"; }catch(e){}
+function rnSrcSet(v){ rnSrc = v === "official" ? "official" : "esri"; try{ STORE && STORE.setItem("st_rnsrc", rnSrc); }catch(e){}
+  const b = $("rnEditBtn"); if(b) b.style.display = rnSrc === "official" ? "" : "none"; }
+/* "Pollock" + "RD" → "POLLOCK ROAD"; "48" + "HWY" → "HIGHWAY 48"; "5" + "CONC" → "CONCESSION 5". */
+function rnName_(pr){
+  const n = String(pr && pr.NAME || "").trim(), t0 = String(pr && pr.TYPE || "").trim().toUpperCase(), d0 = String(pr && pr.DIR || "").trim().toUpperCase();
+  if(!n) return "";
+  const t = RN_TYPE[t0] || t0, d = RN_DIR[d0] || d0;
+  const core = /^\d+[A-Z]?$/i.test(n) && t ? (t + " " + n) : (n + (t ? " " + t : ""));
+  return (core + (d ? " " + d : "")).replace(/\s+/g, " ").toUpperCase();
+}
+/* ORN's FULL_STREET_NAME ("Centre St E") into the same form. */
+function rnOrnName_(s){ const w = String(s || "").trim().replace(/\s+/g, " ").toUpperCase().split(" ").filter(Boolean); if(!w.length) return "";
+  let d = ""; const last = () => w[w.length - 1];
+  if(w.length > 1 && RN_DIR[last()]) d = RN_DIR[w.pop()]; else if(w.length > 1 && /^(NORTH|SOUTH|EAST|WEST)$/.test(last())) d = w.pop();
+  if(w.length > 1 && RN_TYPE[last()]) w[w.length - 1] = RN_TYPE[last()];
+  return (w.join(" ") + (d ? " " + d : "")).trim(); }
+/* GeoJSON line geometry → lines of [lat, lon]. */
+function rnLines_(g){
+  if(!g) return [];
+  const one = l => (l || []).map(c => [+(+c[1]).toFixed(6), +(+c[0]).toFixed(6)]).filter(q => isFinite(q[0]) && isFinite(q[1]));
+  if(g.type === "LineString") return [one(g.coordinates)];
+  if(g.type === "MultiLineString") return (g.coordinates || []).map(one);
+  return [];
+}
+async function rnStatCan_(layer, bbox){
+  const q = "/" + layer + "/query?geometry=" + bbox.join(",") + "&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=NAME,TYPE,DIR&returnGeometry=true&outSR=4326&geometryPrecision=6&f=geojson";
+  let last = null;
+  for(const base of RN_SERVICES){ for(let k = 0; k < 2; k++){
+    try{ const j = await lioFetchJson_(base + q); if(j && Array.isArray(j.features)) return j.features; last = new Error("no features"); break; }
+    catch(e){ last = e; } } }
+  throw last || new Error("StatCan did not answer");
+}
+async function rnOrn_(bbox){
+  const ids = await lioResolve_("LIO_Open09"), tid = (nm, d) => (ids && ids[nm] != null) ? ids[nm] : d;
+  const def = LIO_LAYERS.find(x => x.k === "roads");
+  const fc = await lioFetchLayer_(Object.assign({}, def, {fields:"OGF_ID", off:0}), bbox);
+  const geo = {}; (fc.features || []).forEach(f => { const id = (f.properties || {}).OGF_ID; if(id != null && f.geometry) geo[String(Math.round(+id))] = f.geometry; });
+  const all = Object.keys(geo).filter(k => /^\d+$/.test(k)), name = {};
+  for(const t of [tid("orn official street name", 7), tid("orn address info", 1)]){ const left = all.filter(k => !name[k]);
+    for(let i = 0; i < left.length; i += 150){
+      const q = ["where=" + encodeURIComponent("ORN_ROAD_NET_ELEMENT_ID IN (" + left.slice(i, i + 150).join(",") + ")"), "outFields=ORN_ROAD_NET_ELEMENT_ID,FULL_STREET_NAME", "returnGeometry=false", "f=json"];
+      let j = null; try{ j = await lioFetchJson_(LIO_BASE + "LIO_Open09/MapServer/" + t + "/query?" + q.join("&")); }catch(e){ break; }
+      ((j && j.features) || []).forEach(r => { const a = (r && r.attributes) || {}, k = String(Math.round(+a.ORN_ROAD_NET_ELEMENT_ID)), n = String(a.FULL_STREET_NAME || "").trim(); if(n && !name[k]) name[k] = n; }); } }
+  return all.filter(k => name[k]).map(k => ({ name:rnOrnName_(name[k]), geometry:geo[k] }));
+}
+/* The named roads in a box [w,s,e,n], merged by name: {roads:[{name, lines}], src:"statcan"|"orn"|""}.
+   Remembered for the session, so a series of sheets asks once per area. */
+const rnMemo = {};
+async function rnRoadsFor_(bbox){
+  const key = bbox.map(v => (+v).toFixed(4)).join(",");
+  for(const k in rnMemo){ const m = rnMemo[k]; if(m.bbox[0] <= bbox[0] && m.bbox[1] <= bbox[1] && m.bbox[2] >= bbox[2] && m.bbox[3] >= bbox[3]) return m.out; }
+  if(isOffline()) return { roads:[], src:"", why:"no signal" };
+  const by = {}; let failed = 0;
+  await Promise.all(RN_LAYERS.map(async L => { try{ (await rnStatCan_(L, bbox)).forEach(f => { const nm = rnName_(f.properties || {}); if(!nm) return;
+      const r = by[nm] || (by[nm] = { name:nm, lines:[] }); rnLines_(f.geometry).forEach(l => { if(l.length > 1) r.lines.push(l); }); }); }catch(e){ failed++; } }));
+  let out;
+  if(failed === RN_LAYERS.length){
+    let orn = []; try{ orn = await rnOrn_(bbox); }catch(e){ orn = []; }
+    const ob = {}; orn.forEach(f => { if(!f.name) return; const r = ob[f.name] || (ob[f.name] = { name:f.name, lines:[] }); rnLines_(f.geometry).forEach(l => { if(l.length > 1) r.lines.push(l); }); });
+    const roads = Object.values(ob).filter(r => r.lines.length).sort((a, b) => a.name.localeCompare(b.name));
+    out = roads.length ? { roads, src:"orn" } : { roads:[], src:"", why:"neither Statistics Canada nor the Ontario Road Network answered" };
+  } else out = { roads:Object.values(by).filter(r => r.lines.length).sort((a, b) => a.name.localeCompare(b.name)), src:"statcan" };
+  if(out.src) rnMemo[key] = { bbox:bbox.slice(), out };
+  return out;
+}
+/* Per project: names hidden or reworded. { "CENTRE STREET EAST": {hide:true} | {text:"CENTRE ST. E."} } */
+function rnUserKey_(){ return "st_rn_" + String(currentProject() || "all").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+function rnUser_(){ try{ return JSON.parse((STORE && STORE.getItem(rnUserKey_())) || "null") || {}; }catch(e){ return {}; } }
+function rnUserSet_(u){ try{ STORE && STORE.setItem(rnUserKey_(), JSON.stringify(u || {})); }catch(e){} }
+function rnApply_(roads){ const u = rnUser_(); return roads.map(r => { const ov = u[r.name] || {}; return ov.hide ? null : { text:String(ov.text || r.name).toUpperCase(), lines:r.lines }; }).filter(Boolean); }
+/* Lay each name along its longest stretch inside the frame, at the middle (or the nearest place
+   that is clear), turned to the road and kept upright, white with a dark halo over the photo. */
+function rnDrawOnPlan_(g, P, frame, roads, px){
+  const [X0, Y0, X1, Y1] = [frame[0] + 6, frame[1] + 6, frame[2] - 6, frame[3] - 6], boxes = []; let drawn = 0;
+  g.font = `700 ${px}px Arial, Helvetica, sans-serif`;
+  const clip = (a, b) => { let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1];
+    for(const [pp, qq] of [[-dx, a[0] - X0], [dx, X1 - a[0]], [-dy, a[1] - Y0], [dy, Y1 - a[1]]]){ if(pp === 0){ if(qq < 0) return null; continue; } const r = qq / pp; if(pp < 0){ if(r > t1) return null; if(r > t0) t0 = r; } else { if(r < t0) return null; if(r < t1) t1 = r; } }
+    return [[a[0] + t0 * dx, a[1] + t0 * dy], [a[0] + t1 * dx, a[1] + t1 * dy], t1 < 1]; };
+  const put = (text, x, y, ang) => {
+    if(ang > Math.PI / 2) ang -= Math.PI; if(ang < -Math.PI / 2) ang += Math.PI;
+    const w = g.measureText(text).width + px * 0.4, h = px * 1.3;
+    const cw = Math.abs(Math.cos(ang)) * w + Math.abs(Math.sin(ang)) * h, ch = Math.abs(Math.sin(ang)) * w + Math.abs(Math.cos(ang)) * h;
+    const bx = { x:x - cw / 2, y:y - ch / 2, w:cw, h:ch };
+    if(bx.x < X0 || bx.y < Y0 || bx.x + bx.w > X1 || bx.y + bx.h > Y1) return false;
+    if(boxes.some(a => bx.x < a.x + a.w && bx.x + bx.w > a.x && bx.y < a.y + a.h && bx.y + bx.h > a.y)) return false;
+    boxes.push(bx);
+    g.save(); g.translate(x, y); g.rotate(ang); g.textAlign = "center"; g.textBaseline = "middle";
+    g.lineJoin = "round"; g.lineWidth = Math.max(2, px * 0.22); g.strokeStyle = "rgba(0,0,0,0.85)"; g.strokeText(text, 0, 0);
+    g.fillStyle = "#ffffff"; g.fillText(text, 0, 0); g.restore(); drawn++; return true;
+  };
+  roads.forEach(r => {
+    let best = null, bestLen = 0;
+    r.lines.forEach(l => { let run = []; const flush = () => { if(run.length > 1){ let L = 0; for(let i = 1; i < run.length; i++) L += Math.hypot(run[i][0] - run[i-1][0], run[i][1] - run[i-1][1]); if(L > bestLen){ bestLen = L; best = run; } } run = []; };
+      for(let i = 1; i < l.length; i++){ const c = clip(P(l[i-1][0], l[i-1][1]), P(l[i][0], l[i][1])); if(!c){ flush(); continue; }
+        if(!run.length) run.push(c[0]); else { const last = run[run.length - 1]; if(Math.hypot(last[0] - c[0][0], last[1] - c[0][1]) > 0.5){ flush(); run.push(c[0]); } }
+        run.push(c[1]); if(c[2]) flush(); }
+      flush(); });
+    if(!best) return;
+    const tw = g.measureText(r.text).width;
+    if(bestLen < tw * 0.8) return;                      // too short a stretch to carry the name
+    const at = d => { let acc = 0; for(let i = 1; i < best.length; i++){ const s = Math.hypot(best[i][0] - best[i-1][0], best[i][1] - best[i-1][1]); if(acc + s >= d){ const t = s ? (d - acc) / s : 0; return [best[i-1][0] + (best[i][0] - best[i-1][0]) * t, best[i-1][1] + (best[i][1] - best[i-1][1]) * t]; } acc += s; } return best[best.length - 1]; };
+    for(const f of [0.5, 0.35, 0.65, 0.2, 0.8]){ const mid = bestLen * f, p = at(mid), p0 = at(Math.max(0, mid - tw / 2)), p1 = at(Math.min(bestLen, mid + tw / 2));
+      if(put(r.text, p[0], p[1], Math.atan2(p1[1] - p0[1], p1[0] - p0[0]))) break; }
+  });
+  return drawn;
+}
+/* ---- ✎ Road names… : the names found round this project's trees, each one shown/hidden and editable ---- */
+async function openRn(){
+  $("rnSheet").classList.add("show");
+  const box = $("rnList"); box.innerHTML = `<div class="mini">Looking up road names…</div>`;
+  const bbox = (typeof lioBox_ === "function") ? lioBox_("trees") : null;
+  if(!bbox){ box.innerHTML = `<div class="mini">Open the map first.</div>`; return; }
+  const r = await rnRoadsFor_(bbox);
+  const u = rnUser_();
+  rnShown = r.roads.map(x => x.name);
+  box.innerHTML = (r.roads.length ? r.roads.map((x, i) => { const ov = u[x.name] || {};
+      return `<label class="menuitem" style="display:flex;align-items:center;gap:8px;text-align:left">
+        <input type="checkbox" id="rnShow${i}" ${ov.hide ? "" : "checked"} style="width:17px;height:17px;padding:0;flex:0 0 auto">
+        <input type="text" id="rnText${i}" value="${esc(ov.text || x.name)}" style="flex:1;min-width:0"></label>`; }).join("")
+      : `<div class="mini">No named roads found round this project's trees${r.why ? " — " + esc(r.why) : ""}.</div>`) +
+    (r.src ? `<div class="mini" style="margin-top:6px">${esc(r.src === "orn" ? RN_CREDIT_ORN : RN_CREDIT_STATCAN)}</div>` : "");
+}
+let rnShown = [];
+function rnSave(){
+  const u = rnUser_();
+  rnShown.forEach((nm, i) => { const s = $("rnShow" + i), t = $("rnText" + i); if(!s || !t) return;
+    const txt = String(t.value || "").trim().toUpperCase(), o = {};
+    if(!s.checked) o.hide = true; if(txt && txt !== nm) o.text = txt;
+    if(Object.keys(o).length) u[nm] = o; else delete u[nm]; });
+  rnUserSet_(u); $("rnSheet").classList.remove("show"); toast("Road names saved for this project");
+}
+
+/* gpkg-writer.js — write an OGC GeoPackage (.gpkg) in the browser, on a phone, with no server.
+   Taken from the FRI Plot Card's "Export for ArcGIS" (Silv-Econ, v488 → v558), made standalone for the Tree Card.
+   ArcGIS Pro, QGIS and GDAL read the result directly; Tree_to_Geodatabase.pyt (beside this file) turns it into a file
+   geodatabase in ArcGIS Pro, projected to NAD 1983 UTM, with the photos as attachments.
+
+   Needs sql.js (SQLite compiled to WebAssembly). It is loaded from jsDelivr the first time it is needed and cached by the
+   browser; pin the version — 1.13.0 is the one the Plot Card has used since Nov 2026.
+
+   Use:
+     const SQL = await GPKG.load();
+     const bytes = GPKG.write(SQL, [
+       { name:"trees", title:"Street trees", gtype:"POINT",
+         cols:["TREE_ID","SPECIES","DBH_CM","CONDITION","PHOTO_KEY"],
+         rows:[ { g:{t:"POINT", c:[43.59,-79.64]}, v:{TREE_ID:"T-001", SPECIES:"Acer saccharum", DBH_CM:34, CONDITION:"Good", PHOTO_KEY:"T-001"} } ] }
+     ]);
+     // bytes is a Uint8Array: put it in a zip (JSZip) or a Blob and download / share it.
+
+   Geometry: {t, c} with coordinates as [lat, lon] (the order Leaflet uses), WGS 84 (EPSG:4326):
+     POINT            c = [lat, lon]
+     LINESTRING       c = [[lat,lon], …]
+     POLYGON          c = [ring, hole, …]            ring = [[lat,lon], …] (closed for you)
+     MULTILINESTRING  c = [line, line, …]
+     MULTIPOLYGON     c = [polygon, polygon, …]
+   A row with g:null is stored with no geometry.
+
+   Field types: a column whose every filled value is a plain number becomes REAL; anything else TEXT. A number with a
+   leading zero ("007") or more than 17 characters stays TEXT. Field names are made safe for ArcGIS and QGIS (letters,
+   digits, _; not starting with a digit; ≤ 60 characters; not fid/geom/objectid/shape…; no duplicates). Layer names: use
+   lower-case letters, digits and _ ("trees", "work_areas"). Empty layers are left out. */
+(function (root) {
+  const SQL_VER = "1.13.0", SQL_BASE = "https://cdn.jsdelivr.net/npm/sql.js@" + SQL_VER + "/dist/";
+  let _sql = null;
+  function load() {
+    if (_sql) return _sql;
+    _sql = new Promise((res, rej) => {
+      const go = () => { try { root.initSqlJs({ locateFile: f => SQL_BASE + f }).then(res, rej); } catch (e) { rej(e); } };
+      if (typeof root.initSqlJs === "function") return go();
+      if (typeof document === "undefined") return rej(new Error("no initSqlJs and no page to load it into"));
+      const s = document.createElement("script"); s.src = SQL_BASE + "sql-wasm.js"; s.onload = go;
+      s.onerror = () => rej(new Error("could not load the GeoPackage writer (no connection?)")); document.head.appendChild(s);
+    });
+    _sql.catch(() => { _sql = null; });
+    return _sql;
+  }
+  /* little-endian WKB; x = lon, y = lat */
+  function wkb(g) {
+    const parts = []; let n = 0;
+    const u8 = b => { parts.push(["u8", b]); n += 1; }, u32 = v => { parts.push(["u32", v]); n += 4; }, f64 = v => { parts.push(["f64", v]); n += 8; };
+    const pt = q => { f64(+q[1]); f64(+q[0]); };
+    const ring = r => { const c = r.slice(), a = c[0], z = c[c.length - 1]; if (a[0] !== z[0] || a[1] !== z[1]) c.push(a); u32(c.length); c.forEach(pt); };
+    const geom = (t, c) => { u8(1);
+      if (t === "POINT") { u32(1); pt(c); }
+      else if (t === "LINESTRING") { u32(2); u32(c.length); c.forEach(pt); }
+      else if (t === "POLYGON") { u32(3); u32(c.length); c.forEach(ring); }
+      else if (t === "MULTILINESTRING") { u32(5); u32(c.length); c.forEach(l => geom("LINESTRING", l)); }
+      else if (t === "MULTIPOLYGON") { u32(6); u32(c.length); c.forEach(p => geom("POLYGON", p)); }
+      else throw new Error("unknown geometry type " + t); };
+    geom(g.t, g.c);
+    const out = new Uint8Array(n), dv = new DataView(out.buffer); let o = 0;
+    parts.forEach(p => { if (p[0] === "u8") { dv.setUint8(o, p[1]); o += 1; } else if (p[0] === "u32") { dv.setUint32(o, p[1], true); o += 4; } else { dv.setFloat64(o, p[1], true); o += 8; } });
+    return out;
+  }
+  function allPts(g) { return g.t === "POINT" ? [g.c] : g.t === "LINESTRING" ? g.c : (g.t === "POLYGON" || g.t === "MULTILINESTRING") ? [].concat(...g.c) : [].concat(...g.c.map(p => [].concat(...p))); }
+  /* GeoPackage geometry blob: "GP" header, version 0, flags (little-endian; envelope for anything but a point), SRS 4326, then WKB */
+  function blob(g) {
+    if (!g) return null;
+    const w = wkb(g), point = g.t === "POINT", h = point ? 8 : 40, out = new Uint8Array(h + w.length), dv = new DataView(out.buffer);
+    out[0] = 0x47; out[1] = 0x50; out[2] = 0; out[3] = point ? 1 : 3; dv.setInt32(4, 4326, true);
+    if (!point) { let x0 = 1 / 0, x1 = -1 / 0, y0 = 1 / 0, y1 = -1 / 0;
+      allPts(g).forEach(q => { x0 = Math.min(x0, +q[1]); x1 = Math.max(x1, +q[1]); y0 = Math.min(y0, +q[0]); y1 = Math.max(y1, +q[0]); });
+      dv.setFloat64(8, x0, true); dv.setFloat64(16, x1, true); dv.setFloat64(24, y0, true); dv.setFloat64(32, y1, true); }
+    out.set(w, h); return out;
+  }
+  function fieldNames(cols) {
+    const used = { fid: 1, geom: 1, objectid: 1, shape: 1, shape_length: 1, shape_area: 1, globalid: 1 };
+    return cols.map(c => { let n = String(c).replace(/[^A-Za-z0-9_]/g, "_").replace(/^_+|_+$/g, "") || "F"; if (/^\d/.test(n)) n = "F_" + n; n = n.slice(0, 60);
+      let m = n, k = 1; while (used[m.toLowerCase()]) m = n.slice(0, 56) + "_" + (k++); used[m.toLowerCase()] = 1; return m; });
+  }
+  function colType(vals) {
+    let any = false;
+    for (const v of vals) { if (v == null || v === "") continue; any = true; const s = String(v).trim();
+      if (!/^-?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) || /^-?0\d/.test(s) || s.length > 17) return "TEXT"; }
+    return any ? "REAL" : "TEXT";
+  }
+  const WKT4326 = 'GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4326"]]';
+  /* layers: [{name, title, desc, gtype, cols:[…], rows:[{g, v:{col:value}}]}] → Uint8Array */
+  function write(SQL, layers) {
+    const db = new SQL.Database();
+    db.run("PRAGMA application_id=1196444487; PRAGMA user_version=10300;");      /* "GPKG", version 1.3 */
+    db.run("CREATE TABLE gpkg_spatial_ref_sys (srs_name TEXT NOT NULL, srs_id INTEGER NOT NULL PRIMARY KEY, organization TEXT NOT NULL, organization_coordsys_id INTEGER NOT NULL, definition TEXT NOT NULL, description TEXT);");
+    db.run("INSERT INTO gpkg_spatial_ref_sys VALUES ('Undefined cartesian SRS',-1,'NONE',-1,'undefined','undefined cartesian coordinate reference system'),('Undefined geographic SRS',0,'NONE',0,'undefined','undefined geographic coordinate reference system'),('WGS 84 geodetic',4326,'EPSG',4326,?,'longitude/latitude coordinates in decimal degrees on the WGS 84 spheroid');", [WKT4326]);
+    db.run("CREATE TABLE gpkg_contents (table_name TEXT NOT NULL PRIMARY KEY, data_type TEXT NOT NULL, identifier TEXT UNIQUE, description TEXT DEFAULT '', last_change DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), min_x DOUBLE, min_y DOUBLE, max_x DOUBLE, max_y DOUBLE, srs_id INTEGER, CONSTRAINT fk_gc_r_srs_id FOREIGN KEY (srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id));");
+    db.run("CREATE TABLE gpkg_geometry_columns (table_name TEXT NOT NULL, column_name TEXT NOT NULL, geometry_type_name TEXT NOT NULL, srs_id INTEGER NOT NULL, z TINYINT NOT NULL, m TINYINT NOT NULL, CONSTRAINT pk_geom_cols PRIMARY KEY (table_name, column_name), CONSTRAINT uk_gc_table_name UNIQUE (table_name), CONSTRAINT fk_gc_tn FOREIGN KEY (table_name) REFERENCES gpkg_contents(table_name), CONSTRAINT fk_gc_srs FOREIGN KEY (srs_id) REFERENCES gpkg_spatial_ref_sys (srs_id));");
+    layers.forEach(L => {
+      if (!L.rows || !L.rows.length) return;
+      const names = fieldNames(L.cols), types = L.cols.map(c => colType(L.rows.map(r => r.v[c])));
+      db.run(`CREATE TABLE "${L.name}" (fid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, geom ${L.gtype}` + names.map((n, i) => `, "${n}" ${types[i]}`).join("") + ");");
+      let x0 = 1 / 0, x1 = -1 / 0, y0 = 1 / 0, y1 = -1 / 0;
+      L.rows.forEach(r => { if (r.g) allPts(r.g).forEach(q => { x0 = Math.min(x0, +q[1]); x1 = Math.max(x1, +q[1]); y0 = Math.min(y0, +q[0]); y1 = Math.max(y1, +q[0]); }); });
+      if (!isFinite(x0)) { x0 = x1 = y0 = y1 = null; }
+      db.run("INSERT INTO gpkg_contents (table_name,data_type,identifier,description,min_x,min_y,max_x,max_y,srs_id) VALUES (?,?,?,?,?,?,?,?,4326);", [L.name, "features", L.title || L.name, L.desc || "", x0, y0, x1, y1]);
+      db.run("INSERT INTO gpkg_geometry_columns VALUES (?,?,?,4326,0,0);", [L.name, "geom", L.gtype]);
+      const st = db.prepare(`INSERT INTO "${L.name}" (geom` + names.map(n => `, "${n}"`).join("") + ") VALUES (?" + names.map(() => ",?").join("") + ");");
+      db.run("BEGIN;");
+      L.rows.forEach(r => { st.run([blob(r.g)].concat(L.cols.map((c, i) => { const v = r.v[c]; if (v == null || v === "") return null; return types[i] === "REAL" ? +v : String(v); }))); });
+      db.run("COMMIT;"); st.free();
+    });
+    const out = db.export(); db.close(); return out;
+  }
+  /* the match table ArcGIS's Add Attachments reads: one row per photo, PHOTO_KEY → the file name in photos/ */
+  function photoCsv(pairs) { const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+    return "PHOTO_KEY,PHOTO\r\n" + pairs.map(p => q(p.key) + "," + q(p.file)).join("\r\n") + "\r\n"; }
+  function safeName(n) { return String(n || "photo.jpg").replace(/[^A-Za-z0-9_.\-]/g, "-").slice(0, 120); }
+  const GPKG = { load, write, photoCsv, safeName, fieldNames, colType, _wkb: wkb, _blob: blob };
+  if (typeof module !== "undefined" && module.exports) module.exports = GPKG; else root.GPKG = GPKG;
+})(typeof globalThis !== "undefined" ? globalThis : window);   // the page itself (window === globalThis in a browser)
+/* ============ v304 — EXPORT FOR ARCGIS: GEOPACKAGE + GEODATABASE TOOL ============
+   Chris (2026-12-11): "I would like you to add a geo package so we can create a geo database for
+   ArcGIS Pro … I would also like the ability to add specific layers that may be shown on the
+   mapping system, such as some of the engineering layers. So I'd like to be able to check box the
+   different layers I'd like included."
+   From the FRI Plot Card's Export for ArcGIS (his hand-over kit, gpkg-writer.js + Tree_to_Geodatabase.pyt,
+   in use since Nov 2026). A phone cannot write Esri's .gdb, so the app writes an open GeoPackage —
+   every ticked layer in one file, WGS 84 — and puts beside it, in one zip, the photos, a match table
+   and a small ArcGIS Pro toolbox. In Pro: Add Folder Connection → double-click "Make geodatabase
+   (with photos)" → a .gdb in NAD 1983 UTM with the photos attached to the trees.
+   The layers are offered with tick boxes: the trees, their protection zones and crowns, each kind of
+   protection work, the work area, the plantings, and every layer on the map — engineering drawings,
+   Ontario layers, anything imported. The ticks are remembered per project. */
+/* The toolbox is Tree_to_Geodatabase.pyt from the kit, verbatim, kept as base64 (UTF-8) so its Python
+   is not read as this page's code. */
+const GX_PYT_B64 = "IyAtKi0gY29kaW5nOiB1dGYtOCAtKi0KIiIiVHJlZSBDYXJkIC0+IGZpbGUgZ2VvZGF0YWJhc2UsIHdpdGggdGhlIHBob3RvcyBhcyBhdHRhY2htZW50cy4KClB1dCB0aGlzIHRvb2xib3ggaW4gdGhlIHNhbWUgZm9sZGVyIGFzIHRoZSBUcmVlIENhcmQncyBHZW9QYWNrYWdlICguZ3BrZyksIHRoZSBwaG90b3MvIGZvbGRlciBhbmQgdGhlCnBob3Rvc188bGF5ZXI+LmNzdiBtYXRjaCB0YWJsZXMuIEluIEFyY0dJUyBQcm86IENhdGFsb2cgPiBBZGQgRm9sZGVyIENvbm5lY3Rpb24gdG8gdGhhdCBmb2xkZXIsIGV4cGFuZAp0aGlzIHRvb2xib3ggYW5kIGRvdWJsZS1jbGljayAiTWFrZSBnZW9kYXRhYmFzZSAod2l0aCBwaG90b3MpIi4KClRoZSBnZW9kYXRhYmFzZSBpcyB3cml0dGVuIG5leHQgdG8gdGhlIEdlb1BhY2thZ2UuIEV2ZXJ5IGxheWVyIGlzIHByb2plY3RlZCB0byBOQUQgMTk4MyBVVE0gKHRoZSB6b25lCnRoZSBkYXRhIGZhbGxzIGluLCBlLmcuIDE3TiBmb3Igc291dGhlcm4gT250YXJpbykgdW5sZXNzIGFub3RoZXIgY29vcmRpbmF0ZSBzeXN0ZW0gaXMgY2hvc2VuLiBBbnkgbGF5ZXIKd2l0aCBhIHBob3Rvc188bGF5ZXI+LmNzdiBiZXNpZGUgaXQgZ2V0cyBpdHMgcGhvdG9zIGFzIGF0dGFjaG1lbnRzLCBtYXRjaGVkIGJ5IFBIT1RPX0tFWS4gQSBHbG9iYWwgSUQKZmllbGQgaXMgYWRkZWQgZmlyc3QsIGJlY2F1c2UgQXJjR0lTIGF0dGFjaGVzIGZpbGVzIG9ubHkgdG8gYSB0YWJsZSB0aGF0IGhhcyBvbmUgKEVSUk9SIDE2MDc5MSkuCgpBZGFwdGVkIGZyb20gdGhlIEZSSSBQbG90IENhcmQncyBGUklfdG9fR2VvZGF0YWJhc2UucHl0IChTaWx2LUVjb24pLCB0aGUgbWFwLWFuZC1sYXlvdXQgcGFydCBsZWZ0IG91dC4KIiIiCmltcG9ydCBhcmNweQppbXBvcnQgY3N2CmltcG9ydCBkYXRldGltZQppbXBvcnQgZ2xvYgppbXBvcnQgb3MKaW1wb3J0IHJlCgoKZGVmIF9oZXJlKCk6CiAgICB0cnk6CiAgICAgICAgcmV0dXJuIG9zLnBhdGguZGlybmFtZShvcy5wYXRoLmFic3BhdGgoX19maWxlX18pKQogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICByZXR1cm4gb3MuZ2V0Y3dkKCkKCgpjbGFzcyBUb29sYm94KG9iamVjdCk6CiAgICBkZWYgX19pbml0X18oc2VsZik6CiAgICAgICAgc2VsZi5sYWJlbCA9ICJUcmVlIENhcmQiCiAgICAgICAgc2VsZi5hbGlhcyA9ICJ0cmVlY2FyZCIKICAgICAgICBzZWxmLnRvb2xzID0gW01ha2VHZW9kYXRhYmFzZV0KCgpjbGFzcyBNYWtlR2VvZGF0YWJhc2Uob2JqZWN0KToKICAgIGRlZiBfX2luaXRfXyhzZWxmKToKICAgICAgICBzZWxmLmxhYmVsID0gIk1ha2UgZ2VvZGF0YWJhc2UgKHdpdGggcGhvdG9zKSIKICAgICAgICBzZWxmLmRlc2NyaXB0aW9uID0gKCJDb3BpZXMgZXZlcnkgbGF5ZXIgb2YgdGhlIFRyZWUgQ2FyZCBHZW9QYWNrYWdlIGludG8gYSBuZXcgZmlsZSBnZW9kYXRhYmFzZSwgIgogICAgICAgICAgICAgICAgICAgICAgICAgICAgInByb2plY3RlZCwgYW5kIGF0dGFjaGVzIHRoZSBwaG90b3MuIikKICAgICAgICBzZWxmLmNhblJ1bkluQmFja2dyb3VuZCA9IEZhbHNlCgogICAgZGVmIGdldFBhcmFtZXRlckluZm8oc2VsZik6CiAgICAgICAgZm91bmQgPSBzb3J0ZWQoZ2xvYi5nbG9iKG9zLnBhdGguam9pbihfaGVyZSgpLCAiKi5ncGtnIikpKQogICAgICAgIHAwID0gYXJjcHkuUGFyYW1ldGVyKGRpc3BsYXlOYW1lPSJHZW9QYWNrYWdlIGZyb20gdGhlIFRyZWUgQ2FyZCIsIG5hbWU9Imdwa2ciLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRhdGF0eXBlPSJERUZpbGUiLCBwYXJhbWV0ZXJUeXBlPSJSZXF1aXJlZCIsIGRpcmVjdGlvbj0iSW5wdXQiKQogICAgICAgIHAwLmZpbHRlci5saXN0ID0gWyJncGtnIl0KICAgICAgICBpZiBmb3VuZDoKICAgICAgICAgICAgcDAudmFsdWUgPSBmb3VuZFswXQogICAgICAgIHAxID0gYXJjcHkuUGFyYW1ldGVyKGRpc3BsYXlOYW1lPSJHZW9kYXRhYmFzZSBuYW1lIiwgbmFtZT0iZ2RiX25hbWUiLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgIGRhdGF0eXBlPSJHUFN0cmluZyIsIHBhcmFtZXRlclR5cGU9IlJlcXVpcmVkIiwgZGlyZWN0aW9uPSJJbnB1dCIpCiAgICAgICAgaWYgZm91bmQ6CiAgICAgICAgICAgIHAxLnZhbHVlID0gb3MucGF0aC5zcGxpdGV4dChvcy5wYXRoLmJhc2VuYW1lKGZvdW5kWzBdKSlbMF0KICAgICAgICBwMiA9IGFyY3B5LlBhcmFtZXRlcihkaXNwbGF5TmFtZT0iQ29vcmRpbmF0ZSBzeXN0ZW0gKGxlYXZlIGVtcHR5IGZvciBOQUQgMTk4MyBVVE0sIHRoZSBkYXRhJ3Mgem9uZSkiLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgIG5hbWU9InNyIiwgZGF0YXR5cGU9IkdQQ29vcmRpbmF0ZVN5c3RlbSIsIHBhcmFtZXRlclR5cGU9Ik9wdGlvbmFsIiwgZGlyZWN0aW9uPSJJbnB1dCIpCiAgICAgICAgcDMgPSBhcmNweS5QYXJhbWV0ZXIoZGlzcGxheU5hbWU9IkF0dGFjaCB0aGUgcGhvdG9zIiwgbmFtZT0icGhvdG9zIiwKICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkYXRhdHlwZT0iR1BCb29sZWFuIiwgcGFyYW1ldGVyVHlwZT0iT3B0aW9uYWwiLCBkaXJlY3Rpb249IklucHV0IikKICAgICAgICBwMy52YWx1ZSA9IFRydWUKICAgICAgICByZXR1cm4gW3AwLCBwMSwgcDIsIHAzXQoKICAgIGRlZiBpc0xpY2Vuc2VkKHNlbGYpOgogICAgICAgIHJldHVybiBUcnVlCgogICAgZGVmIHVwZGF0ZVBhcmFtZXRlcnMoc2VsZiwgcGFyYW1ldGVycyk6CiAgICAgICAgcDAsIHAxID0gcGFyYW1ldGVyc1swXSwgcGFyYW1ldGVyc1sxXQogICAgICAgIGlmIHAwLmFsdGVyZWQgYW5kIG5vdCBwMC5oYXNCZWVuVmFsaWRhdGVkIGFuZCBwMC52YWx1ZUFzVGV4dCBhbmQgbm90IHAxLmFsdGVyZWQ6CiAgICAgICAgICAgIHAxLnZhbHVlID0gb3MucGF0aC5zcGxpdGV4dChvcy5wYXRoLmJhc2VuYW1lKHAwLnZhbHVlQXNUZXh0KSlbMF0KICAgICAgICByZXR1cm4KCiAgICBkZWYgdXBkYXRlTWVzc2FnZXMoc2VsZiwgcGFyYW1ldGVycyk6CiAgICAgICAgcmV0dXJuCgogICAgZGVmIGV4ZWN1dGUoc2VsZiwgcGFyYW1ldGVycywgbWVzc2FnZXMpOgogICAgICAgIGdwa2cgPSBwYXJhbWV0ZXJzWzBdLnZhbHVlQXNUZXh0CiAgICAgICAgZm9sZGVyID0gb3MucGF0aC5kaXJuYW1lKGdwa2cpCiAgICAgICAgbmFtZSA9IHJlLnN1YihyIlteQS1aYS16MC05X10iLCAiXyIsIHBhcmFtZXRlcnNbMV0udmFsdWVBc1RleHQgb3IgIlRyZWVzIikgb3IgIlRyZWVzIgogICAgICAgIGlmIG5hbWVbMF0uaXNkaWdpdCgpOgogICAgICAgICAgICBuYW1lID0gIlRfIiArIG5hbWUKICAgICAgICBnZGIgPSBvcy5wYXRoLmpvaW4oZm9sZGVyLCBuYW1lICsgIi5nZGIiKQogICAgICAgIGlmIGFyY3B5LkV4aXN0cyhnZGIpOgogICAgICAgICAgICBuYW1lID0gbmFtZSArICJfIiArIGRhdGV0aW1lLmRhdGV0aW1lLm5vdygpLnN0cmZ0aW1lKCIlWSVtJWRfJUglTSVTIikKICAgICAgICAgICAgZ2RiID0gb3MucGF0aC5qb2luKGZvbGRlciwgbmFtZSArICIuZ2RiIikKICAgICAgICBhcmNweS5BZGRNZXNzYWdlKCJDcmVhdGluZyAiICsgZ2RiKQogICAgICAgIGFyY3B5Lm1hbmFnZW1lbnQuQ3JlYXRlRmlsZUdEQihmb2xkZXIsIG5hbWUgKyAiLmdkYiIpCgogICAgICAgIGFyY3B5LmVudi53b3Jrc3BhY2UgPSBncGtnCiAgICAgICAgZmNzID0gYXJjcHkuTGlzdEZlYXR1cmVDbGFzc2VzKCkgb3IgW10KICAgICAgICBpZiBub3QgZmNzOgogICAgICAgICAgICBhcmNweS5BZGRFcnJvcigiVGhlIEdlb1BhY2thZ2UgaGFzIG5vIGxheWVycy4iKQogICAgICAgICAgICByZXR1cm4KICAgICAgICBzciA9IHBhcmFtZXRlcnNbMl0udmFsdWUgaWYgbGVuKHBhcmFtZXRlcnMpID4gMiBlbHNlIE5vbmUKICAgICAgICBpZiBub3Qgc3I6CiAgICAgICAgICAgIGxvbnMgPSBbXQogICAgICAgICAgICBmb3IgZmMgaW4gZmNzOgogICAgICAgICAgICAgICAgdHJ5OgogICAgICAgICAgICAgICAgICAgIGUgPSBhcmNweS5EZXNjcmliZShvcy5wYXRoLmpvaW4oZ3BrZywgZmMpKS5leHRlbnQKICAgICAgICAgICAgICAgICAgICBpZiBlIGFuZCBlLlhNaW4gaXMgbm90IE5vbmUgYW5kIC0xODAgPD0gZS5YTWluIDw9IDE4MDoKICAgICAgICAgICAgICAgICAgICAgICAgbG9ucy5hcHBlbmQoKGUuWE1pbiArIGUuWE1heCkgLyAyLjApCiAgICAgICAgICAgICAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgICAgICAgICAgICAgIHBhc3MKICAgICAgICAgICAgbG9uID0gc3VtKGxvbnMpIC8gbGVuKGxvbnMpIGlmIGxvbnMgZWxzZSAtNzkuNQogICAgICAgICAgICB6b25lID0gaW50KChsb24gKyAxODAuMCkgLyA2LjApICsgMQogICAgICAgICAgICBzciA9IGFyY3B5LlNwYXRpYWxSZWZlcmVuY2UoMjY5MDAgKyB6b25lKQogICAgICAgICAgICBhcmNweS5BZGRNZXNzYWdlKCJDb29yZGluYXRlIHN5c3RlbTogTkFEIDE5ODMgVVRNIHpvbmUgJWROIiAlIHpvbmUpCgogICAgICAgIGRvbmUgPSB7fQogICAgICAgIGZvciBmYyBpbiBmY3M6CiAgICAgICAgICAgIHNyYyA9IG9zLnBhdGguam9pbihncGtnLCBmYykKICAgICAgICAgICAgYmFzZSA9IGZjLnNwbGl0KCIuIilbLTFdCiAgICAgICAgICAgIG91dF9uYW1lID0gYXJjcHkuVmFsaWRhdGVUYWJsZU5hbWUoYmFzZSwgZ2RiKQogICAgICAgICAgICBvdXQgPSBvcy5wYXRoLmpvaW4oZ2RiLCBvdXRfbmFtZSkKICAgICAgICAgICAgdHJ5OgogICAgICAgICAgICAgICAgdHIgPSAiIgogICAgICAgICAgICAgICAgdHJ5OgogICAgICAgICAgICAgICAgICAgIHRsID0gYXJjcHkuTGlzdFRyYW5zZm9ybWF0aW9ucyhhcmNweS5EZXNjcmliZShzcmMpLnNwYXRpYWxSZWZlcmVuY2UsIHNyKSBvciBbXQogICAgICAgICAgICAgICAgICAgIHRyID0gdGxbMF0gaWYgdGwgZWxzZSAiIgogICAgICAgICAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICAgICAgICAgICAgICB0ciA9ICIiCiAgICAgICAgICAgICAgICBpZiB0cjoKICAgICAgICAgICAgICAgICAgICBhcmNweS5tYW5hZ2VtZW50LlByb2plY3Qoc3JjLCBvdXQsIHNyLCB0cikKICAgICAgICAgICAgICAgIGVsc2U6CiAgICAgICAgICAgICAgICAgICAgYXJjcHkubWFuYWdlbWVudC5Qcm9qZWN0KHNyYywgb3V0LCBzcikKICAgICAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBleDoKICAgICAgICAgICAgICAgIGFyY3B5LkFkZFdhcm5pbmcoIkNvdWxkIG5vdCBwcm9qZWN0ICVzICglcykgLSBjb3B5aW5nIGl0IGFzIGl0IGlzLiIgJSAoYmFzZSwgZXgpKQogICAgICAgICAgICAgICAgYXJjcHkuY29udmVyc2lvbi5GZWF0dXJlQ2xhc3NUb0ZlYXR1cmVDbGFzcyhzcmMsIGdkYiwgb3V0X25hbWUpCiAgICAgICAgICAgIGRvbmVbYmFzZV0gPSBvdXQKICAgICAgICAgICAgYXJjcHkuQWRkTWVzc2FnZSgiICAlczogJXMgZmVhdHVyZXMiICUgKG91dF9uYW1lLCBhcmNweS5tYW5hZ2VtZW50LkdldENvdW50KG91dClbMF0pKQoKICAgICAgICB3YW50ID0gcGFyYW1ldGVyc1szXS52YWx1ZSBpZiBsZW4ocGFyYW1ldGVycykgPiAzIGVsc2UgVHJ1ZQogICAgICAgIGlmIHdhbnQgaXMgTm9uZSBvciB3YW50OgogICAgICAgICAgICBwaG90b3MgPSBvcy5wYXRoLmpvaW4oZm9sZGVyLCAicGhvdG9zIikKICAgICAgICAgICAgZm9yIGxheWVyLCB0Z3QgaW4gZG9uZS5pdGVtcygpOgogICAgICAgICAgICAgICAgbWF0Y2ggPSBvcy5wYXRoLmpvaW4oZm9sZGVyLCAicGhvdG9zXyVzLmNzdiIgJSBsYXllcikKICAgICAgICAgICAgICAgIGlmIG5vdCBvcy5wYXRoLmV4aXN0cyhtYXRjaCk6CiAgICAgICAgICAgICAgICAgICAgY29udGludWUKICAgICAgICAgICAgICAgIHdpdGggb3BlbihtYXRjaCwgbmV3bGluZT0iIiwgZW5jb2Rpbmc9InV0Zi04IikgYXMgZjoKICAgICAgICAgICAgICAgICAgICByb3dzID0gW3IgZm9yIHIgaW4gY3N2LkRpY3RSZWFkZXIoZikgaWYgb3MucGF0aC5leGlzdHMob3MucGF0aC5qb2luKHBob3Rvcywgci5nZXQoIlBIT1RPIiwgIiIpKSldCiAgICAgICAgICAgICAgICBpZiBub3Qgcm93czoKICAgICAgICAgICAgICAgICAgICBhcmNweS5BZGRXYXJuaW5nKCIlczogbm9uZSBvZiB0aGUgcGhvdG9zIGxpc3RlZCBpbiAlcyBhcmUgaW4gdGhlIHBob3RvcyBmb2xkZXIuIiAlIChsYXllciwgb3MucGF0aC5iYXNlbmFtZShtYXRjaCkpKQogICAgICAgICAgICAgICAgICAgIGNvbnRpbnVlCiAgICAgICAgICAgICAgICBhcmNweS5BZGRNZXNzYWdlKCJBdHRhY2hpbmcgJWQgcGhvdG9zIHRvICVzIiAlIChsZW4ocm93cyksIGxheWVyKSkKICAgICAgICAgICAgICAgIHRyeToKICAgICAgICAgICAgICAgICAgICBoYXNfZ2lkID0gYW55KGYudHlwZSA9PSAiR2xvYmFsSUQiIGZvciBmIGluIGFyY3B5Lkxpc3RGaWVsZHModGd0KSkKICAgICAgICAgICAgICAgIGV4Y2VwdCBFeGNlcHRpb246CiAgICAgICAgICAgICAgICAgICAgaGFzX2dpZCA9IEZhbHNlCiAgICAgICAgICAgICAgICBpZiBub3QgaGFzX2dpZDoKICAgICAgICAgICAgICAgICAgICBhcmNweS5tYW5hZ2VtZW50LkFkZEdsb2JhbElEcyh0Z3QpCiAgICAgICAgICAgICAgICBhcmNweS5tYW5hZ2VtZW50LkVuYWJsZUF0dGFjaG1lbnRzKHRndCkKICAgICAgICAgICAgICAgIGFyY3B5Lm1hbmFnZW1lbnQuQWRkQXR0YWNobWVudHModGd0LCAiUEhPVE9fS0VZIiwgbWF0Y2gsICJQSE9UT19LRVkiLCAiUEhPVE8iLCBwaG90b3MpCiAgICAgICAgYXJjcHkuQWRkTWVzc2FnZSgiRG9uZTogIiArIGdkYikKICAgICAgICByZXR1cm4K";
+function gxPyt_(){ const bin = atob(GX_PYT_B64), u = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+let gxPick = {}, gxPhotos = true, gxBusy = false, gxList = [];
+function gxKey_(){ return "st_gx_" + String(currentProject() || "all").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+function gxLoad_(){ try{ const o = JSON.parse((STORE && STORE.getItem(gxKey_())) || "null") || {}; gxPick = o.pick || {}; gxPhotos = o.photos !== false; }catch(e){ gxPick = {}; gxPhotos = true; } }
+function gxSave_(){ try{ STORE && STORE.setItem(gxKey_(), JSON.stringify({ pick:gxPick, photos:gxPhotos })); }catch(e){} }
+/* A table name GeoPackage, ArcGIS and QGIS all take: lower case, letters/digits/_, no leading digit. */
+function gxTable_(s, used){
+  let n = String(s || "layer").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 50) || "layer";
+  if(/^\d/.test(n)) n = "l_" + n;
+  if(/^(gpkg_|rtree_|sqlite_)/.test(n)) n = "x_" + n;
+  let m = n, k = 2; while(used[m]) m = n + "_" + (k++); used[m] = 1; return m;
+}
+/* A circle of r metres round [lat, lon], as a closed ring of [lat, lon]. */
+function gxCircle_(la, lo, r, n){
+  n = n || 48; const out = [], ky = 111320, kx = 111320 * Math.cos(la * Math.PI / 180);
+  for(let i = 0; i <= n; i++){ const a = 2 * Math.PI * i / n; out.push([+(la + r * Math.sin(a) / ky).toFixed(7), +(lo + r * Math.cos(a) / kx).toFixed(7)]); }
+  return out;
+}
+/* A reference layer's geometry (GeoJSON order, [lon, lat]) in the writer's terms ([lat, lon]). */
+function gxRefGeom_(g){
+  const sw = c => [+c[1], +c[0]];
+  if(g.t === "pt") return { t:"POINT", c:sw(g.c) };
+  if(g.t === "ln") return typeof g.c[0][0] === "number" ? { t:"LINESTRING", c:g.c.map(sw) } : { t:"MULTILINESTRING", c:g.c.map(l => l.map(sw)) };
+  return typeof g.c[0][0][0] === "number" ? { t:"POLYGON", c:g.c.map(r => r.map(sw)) } : { t:"MULTIPOLYGON", c:g.c.map(p => p.map(r => r.map(sw))) };
+}
+const GX_GTYPE = { POINT:"POINT", LINESTRING:"MULTILINESTRING", MULTILINESTRING:"MULTILINESTRING", POLYGON:"MULTIPOLYGON", MULTIPOLYGON:"MULTIPOLYGON" };
+/* Lines and polygons are stored as their multi- form, so one table can hold both shapes. */
+function gxMulti_(g){ if(g.t === "LINESTRING") return { t:"MULTILINESTRING", c:[g.c] }; if(g.t === "POLYGON") return { t:"MULTIPOLYGON", c:[g.c] }; return g; }
+/* Everything that could go in, with counts — the tick list is built from this. */
+function gxCandidates_(){
+  const out = [], trees = exportRows();
+  const nTpz = trees.filter(t => (parseFloat(t.TPZ_M) || tpzFor(t.DBH)) > 0).length;
+  const nCrown = trees.filter(t => { try{ return crownRadiusOf(t) > 0; }catch(e){ return false; } }).length;
+  out.push({ id:"trees", grp:"Street trees", label:"Trees (points, every field)", n:trees.length, def:true });
+  out.push({ id:"tpz", grp:"Street trees", label:"Tree protection zones (circles)", n:nTpz, def:true });
+  out.push({ id:"canopy", grp:"Street trees", label:"Canopy (crown circles)", n:nCrown, def:false });
+  let X = { layers:[], plants:[], workAreas:[] }; try{ X = featExportLayers(); }catch(e){}
+  X.layers.forEach(Ly => out.push({ id:"feat:" + Ly.name, grp:"Protection works", label:Ly.name.replace(/_/g, " "), n:Ly.recs.length, def:true }));
+  if(X.workAreas.length) out.push({ id:"workarea", grp:"Protection works", label:"Work area / limit of disturbance", n:X.workAreas.length, def:true });
+  if(X.plants.length) out.push({ id:"plantings", grp:"Protection works", label:"Plantings", n:X.plants.length, def:true });
+  refLayers.forEach(L2 => out.push({ id:"ref:" + L2.id, grp:L2.grpName || "Layers on the map", label:L2.name || L2.id, n:(L2.features || []).length, def:L2.visible !== false }));
+  return out;
+}
+function gxRender_(){
+  const box = $("gxList"); if(!box) return;
+  gxList = gxCandidates_();
+  let last = "", h = "";
+  gxList.forEach((c, i) => {
+    if(c.grp !== last){ h += `<div class="mini msubh" style="padding:10px 4px 4px">${esc(c.grp)}</div>`; last = c.grp; }
+    const on = gxPick[c.id] != null ? !!gxPick[c.id] : c.def;
+    h += `<label class="menuitem" style="display:flex;align-items:center;gap:10px;text-align:left${c.n ? "" : ";opacity:.5"}">
+      <input type="checkbox" id="gx${i}" ${on && c.n ? "checked" : ""} ${c.n ? "" : "disabled"} onchange="gxTick(${i},this.checked)" style="width:17px;height:17px;padding:0;flex:0 0 auto">
+      <span style="flex:1">${esc(c.label)}<small class="msub"><span class="msep"> — </span>${c.n}</small></span></label>`;
+  });
+  box.innerHTML = h;
+  const p = $("gxPhotos"); if(p) p.checked = gxPhotos;
+  const nP = exportRows().reduce((a, t) => a + tsPhotos(t).length, 0);
+  const pn = $("gxPhotoN"); if(pn) pn.textContent = nP ? `${nP} photo${nP === 1 ? "" : "s"}${nP > 300 ? " — a large package; untick to leave them out" : ""}` : "no photos";
+}
+function gxTick(i, on){ const c = gxList[i]; if(!c) return; gxPick[c.id] = !!on; gxSave_(); }
+function gxPhotosSet(on){ gxPhotos = !!on; gxSave_(); }
+function gxAll(on){ gxList.forEach((c, i) => { if(!c.n) return; gxPick[c.id] = !!on; const b = $("gx" + i); if(b) b.checked = !!on; }); gxSave_(); }
+function openGx(){ closeMenu(); gxLoad_(); gxRender_(); gxSay_("Tick the layers, then <b>Make the package</b>."); $("gxSheet").classList.add("show"); }
+function closeGx(){ $("gxSheet").classList.remove("show"); }
+function gxSay_(m){ const el = $("gxStatus"); if(el) el.innerHTML = m; }
+function gxUtf8_(s){ return new TextEncoder().encode(String(s)); }
+function gxDataBytes_(src){
+  if(!src) return null;
+  if(src instanceof Uint8Array) return src;
+  const s = String(src), i = s.indexOf(",");
+  if(!/^data:/.test(s) || i < 0) return null;
+  const bin = atob(s.slice(i + 1)), u = new Uint8Array(bin.length);
+  for(let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+  return u;
+}
+/* The tree rows are read while the visit history is in hand (it is only there during withVisits). */
+function gxTreeRows_(){
+  const rows = exportRows(), crs = exportCRS(rows), useTM = !!(crs && crs.kind === "tm"), EF = exportFields();
+  const cols = EF.map(f => f.k).concat(["PHOTO_KEY", "PHOTO_FILES"]);
+  return { cols, rows: rows.map(t => {
+    const xy = outXY(t, useTM ? crs : null), v = {};
+    EF.forEach(f => { v[f.k] = fieldValue(t, f, xy); });
+    v.PHOTO_KEY = String(t.TREE_ID || ""); v.PHOTO_FILES = tsPhotos(t).join("; ");
+    return { t, g:{ t:"POINT", c:[num(t.LAT), num(t.LON)] }, v };
+  }) };
+}
+/* Build the GeoPackage layers from the ticks. Pure apart from the app's own data — tested on its own. */
+function gxLayers_(pick, treeRows){
+  const used = {}, layers = [], on = id => !!pick[id];
+  const TR = treeRows || gxTreeRows_();
+  if(on("trees")) layers.push({ name:gxTable_("street_trees", used), title:"Street trees", gtype:"POINT", cols:TR.cols, rows:TR.rows.map(r => ({ g:r.g, v:r.v })) });
+  const ring = (fn, nm, title) => {
+    const rows = [];
+    TR.rows.forEach(r => { const t = r.t, rad = fn(t); if(!(rad > 0)) return;
+      rows.push({ g:{ t:"POLYGON", c:[gxCircle_(num(t.LAT), num(t.LON), rad)] },
+                  v:{ TREE_ID:t.TREE_ID || "", SPECIES:t.SPECIES || "", DBH:num(t.DBH), RADIUS_M:+(+rad).toFixed(2), PHOTO_KEY:String(t.TREE_ID || "") } }); });
+    if(rows.length) layers.push({ name:gxTable_(nm, used), title, gtype:"POLYGON", cols:["TREE_ID","SPECIES","DBH","RADIUS_M","PHOTO_KEY"], rows });
+  };
+  if(on("tpz")) ring(t => parseFloat(t.TPZ_M) || tpzFor(t.DBH), "tree_protection_zones", "Tree protection zones");
+  if(on("canopy")) ring(t => { try{ return crownRadiusOf(t); }catch(e){ return 0; } }, "canopy", "Canopy (crown circles)");
+  let X = { layers:[], plants:[], workAreas:[] }; try{ X = featExportLayers(); }catch(e){}
+  const proj = currentProject() || settings.project || "";
+  X.layers.forEach(Ly => { if(!on("feat:" + Ly.name)) return;
+    layers.push({ name:gxTable_(Ly.name, used), title:Ly.name.replace(/_/g, " "), gtype:Ly.poly ? "POLYGON" : "LINESTRING",
+      cols:Ly.poly ? ["ID","PROJECT","TYPE","AREA_M2","PERIM_M","ADDRESS","NOTES","BY","DATE"] : ["ID","PROJECT","TYPE","LENGTH_M","ADDRESS","NOTES","BY","DATE"],
+      rows:Ly.recs.map(f => ({ g:Ly.poly ? { t:"POLYGON", c:[f.pts.map(p => [+p[0], +p[1]])] } : { t:"LINESTRING", c:f.pts.map(p => [+p[0], +p[1]]) },
+        v:Object.assign({ ID:f.id, PROJECT:f.project || "", TYPE:f.type || "", ADDRESS:f.address || "", NOTES:f.notes || "", BY:f.by || "", DATE:f.date || "" },
+          Ly.poly ? { AREA_M2:+waAreaM2(f.pts).toFixed(1), PERIM_M:f.length_m || 0 } : { LENGTH_M:f.length_m || 0 }) })) }); });
+  if(on("workarea") && X.workAreas.length) layers.push({ name:gxTable_("work_area_limit_of_disturbance", used), title:"Work area / limit of disturbance", gtype:"POLYGON",
+    cols:["ID","PROJECT","NAME","AREA_M2"], rows:X.workAreas.map((w, i) => ({ g:{ t:"POLYGON", c:[w.pts.map(p => [+p[0], +p[1]])] }, v:{ ID:w.id || ("WA" + (i + 1)), PROJECT:proj, NAME:w.name || "", AREA_M2:+waAreaM2(w.pts).toFixed(1) } })) });
+  if(on("plantings") && X.plants.length){ let codes = {}; try{ codes = plantCodeMap(); }catch(e){}
+    layers.push({ name:gxTable_("plantings", used), title:"Plantings", gtype:"POINT", cols:["ID","PROJECT","SPECIES","BOTANICAL","STOCK","PCLASS","CODE","ADDRESS","NOTES","BY","DATE"],
+      rows:X.plants.map(f => { const bot = (taxonFor(f.species) || [])[0] || f.species || "";
+        return { g:{ t:"POINT", c:[+f.pts[0][0], +f.pts[0][1]] }, v:{ ID:f.id, PROJECT:f.project || "", SPECIES:f.species || "", BOTANICAL:bot, STOCK:f.stock || "",
+          PCLASS:f.pclass || pclassFromStock(f.stock), CODE:codes[bot] || "", ADDRESS:f.address || "", NOTES:f.notes || "", BY:f.by || "", DATE:f.date || "" } }; }) }); }
+  /* Every map layer ticked — engineering drawings, Ontario layers, imports. A layer holding more than
+     one kind of shape becomes one table per kind (_points, _lines, _areas), as GIS needs. */
+  refLayers.forEach(L2 => { if(!on("ref:" + L2.id)) return;
+    const by = { POINT:[], MULTILINESTRING:[], MULTIPOLYGON:[] }, keys = [], seen = {};
+    (L2.features || []).forEach(f => { let g; try{ g = gxMulti_(gxRefGeom_(f.geom)); }catch(e){ return; }
+      Object.keys(f.props || {}).forEach(k => { if(!seen[k]){ seen[k] = 1; keys.push(k); } });
+      (by[GX_GTYPE[g.t]] || []).push({ g, v:f.props || {} }); });
+    const kinds = Object.keys(by).filter(k => by[k].length);
+    const suf = { POINT:"_points", MULTILINESTRING:"_lines", MULTIPOLYGON:"_areas" };
+    kinds.forEach(k => layers.push({ name:gxTable_((L2.name || L2.id) + (kinds.length > 1 ? suf[k] : ""), used), title:(L2.name || L2.id) + (kinds.length > 1 ? " " + suf[k].slice(1) : ""),
+      desc:L2.grpName || "", gtype:k, cols:keys.length ? keys : ["NAME"], rows:by[k] })); });
+  return layers;
+}
+async function gxShare_(blob, name){
+  const phone = /iPhone|iPad|Android/i.test(navigator.userAgent || "");
+  try{ const file = new File([blob], name, { type:"application/zip" });
+    if(phone && navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title:name }); return "shared"; } }catch(e){}
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); return "downloaded";
+}
+async function gxMake(){
+  if(gxBusy) return;
+  const pick = {}; gxList.forEach(c => { pick[c.id] = c.n > 0 && (gxPick[c.id] != null ? !!gxPick[c.id] : c.def); });
+  if(!Object.values(pick).some(Boolean)){ toast("Tick at least one layer", true); return; }
+  gxBusy = true;
+  try{
+    gxSay_("Loading the GeoPackage writer…");
+    let SQL;
+    try{ SQL = await GPKG.load(); }catch(e){ gxSay_(`<span style="color:#ffb74d">The GeoPackage writer could not be loaded — it needs a connection the first time.</span>`); toast("Needs a connection the first time", true); return; }
+    gxSay_("Reading the trees…");
+    const TR = await new Promise(res => { let done = false; const t0 = setTimeout(() => { if(!done){ done = true; res(gxTreeRows_()); } }, 20000);
+      try{ withVisits(() => { if(done) return; done = true; clearTimeout(t0); res(gxTreeRows_()); }); }catch(e){ if(!done){ done = true; clearTimeout(t0); res(gxTreeRows_()); } } });
+    const layers = gxLayers_(pick, TR).filter(L2 => L2.rows.length);
+    if(!layers.length){ gxSay_("Nothing to write — the ticked layers are empty."); return; }
+    gxSay_("Writing the GeoPackage…");
+    const tag = exportTag(), gp = GPKG.write(SQL, layers);
+    const files = [{ name:tag + ".gpkg", data:gp }], pairs = [];
+    let missing = 0;
+    if(gxPhotos && pick.trees){
+      const want = []; TR.rows.forEach(r => tsPhotos(r.t).forEach(fn => want.push({ key:String(r.t.TREE_ID || ""), fn })));
+      for(let i = 0; i < want.length; i++){
+        gxSay_(`Photos ${i + 1} of ${want.length}…`);
+        let bytes = null; try{ bytes = gxDataBytes_(await photoFull(want[i].fn)); }catch(e){ bytes = null; }
+        if(!bytes){ missing++; continue; }
+        const nm = GPKG.safeName(want[i].fn.replace(/\.(jpe?g|png)$/i, "") + (/\.png$/i.test(want[i].fn) ? ".png" : ".jpg"));
+        files.push({ name:"photos/" + nm, data:bytes }); pairs.push({ key:want[i].key, file:nm });
+      }
+      if(pairs.length) files.push({ name:"photos_" + layers[0].name + ".csv", data:gxUtf8_(GPKG.photoCsv(pairs)) });
+    }
+    files.push({ name:"Tree_to_Geodatabase.pyt", data:gxPyt_() });
+    files.push({ name:"README.txt", data:gxUtf8_([
+      "Street trees for ArcGIS — " + tag, "",
+      "Layers: " + layers.map(L2 => L2.title + " (" + L2.rows.length + ")").join("; "), "",
+      "1. Unzip this folder.",
+      "2. ArcGIS Pro: Catalog > Add Folder Connection to it.",
+      "3. Expand Tree_to_Geodatabase.pyt and double-click 'Make geodatabase (with photos)'.",
+      "   It makes " + tag + ".gdb beside the GeoPackage, every layer in NAD 1983 UTM" + (pairs.length ? ", the photos attached to the trees." : "."),
+      "QGIS or any GIS: open " + tag + ".gpkg directly (WGS 84).", ""].join("\r\n")) });
+    const name = "ArcGIS_" + tag + "_" + nowStr().slice(2, 16).replace(/-/g, "").replace(" ", "-").replace(":", "") + ".zip";   // short: Windows path limit (v300)
+    const blob = new Blob([zipStore(files)], { type:"application/zip" });
+    const how = await gxShare_(blob, name);
+    gxSay_(`${how === "shared" ? "Shared" : "Downloaded"} <b>${esc(name)}</b> — ${layers.length} layer${layers.length === 1 ? "" : "s"}` +
+      (pairs.length ? `, ${pairs.length} photo${pairs.length === 1 ? "" : "s"}` : "") +
+      (missing ? `<br><span style="color:#ffb74d">${missing} photo${missing === 1 ? "" : "s"} not on this phone or Drive — left out.</span>` : "") +
+      `<br><small>In ArcGIS Pro: Add Folder Connection → Tree_to_Geodatabase.pyt → Make geodatabase (with photos).</small>`);
+    toast(`ArcGIS package: ${layers.length} layer${layers.length === 1 ? "" : "s"}`);
+  } catch(e){ gxSay_(`<span style="color:#ffb74d">Could not make the package: ${esc(e && e.message || e)}</span>`); }
+  finally { gxBusy = false; }
 }
 
 /* ONE ZIP, ONE LAYER PER SHAPEFILE IN IT.
@@ -25915,6 +26589,7 @@ function cornerImageOverlay_(url, corners){
    by a fraction of a pixel so no hairline of aerial shows between them.
    P maps (lat, lon) to page pixels; it is linear in Web Mercator, as the screen is, so
    the homography from the four corners is the same one positionCornerImg_ builds. */
+let sheetRnCredit = "";                 // v303: the official road names' source, for the credits line
 let sheetPlanDrawn = null;               // null = no sheet drawn yet; then true/false per sheet
 let sheetWADrawn = 0;                    // v228: work areas the last sheet carried
 function sitePlanHomography(W, H, d){
@@ -28366,6 +29041,7 @@ function exportMapPDF(){
     if(el){ el.value = String(photosPerPage()); } }
   mapPhotosChanged();
   { const t = $("mapTable"); if(t) t.value = mapTblPref.on ? "1" : "0"; } mapTableChanged();
+  { const s2 = $("mapRoadSrc"); if(s2){ s2.value = rnSrc; rnSrcSet(rnSrc); } }      // v303
   { const r = $("mapRoadNames"); if(r) r.value = mapRoadPref.which || (mapRoads ? "both" : "none");
     const bg = $("mapRoadBig"); if(bg) bg.checked = mapRoadPref.big !== false; }
   { const k = $("mapKeyScale"); if(k) k.value = String(mapKeyScalePref || 0); }
@@ -28513,13 +29189,22 @@ async function runSingleExport(opt){
      times the size, so on paper they print near eight point instead of four. */
   const RO = opt.roadOpt || exportRoadOpt || { main: mapRoads, key: false, big: false };
   let roadTiles=[], placeTiles=[];
+  /* v303: official road names — looked up first, so Esri's road labels are fetched only when
+     none could be found (the plan is never left without street names). */
+  let rnPlan = null; sheetRnCredit = "";
+  if(RO.main && rnSrc === "official"){
+    toast("Looking up road names…");
+    try{ rnPlan = await rnRoadsFor_([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(v => +v.toFixed(6))); }catch(e){ rnPlan = null; }
+    if(rnPlan && rnPlan.roads.length) sheetRnCredit = rnPlan.src === "orn" ? RN_CREDIT_ORN : RN_CREDIT_STATCAN;
+    else { rnPlan = null; toast("Official road names could not be looked up — Esri's labels are used", true); }
+  }
   if(RO.main){
     toast("Fetching roads and place names…");
     const LF = RO.big ? Math.max(0, Math.min(2, Math.round(Math.log2(1.8 / sc)))) : 0, f = 1 << LF, zr = z - LF;
     const rw = [];
     { const X0 = (x0-(offX-fx)/sc) / f, X1 = (x1+(offX-fx)/sc) / f, Y0 = (y0-(offY-fy)/sc) / f, Y1 = (y1+(offY-fy)/sc) / f;
       for(let tx=Math.floor(X0/256); tx<=Math.floor(X1/256); tx++) for(let ty=Math.floor(Y0/256); ty<=Math.floor(Y1/256); ty++) rw.push({tx,ty}); }
-    for(const [url,into] of [[ROADS_URL,"r"],[PLACES_URL,"p"]]){
+    for(const [url,into] of (rnPlan ? [[PLACES_URL,"p"]] : [[ROADS_URL,"r"],[PLACES_URL,"p"]])){
       for(let i=0;i<rw.length;i+=8){
         /* THE OVERLAY IS ALWAYS THE OVERLAY'S OWN TEMPLATE (an earlier build read a
            bare `set` here and every map export threw). */
@@ -28547,6 +29232,7 @@ async function runSingleExport(opt){
     f = f || 1;
     if(im) tileDraw(g, im, (tx*256*f-x0)*sc+offX, (ty*256*f-y0)*sc+offY, 256*f*sc);
   });
+  if(rnPlan){ try{ rnDrawOnPlan_(g, P, [fx, fy, fx + fw, fy + fh], rnApply_(rnPlan.roads), Math.round(PDF_DPI * (RO.big ? 0.12 : 0.09))); }catch(e){} }
 
   /* v225: THE SITE PLAN GOES ON THE PAPER. Chris: "On the one page maps … does this
      show all the tree protection measures including loaded site plans?" It did not —
@@ -32222,7 +32908,10 @@ function drawTitleBlock(g,W,H,panelH,shown,z,missing,title,M,sheetNote){
   const credit = (String(recLabel).trim().toLowerCase() === "chris gynan")
                  ? "" : "   ·   Chris Gynan";
   g.font=`${Math.round(PDF_DPI*0.075)}px sans-serif`; g.fillStyle="#8fb59c"; g.textAlign="left";
-  g.fillText(AERIAL_CREDIT + credit + (missing?"   ·   some imagery unavailable":""),
+  /* v302: provincial layers on the plan carry the province's licence line */
+  const lioCr = refLayers.some(l => l && l.visible !== false && l.grp === "lio") ? "   ·   Ontario layers: Open Government Licence – Ontario" : "";
+  const rnCr = sheetRnCredit ? "   ·   " + sheetRnCredit : "";
+  g.fillText(AERIAL_CREDIT + credit + lioCr + rnCr + (missing?"   ·   some imagery unavailable":""),
              padL, top + panelH - Math.round(PDF_DPI*0.13));
   /* "WGS84 · zoom 19" — Chris: "remove the word XOOM and the number beside it ...
      not sure what that means." Which is the answer: the web-mercator tile zoom is a
@@ -33526,6 +34215,9 @@ function showHelp(){
     <p>Fill in <i>TPP wording &amp; branding</i> first — prepared for, the title block, the base data credits, the landscaping wording and your logo. It is kept on the phone and carried to the next plan, so only the top two boxes normally change between jobs. The <b>landscaping sheet</b> prints your wording above the plant list, banded caliper-outside-the-woodlot then saplings-in-the-woodlot, each split deciduous and coniferous; leave the wording blank and the whole section is left out. Schedule A wraps its cells rather than cutting them, so the condition notes print in full.</p>
     <p><b>Fences and plantings</b><br>Both live under <i>🛡 Tree protection plan → On the plan</i>, which appears once the project is set to a tree protection plan. <i>Draw the tree protection fence</i> lets you tap along the line with the running length shown; <i>Place proposed plantings</i> puts a tree at each tap. Both then open a form: a planting takes <b>species</b> (the same picker the inventory uses), <b>stock size</b>, <b>address</b> and <b>notes</b>; a fence takes its <b>type</b>, with the length measured for you, plus address and notes. The address fills itself in from the parcel layer or the geocoder, exactly as a tree's does. Tap either on the map to edit or delete it. Both export as GeoJSON and reach their own tabs on the Sheet. <i>Deliverables &amp; downloads</i> then produces <b>Table 1 — species by location</b> and the <b>Landscaping plant list</b>, grouped by species and stock size with the botanical two-letter key.</p>
     <p><b>Sheet size</b><br>Plan sets are drawn at <b>17 × 11 in</b> — letter is too small to read a site plan on — so that is the default, matching the Arborist Report format. <b>11 × 8.5 in</b> is offered where a letter document is wanted. The choice drives the map sheets, the tables and the assembled document together, so one document never mixes sizes. Appendix A — the photographs — on its own keeps the 10 × 7.5 in page your existing appendices use, since 4:3 lets a photograph fill it; inside the assembled document the photographs are rendered at the document size instead.</p>
+    <p><b>Export for ArcGIS (GeoPackage → geodatabase)</b><br><i>Menu → Deliverables → 🗺 Export for ArcGIS</i> lists every layer with a tick box: the trees (every field), tree protection zones, canopy, each kind of protection work, the work area, plantings, and every layer on the map — engineering drawings, Ontario layers, anything imported. Tick the ones you want; the ticks are remembered for the project. You get one zip: a GeoPackage of those layers (WGS 84), the tree photos, and a small ArcGIS Pro tool. In Pro, <b>Add Folder Connection</b> to the unzipped folder, expand <b>Tree_to_Geodatabase.pyt</b> and double-click <b>Make geodatabase (with photos)</b>: it makes a file geodatabase in NAD 1983 UTM with the photos attached to the trees. QGIS opens the .gpkg directly. The writer is downloaded the first time (needs a connection), then works offline.</p>
+    <p><b>Official road names on the plan</b><br>On the map export screen, under <i>Road names</i>, <b>Names from → Official street names</b> prints each street's name in capitals along the road — "CENTRE STREET EAST" — from Statistics Canada's Road Network File, or the Ontario Road Network when StatCan does not answer, instead of Esri's label tiles. <b>✎ Road names…</b> lists the names round this project's trees: untick one to leave it off the plan, or edit its wording. If no name can be looked up, the plan uses Esri's labels as before and says so. The credits line names the source. To fade the aerial photo so trees and layers stand out, use <i>Map → Fade the aerial</i>; the plan prints it faded the same way.</p>
+    <p><b>Ontario layers</b><br><i>Menu → Bring data in → 🍁 Ontario layers</i> fetches provincial reference layers from Land Information Ontario — roads (Ontario Road Network), lots &amp; concessions, watercourses, water bodies, wetlands, woodland, contours and buildings — for this project's trees and 200 m round them, or for the map as shown. Each comes in as an ordinary layer under <b>Ontario layers</b> in <i>Layers</i>: rename it, recolour it, switch it off, put it in the legend, and it is drawn on the plan with the province's licence line in the credits. Fetching again replaces it and keeps its look. It needs a connection.</p>
     <p><b>Shared layers on Drive</b><br><i>Menu → Bring data in → ☁ Layers on Drive</i> lists everything in the <b>Street Tree Layers</b> folder in Drive — site plans, boundaries, reference files — so the whole crew sees the same set. <b>Nobody needs access to Drive</b>: the Sheet fetches on their behalf, the same way they write trees without access to the Sheet. A file is fetched only when you tap it and is not kept on the phone, which matters when a job has many large plans: the folder is the library, the phone holds what is open.</p>
     <p><b>Adding a layer</b><br>Two ways. From the phone, <b>Add a layer to Drive</b> in that same sheet sends it up in parts — the file is written only when the last part arrives, so a dropped connection leaves nothing half-written. Or <b>email it</b> to the account that owns the Sheet with <b>TREE LAYER</b> in the subject and the file attached, then tap <b>📧 Check email</b> in the same sheet — the crew can pull it themselves, without anyone opening the Sheet. Only senders listed on the <i>Layer senders</i> tab are accepted.</p>
     <p><b>Aerial imagery</b><br><i>Menu → Bring data in → Aerial imagery source</i> switches the aerial between Esri and municipal orthophotography — York Region 2025 and 2022, Simcoe County 2022 and 2018 — or any other ArcGIS cached tile service you paste in. If one shows blank, pan to your site and tap <b>Test these over this view</b> — the app asks each service for a real tile there and keeps whatever settings work. All are cached tile services, so they draw quickly and save for offline use like any other. Municipal imagery is sharper and more current over its own ground; outside its coverage it has nothing to show, so the map falls back to Esri on its own and tells you. An area saved offline is saved from whichever imagery you were using, kept separately per source so one vintage never overwrites another.</p>

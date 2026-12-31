@@ -1,7 +1,7 @@
 {
   "name": "Street Tree Inventory",
   "short_name": "Tree Card",
-  "description": "Street tree inventory field app — Silv-Econ Ltd.",
+  "description": "Street tree inventory field app — Chris Gynan",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

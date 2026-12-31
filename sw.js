@@ -2,7 +2,7 @@
    © 2026 Chris Gynan. All rights reserved. Proprietary — no license granted.
    Caches the app shell + map libraries so the app opens with no signal after the first
    online visit. Bump CACHE when you change index.html so devices pick up the new build. */
-const CACHE = "st-treecard-v300";
+const CACHE = "st-treecard-v304";
 const DWG_CACHE = "st-dwg-libredwg-0.9.7";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 /* The user guide is cached but is deliberately NOT part of the shell. addAll() is
@@ -41,7 +41,9 @@ self.addEventListener("fetch", e => {
   // The DWG reader (LibreDWG, ~8 MB, exact version): fetched the first time a DWG is
   // opened, then kept in its own cache that survives app updates — so it is downloaded
   // once, and DWGs open offline after that.
-  if (url.hostname === "cdn.jsdelivr.net" && url.pathname.indexOf("/npm/@mlightcad/libredwg-web@") === 0) {
+  // v304: the GeoPackage writer (sql.js 1.13.0, pinned) is kept the same way, so Export for
+  // ArcGIS works offline after its first use.
+  if (url.hostname === "cdn.jsdelivr.net" && (url.pathname.indexOf("/npm/@mlightcad/libredwg-web@") === 0 || url.pathname.indexOf("/npm/sql.js@1.13.0/") === 0)) {
     e.respondWith(
       caches.open(DWG_CACHE).then(c => c.match(req).then(r => r || fetch(req).then(res => {
         if (res && res.ok) c.put(req, res.clone());
