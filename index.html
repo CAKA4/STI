@@ -3577,7 +3577,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2027-01-01 · v306";
+const APP_BUILD  = "2027-01-01 · v307";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -14603,10 +14603,16 @@ function flushTreeDeletes(){
    back. One edited here and not yet sent stays, and goes up. */
 let sheetGone = {};
 function noteGone(r){ sheetGone = {}; ((r && r.deleted) || []).forEach(id => sheetGone[String(id).trim()] = 1); }
+/* v307: an old copy of a tree deleted from the Sheet. Marked sent, or queued by a wrong flag
+   with nothing changed since it last went up. An edited tree, or one never sent, is not one. */
+function goneCopy(t, have){
+  const id = String(t.TREE_ID || "").trim();
+  return !!(have && sheetGone[id] && !have[id] && (t._sent || (t._sig && t._sig === treeSig(t))));
+}
 function dropGone(have){
   if(editIndex != null || (typeof workIdx !== "undefined" && workIdx != null)) return 0;    // positions in the list are in use
   const before = trees.length;
-  trees = trees.filter(t => !(t._sent && sheetGone[t.TREE_ID] && !have[t.TREE_ID]));
+  trees = trees.filter(t => !goneCopy(t, have));
   const n = before - trees.length;
   if(n){
     selected = selected.filter(t => trees.indexOf(t) >= 0);
@@ -14749,7 +14755,10 @@ async function syncEverything(opts){
     }
 
     // 5 — send what is genuinely queued
-    const queue = trees.filter(t=>!t._sent && !t._noaccess);
+    /* v307: with no list from the Sheet, a tree that went up before and has not changed since
+       waits for the next sync: it may be one that was deleted. */
+    const queue = trees.filter(t=>!t._sent && !t._noaccess &&
+      (have ? !goneCopy(t, have) : !(t._sig && t._sig === treeSig(t))));
     const sent = await sendTreeChunks(queue, (d, n)=>{
       if(n > 100) setStatus(`Sending ${d} of ${n}…`);
     });
