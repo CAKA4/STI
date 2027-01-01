@@ -474,12 +474,14 @@
   input,select,textarea{ width:100%; padding:12px; font-size:16px; font-family:var(--sans);
     background:var(--field); color:var(--text); border:1px solid var(--line2); border-radius:10px }
   textarea{ min-height:74px; resize:vertical }
-  .row2{ display:flex; gap:10px } .row2>*{ flex:1 }
+  .row2{ display:flex; gap:10px } .row2>*{ flex:1; min-width:0 } .row2 input[type=date]{ min-width:0; width:100%; padding-left:8px; padding-right:4px }
   .picker{ display:flex; align-items:center; justify-content:space-between; cursor:pointer }
   .picker span.val{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   /* The species box holds names up to 35 characters. It gets the full width of the
      form and a larger face so the whole name is readable without truncation. */
   #spPicker{ min-height:56px; padding:14px 12px; align-items:center }
+  .sheet-inner #spPicker{ border:1.5px solid #6d8375; border-radius:10px; background:#fff }
+  .appbar .pillbtn{ font-family:var(--sans) }
   #spPicker span.val{ font-size:18px; font-weight:700; white-space:normal;
     overflow:visible; text-overflow:clip; line-height:1.25; flex:1 }
   #spPicker span.val.empty{ font-weight:500; font-size:16px }
@@ -629,7 +631,7 @@
   .full .list button{ display:block; width:100%; text-align:left; padding:14px 16px; font-size:16px;
     background:none; border:0; border-bottom:1px solid var(--line); color:var(--text); cursor:pointer }
   .full .list button:active{ background:var(--surface2) }
-  .full .list .hdr{ padding:8px 16px; font-size:13px; letter-spacing:.12em; text-transform:uppercase;
+  .full .list .hdr{ color:#245c3b !important; padding:8px 16px; font-size:13px; letter-spacing:.12em; text-transform:uppercase;
     color:#7aa888; background:var(--surface2); border-bottom:1px solid var(--line) }
 
   .thumbs{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px }
@@ -642,6 +644,9 @@
     z-index:1950; background:#12201a; border:1px solid var(--accent); border-radius:12px; padding:10px 12px;
     align-items:center; gap:8px; box-shadow:0 4px 18px rgba(0,0,0,.6) }
   .repobar.show{ display:flex }
+  .repobar.placebar{ flex-wrap:wrap; z-index:1300 } .repobar.placebar .msg{ flex:1 1 100%; font-size:16px; font-weight:600; text-align:center } .repobar.placebar button{ flex:1; min-height:48px; font-size:16px }
+  @media (min-width:700px){ .repobar.placebar{ left:50%; right:auto; width:460px; transform:translateX(-50%) } }
+  body:has(.placebar.show) .bottombar{ visibility:hidden }
   .repobar .msg{ flex:1; font-size:14px; color:#dff3e5 }
   .repobar button{ padding:9px 14px; border-radius:9px; border:1px solid var(--accent);
     background:var(--accent-dk); color:#fff; font-weight:700; font-size:14.5px; cursor:pointer }
@@ -813,7 +818,7 @@
   .tpop .phrow{ display:flex; gap:5px; flex-wrap:wrap; margin-top:7px; align-items:center }
   .tpop .ph{ width:46px; height:46px; object-fit:cover; border-radius:6px; display:block;
     background:#dfe7e0; border:1px solid #b9c6bd; cursor:pointer }
-  .tpop .phn{ font-size:13px; color:#4a6b52; margin-left:2px }
+  .tpop .phn{ font-family:var(--sans); font-size:14px; color:#4a6b52; margin-left:2px }
   /* A slot the moment the popup opens, so a tree with photographs never looks like a
      tree without any while they are being fetched. */
   .tpop .phbox{ width:46px; height:46px; border-radius:6px; display:flex; align-items:center;
@@ -939,6 +944,32 @@
   .tsechd{ font:700 14px var(--sans); letter-spacing:.06em; text-transform:uppercase; color:#1d7a45; margin:16px 0 4px; padding-top:6px; border-top:1px solid #e3e9e4 }
   details.tdet{ border:1px solid #c9d3cc; border-radius:10px; padding:0 10px; margin:6px 0 12px }
   details.tdet > summary{ min-height:44px; display:flex; align-items:center; font:600 15.5px var(--sans); cursor:pointer }
+  details.tdet.more{ border:1.5px solid #9fb0a5; border-radius:12px; margin:14px 0; background:#f7faf7 }
+  details.tdet.more > summary{ padding:9px 0; list-style:none } details.tdet.more > summary::-webkit-details-marker{ display:none }
+  details.tdet.more > summary::before{ content:"▸"; flex:none; width:20px; font-size:18px; color:#1d7a45; transition:transform .15s }
+  details.tdet.more[open] > summary::before{ transform:rotate(90deg) }
+  details.tdet.more > summary b{ font-size:17px } details.tdet.more > summary .mini{ display:block; font-weight:400; margin:2px 0 0 }
+  details.tdet.more .tsecbar{ background:#f7faf7 } details.tdet.more #confirmRow{ position:static; background:none }
+  .sheet-inner .fld label.todo.need::before{ display:none }
+  .sheet-inner .row2 .fld label.todo.need::after{ display:none }
+  .sheet-inner .fld label:has(> input[type=checkbox]){ text-transform:none; letter-spacing:0; font-weight:600 }
+  .sheet-inner .fld:has(textarea:placeholder-shown) > label .clr, .sheet-inner .fld:has(> input[type=text]:placeholder-shown) > label .clr{ display:none }
+  #askDrop.calm, #askNone{ color:#1d3326; border-color:#9fb0a5 }
+  .sheet-inner .fld label.todo.need::after{ content:"not filled in yet"; margin-left:8px; color:#8a5a00; font-weight:600; font-size:14px; text-transform:none; letter-spacing:0 }
+  .imeas{ display:inline-flex; align-items:center; gap:8px; margin-left:auto; text-transform:none; letter-spacing:0; min-height:40px }
+  .imeas input{ width:24px !important; height:24px; min-height:0 !important; margin:0; accent-color:#1f7d43 } .imeas i{ font-style:normal; font-weight:600; font-size:15px }
+  .dbhq{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0 0 12px } .dbhq:empty{ display:none } .dbhq span{ font-size:14px; color:#4d5e53 }
+  .dbhq button{ min-width:48px; min-height:42px; border-radius:10px; border:1px solid #9fb0a5; background:#fff; color:#0d1a13; font:600 16px var(--sans) }
+  #dbhWhy.bad{ color:#b3261e; font-weight:600 }
+  .tpop details.pmore{ margin-top:8px } .tpop details.pmore > summary{ list-style:none; cursor:pointer; min-height:42px; display:flex; align-items:center; justify-content:center;
+    border:1px solid #9fb0a5; border-radius:9px; font:600 14.5px var(--sans); color:#1d3326 } .tpop details.pmore > summary::-webkit-details-marker{ display:none }
+  .tpop table{ margin-top:8px; font-family:var(--sans) } .tpop td.k{ font-weight:600 }
+  /* an open pop-up is what is being read: nothing may lie across it */
+  @media (max-width:900px), (max-height:520px){ body.popopen .legend, body.popopen .statusline, body.popopen .leaflet-control-scale, body.popopen #gtKey{ visibility:hidden } }
+  .tpop .acts.acts2 a{ padding:12px 4px; font-size:15.5px; border-radius:9px }
+  .hstep{ display:flex; gap:14px; align-items:center; padding:12px 0; border-bottom:1px solid #dfe7e1 } .hstep svg{ flex:none }
+  .hstep b{ display:block; font:700 19px/1.25 var(--sans); color:#0d1a13; margin-bottom:5px } .hstep span{ font:400 17px/1.45 var(--sans); color:#24382d }
+  #helpMoreBtn{ width:100%; margin:16px 0 }
   details.tmore{ margin-top:14px } details.tmore > summary{ min-height:44px; display:flex; align-items:center; font:600 15px var(--sans); color:#4d5e53; cursor:pointer }
   .menuitem .msub{ display:block; font:400 14px/1.35 var(--sans); color:#5a7062; margin-top:2px }
   .menuitem.prime .msub{ color:inherit; opacity:.85 }
@@ -981,7 +1012,8 @@
   .syncchip.wait{ border-color:#8a6a2a } .syncchip.wait .sd{ background:#e0a33a; box-shadow:0 0 6px #e0a33a }
   .syncchip.off .sd{ background:#9aa5a0; box-shadow:none } .syncchip.busy .sd{ animation:sdpulse 1s infinite alternate }
   @keyframes sdpulse{ from{ opacity:1 } to{ opacity:.25 } }
-  @media (max-width:370px){ .syncchip .sl{ display:none } .syncchip{ padding:0 10px } }
+  /* v310: the words stay on a small phone; only a dot was left, and the dot says nothing. */
+  @media (max-width:370px){ .syncchip .sl{ display:block; white-space:normal; width:min-content; max-width:74px; line-height:1.15; text-align:left } .syncchip{ padding:0 9px } .appbar .pillbtn{ padding-left:10px; padding-right:10px } }
   .msearch{ position:relative; margin:10px 0 2px }
   .msearch input{ width:100%; box-sizing:border-box; min-height:46px; padding:8px 12px 8px 40px; border-radius:12px; border:1.5px solid #9fb0a5;
     font:16px var(--sans); background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%235a7062' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M13 13l4 4'/%3E%3C/svg%3E") no-repeat 13px 50% }
@@ -1292,8 +1324,8 @@
 
 <div class="bottombar">
   <button class="primary" onclick="newTreeAtGPS()">＋ Tree here (GPS)</button>
-  <button id="btnPlace" onclick="togglePlace()">✛ Place</button>
-  <button id="btnGo" onclick="zoomToMe()" style="flex:0 0 96px">⌖ Locate</button>
+  <button id="btnPlace" onclick="togglePlace()">＋ Add on map</button>
+  <button id="btnGo" onclick="zoomToMe()" style="flex:0 0 96px">⌖ Find me</button>
 </div>
 
 <!-- ===== tree edit sheet ===== -->
@@ -1303,22 +1335,16 @@
     <h2 id="sheetTitle">New tree</h2>
     <div class="visitban" id="visitBan" style="display:none"></div>
     <div class="idline" id="sheetId">—</div>
+    <div class="mini" id="treeNoLine" style="margin:0 0 8px">—</div>
 
     <div class="btnrow savebar" id="topSaveRow">
       <button type="button" class="primary" onclick="saveTree()">💾 Save tree</button>
     </div>
 
-    <div class="btnrow" id="confirmRow">
-      <button type="button" onclick="confirmAllPending()"><span class="pdot"></span>✓ Accept defaults <span id="pendCount"></span></button>
-    </div>
-
-    <div class="tsecbar" id="tsecBar" aria-label="Jump to a part of the form"></div>
-
     <div class="btnrow" id="sameAsLastRow" style="display:none;margin-bottom:12px">
       <button type="button" class="primary" onclick="fillFromLastTree()" id="sameAsLastBtn">⧉ Same as last tree</button>
     </div>
 
-    <div class="tsec" id="tsec_tree" data-name="Tree"></div>
     <div class="fld">
       <label>Photos</label>
       <input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(this)">
@@ -1332,100 +1358,44 @@
       <div class="mini" id="photoHint">Saved on the phone, backed up to Drive when online.</div>
     </div>
 
-    <div class="fld" id="extRow" style="display:none">
-      <label>Prior / existing ID</label>
-      <input id="fEXT_ID" type="text" autocomplete="off" placeholder="from the imported layer">
-      <div class="mini">Carried through to the export as EXT_ID.</div>
-    </div>
-
     <div class="fld">
       <label>Species</label>
-      <div class="mini" id="treeNoLine" style="margin-bottom:6px">—</div>
       <div class="picker" onclick="openSpecies()" id="spPicker">
         <span class="val empty" id="spVal">Tap to choose species</span><span style="color:var(--faint)">▸</span>
       </div>
-      <div class="mini" id="itreeWhy">—</div>
     </div>
 
     <div class="row2">
       <div class="fld">
-        <label>DBH (cm)</label>
-        <select id="fDBH" onchange="refreshCrown()"></select>
+        <label for="fDBH">Trunk width (cm)</label>
+        <input id="fDBH" type="text" inputmode="decimal" autocomplete="off" placeholder="such as 42" oninput="dbhTyping()" onchange="dbhTyped()">
       </div>
       <div class="fld">
-        <label>Stems</label>
+        <label for="fSTEMS">Number of trunks</label>
         <select id="fSTEMS" onchange="refreshCrown()"></select>
       </div>
     </div>
+    <div class="mini" id="dbhWhy" style="margin:-4px 0 10px">—</div>
+    <div class="dbhq" id="dbhQuick"></div>
 
+    <input id="fLAT" type="hidden"><input id="fLON" type="hidden">
     <div class="fld">
-      <label>Height (m) <button type="button" class="clr" onclick="heightMeasured()">Measured</button></label>
-      <input id="fHEIGHT" type="text" inputmode="decimal" autocomplete="off" oninput="heightMeasured()">
-      <div class="mini" id="heightWhy">—</div>
-    </div>
-
-    <div class="fld">
-      <label>Crown radius (m) <button type="button" class="clr" onclick="crownMeasured()">Measured</button></label>
-      <input id="fCROWN_RAD" type="text" inputmode="decimal" autocomplete="off" oninput="crownMeasured()">
-      <div class="mini" id="crownWhy">—</div>
-    </div>
-    <div class="fld">
-      <label>Protection zone &amp; replacement</label>
-      <div class="picker"><span class="val" id="tpzVal">—</span></div>
-      <div class="mini" id="tpzWhy">Set a DBH.</div>
-    </div>
-
-    <div class="tsec" id="tsec_cond" data-name="Condition"></div><div class="tsechd">Condition</div>
-    <div class="fld">
-      <label>Overall health</label>
+      <label>Condition</label>
       <div class="chips" id="healthChips"></div>
     </div>
 
-    <div class="fld"><label>Site location</label><select id="fSITELOCA"></select></div>
-    <div class="row2">
-      <div class="fld"><label>Structural</label><select id="fSTRUDEFE"></select></div>
-      <div class="fld"><label>Failure potential</label><select id="fFAILPOTE"></select></div>
-    </div>
-    <div class="row2">
-      <div class="fld"><label>Wound / canker</label><select id="fWOUNCANK"></select></div>
-      <div class="fld"><label>Dead / decay</label><select id="fDEADDECAY"></select></div>
-    </div>
-    <div class="fld"><label>Pest / disease</label><select id="fPESTDISEAS"></select></div>
-    <div class="fld"><label>Impediment</label><select id="fIMPEDMNT"></select></div>
-    <div class="fld"><label>Recommended treatment</label><select id="fRECOTREA"></select></div>
-
-    <div class="tsec" id="tsec_risk" data-name="Risk"></div>
-    <details class="tdet" id="riskDet"><summary>Risk rating&nbsp;<span id="riskSum" class="mini" style="margin:0">— not rated</span></summary>
-    <div class="fld"><label>Likelihood of failure</label><select id="fLOF"></select></div>
-    <div class="row2">
-      <div class="fld"><label>Target occupancy</label><select id="fTARGET"></select></div>
-      <div class="fld"><label>Likelihood of impact</label><select id="fIMPACT"></select></div>
-    </div>
-    <div class="fld"><label>Consequences</label><select id="fCONSEQ"></select></div>
     <div class="fld">
-      <label>Risk rating</label>
-      <div class="picker" id="riskBox"><span class="val" id="riskVal">—</span></div>
-      <div class="mini" id="riskWhy">Set failure potential, target and consequences.</div>
-      <div class="mini" style="margin-top:4px">For a full ISA TRAQ assessment — several targets and tree parts, the condition checklist, mitigation and residual risk — tap the tree on the map, then <b>⚠ Risk</b>.</div>
-    </div>
-    </details>
-
-    <div class="tsec" id="tsec_site" data-name="Visit &amp; site"></div><div class="tsechd">Visit &amp; site</div>
-    <div class="fld" id="actRow"><label>Activity this visit</label><select id="fACTIVITY" onchange="refreshRemovalReason()"></select></div>
-    <div class="fld" id="removRow" style="display:none">
-      <label>Removal reason</label><select id="fREMOV_RSN"></select>
-    </div>
-
-    <div class="fld">
-      <label>Address <button type="button" class="clr" onclick="clearField('fADDRESS')">Clear</button></label>
-      <input id="fADDRESS" type="text" placeholder="Fills in automatically…" autocomplete="off">
-      <div class="mini" id="addrWhy">—</div>
-      <div class="mini"><a href="javascript:void(0)" style="color:var(--accent)" onclick="lookupAddress()">Look up now</a> · needs a connection</div>
-    </div>
-
-    <div class="row2">
-      <div class="fld"><label>Street</label><input id="fSTREET" type="text" autocomplete="off" placeholder="auto"></div>
-      <div class="fld"><label>Park</label><input id="fPARK" type="text" autocomplete="off" placeholder="auto / none"></div>
+      <label>Comments <button type="button" class="clr" onclick="clearField('fCOMMENTS')">Clear</button>
+        <button type="button" class="clr aibtn" id="aiBtn" onclick="improveComment()">✨ Improve</button></label>
+      <textarea id="fCOMMENTS" placeholder="Defects, wires, clearance, work required… (tap the mic on the keyboard to dictate)"></textarea>
+      <div id="aiBox" class="aibox" style="display:none">
+        <div class="aihd"><span>Suggested wording</span>
+          <span class="aistyle"><button type="button" data-s="report" onclick="improveComment('report')">Report style</button><button type="button" data-s="tidy" onclick="improveComment('tidy')">Tidy only</button></span></div>
+        <div id="aiText" class="aitext">—</div>
+        <div class="aibtns"><button type="button" class="primary" id="aiUseBtn" onclick="aiUse()">Use this</button><button type="button" onclick="aiClose()">Keep mine</button></div>
+        <div class="mini">Nothing should be added or removed — read it before you use it. Your first wording is kept and can be put back from the Sheet.</div>
+      </div>
+      <div class="dictate">Dictation works in this field, the address and the species search.</div>
     </div>
 
     <div id="tppSection" style="display:none">
@@ -1487,31 +1457,95 @@
       </div>
     </div>
 
-    <div class="tsec" id="tsec_notes" data-name="Notes"></div><div class="tsechd">Notes</div>
+    <details class="tdet more" id="moreDet" ontoggle="moreToggled()"><summary><span><b>More details</b><span class="mini" id="moreSum">—</span></span></summary>
+    <div class="tsecbar" id="tsecBar" aria-label="Jump to a part of the form"></div>
+    <div class="btnrow" id="confirmRow">
+      <button type="button" onclick="confirmAllPending()"><span class="pdot"></span>✓ I have checked all of these <span id="pendCount"></span></button>
+    </div>
+    <div class="mini" id="dotWhy">An orange dot means nobody has checked that answer yet. You can save with dots showing.</div>
+    <div class="tsec" id="tsec_cond" data-name="Defects"></div><div class="tsechd">Defects &amp; treatment</div>
+    <div class="fld"><label>Site location</label><select id="fSITELOCA"></select></div>
+    <div class="row2">
+      <div class="fld"><label>Structural defect</label><select id="fSTRUDEFE"></select></div>
+      <div class="fld"><label>Failure potential</label><select id="fFAILPOTE"></select></div>
+    </div>
+    <div class="row2">
+      <div class="fld"><label>Wound / canker</label><select id="fWOUNCANK"></select></div>
+      <div class="fld"><label>Dead / decay</label><select id="fDEADDECAY"></select></div>
+    </div>
+    <div class="fld"><label>Pest / disease</label><select id="fPESTDISEAS"></select></div>
+    <div class="fld"><label>In the way (such as wires)</label><select id="fIMPEDMNT"></select></div>
+    <div class="fld"><label>Recommended treatment</label><select id="fRECOTREA"></select></div>
+
+    <div class="tsec" id="tsec_risk" data-name="Risk"></div>
+    <details class="tdet" id="riskDet"><summary>Risk rating&nbsp;<span id="riskSum" class="mini" style="margin:0">— not rated</span></summary>
+    <div class="fld"><label>Likelihood of failure</label><select id="fLOF"></select></div>
+    <div class="row2">
+      <div class="fld"><label>Target occupancy</label><select id="fTARGET"></select></div>
+      <div class="fld"><label>Likelihood of impact</label><select id="fIMPACT"></select></div>
+    </div>
+    <div class="fld"><label>Consequences</label><select id="fCONSEQ"></select></div>
     <div class="fld">
-      <label>Comments <button type="button" class="clr" onclick="clearField('fCOMMENTS')">Clear</button>
-        <button type="button" class="clr aibtn" id="aiBtn" onclick="improveComment()">✨ Improve</button></label>
-      <textarea id="fCOMMENTS" placeholder="Defects, wires, clearance, work required… (tap the mic on the keyboard to dictate)"></textarea>
-      <div id="aiBox" class="aibox" style="display:none">
-        <div class="aihd"><span>Suggested wording</span>
-          <span class="aistyle"><button type="button" data-s="report" onclick="improveComment('report')">Report style</button><button type="button" data-s="tidy" onclick="improveComment('tidy')">Tidy only</button></span></div>
-        <div id="aiText" class="aitext">—</div>
-        <div class="aibtns"><button type="button" class="primary" id="aiUseBtn" onclick="aiUse()">Use this</button><button type="button" onclick="aiClose()">Keep mine</button></div>
-        <div class="mini">Nothing should be added or removed — read it before you use it. Your first wording is kept and can be put back from the Sheet.</div>
-      </div>
-      <div class="dictate">Dictation works in this field, the address and the species search.</div>
+      <label>Risk rating</label>
+      <div class="picker" id="riskBox"><span class="val" id="riskVal">—</span></div>
+      <div class="mini" id="riskWhy">Set failure potential, target and consequences.</div>
+      <div class="mini" style="margin-top:4px">For a full ISA TRAQ assessment — several targets and tree parts, the condition checklist, mitigation and residual risk — tap the tree on the map, then <b>More</b> and <b>⚠ Risk</b>.</div>
+    </div>
+    </details>
+
+    <div class="tsec" id="tsec_size" data-name="Height &amp; crown"></div><div class="tsechd">Height &amp; crown</div>
+    <div class="mini" id="itreeWhy">—</div>
+    <div class="fld">
+      <label>Height (m) <span class="imeas"><input type="checkbox" id="hMeas" onchange="heightMeasured(this.checked)"><i onclick="$('hMeas').click()">I measured this</i></span></label>
+      <input id="fHEIGHT" type="text" inputmode="decimal" autocomplete="off" oninput="heightMeasured()">
+      <div class="mini" id="heightWhy">—</div>
     </div>
 
-    <input id="fLAT" type="hidden"><input id="fLON" type="hidden">
-    <div class="tsec" id="tsec_pos" data-name="Position"></div><div class="tsechd">Position</div>
     <div class="fld">
-      <label>Position</label>
+      <label>Crown radius (m) <span class="imeas"><input type="checkbox" id="cMeas" onchange="crownMeasured(this.checked)"><i onclick="$('cMeas').click()">I measured this</i></span></label>
+      <input id="fCROWN_RAD" type="text" inputmode="decimal" autocomplete="off" oninput="crownMeasured()">
+      <div class="mini" id="crownWhy">—</div>
+    </div>
+    <div class="fld">
+      <label>Protection zone &amp; replacement</label>
+      <div class="picker"><span class="val" id="tpzVal">—</span></div>
+      <div class="mini" id="tpzWhy">Fill in the trunk width first.</div>
+    </div>
+
+    <div class="tsec" id="tsec_site" data-name="Visit &amp; address"></div><div class="tsechd">Visit &amp; address</div>
+    <div class="fld" id="actRow"><label>Activity this visit</label><select id="fACTIVITY" onchange="refreshRemovalReason()"></select></div>
+    <div class="fld" id="removRow" style="display:none">
+      <label>Removal reason</label><select id="fREMOV_RSN"></select>
+    </div>
+
+    <div class="fld">
+      <label>Address <button type="button" class="clr" onclick="clearField('fADDRESS')">Clear</button></label>
+      <input id="fADDRESS" type="text" placeholder="Fills in automatically…" autocomplete="off">
+      <div class="mini" id="addrWhy">—</div>
+      <div class="mini"><a href="javascript:void(0)" style="color:var(--accent)" onclick="lookupAddress()">Look up now</a> · needs a connection</div>
+    </div>
+
+    <div class="row2">
+      <div class="fld"><label>Street</label><input id="fSTREET" type="text" autocomplete="off" placeholder="auto"></div>
+      <div class="fld"><label>Park</label><input id="fPARK" type="text" autocomplete="off" placeholder="auto / none"></div>
+    </div>
+
+    <div class="fld" id="extRow" style="display:none">
+      <label>Prior / existing ID</label>
+      <input id="fEXT_ID" type="text" autocomplete="off" placeholder="from the imported layer">
+      <div class="mini">Carried through to the export as EXT_ID.</div>
+    </div>
+
+    <div class="tsec" id="tsec_pos" data-name="Place on map"></div><div class="tsechd">Place on the map</div>
+    <div class="fld">
       <div class="mini" id="posHint">—</div>
       <div class="btnrow" style="margin-top:7px">
-        <button type="button" onclick="movePinToGPS()">⌖ To my GPS</button>
-        <button type="button" onclick="startReposition()">✛ To crosshair</button>
+        <button type="button" onclick="movePinToGPS()">⌖ Move it to where I am</button>
+        <button type="button" onclick="startReposition()">🗺 Move it on the map</button>
       </div>
     </div>
+
+    </details>
 
     <div class="btnrow">
       <button class="primary" onclick="saveTree()">Save tree</button>
@@ -1526,8 +1560,8 @@
 <!-- ===== species search ===== -->
 <div class="full" id="speciesFull">
   <header>
-    <input id="spSearch" type="search" placeholder="Search 600+ species…" oninput="renderSpecies()" autocomplete="off">
-    <button class="pillbtn" onclick="closeSpecies()">Close</button>
+    <input id="spSearch" type="search" placeholder="Type a few letters, such as oak" oninput="renderSpecies()" autocomplete="off">
+    <button class="pillbtn" style="font-family:var(--sans)" onclick="closeSpecies()">Close</button>
   </header>
   <div class="list" id="spList"></div>
 </div>
@@ -1567,9 +1601,10 @@
          any experience … not just used for tree protection." Two tracks; each step says
          where the project stands, opens the right tool, and has a short "?" explanation. -->
     <div class="mgroup" id="g_guide">
-      <button class="mhead" onclick="toggleGroup('guide')"><span>❓ Help<small class="msub">step by step</small></span><small class="ghint" id="guideHint"></small><span class="caret">▸</span></button>
-      <div class="mbody"><div id="guideBody"></div>
-        <button class="menuitem" onclick="showHelp()">Everything in detail<small class="msub"><span class="msep"> — </span>how this app works, with a search box</small></button>
+      <button class="mhead" onclick="toggleGroup('guide')"><span>❓ Help<small class="msub">pictures, step by step, the guide</small></span><small class="ghint" id="guideHint"></small><span class="caret">▸</span></button>
+      <div class="mbody">
+        <button class="menuitem" onclick="showHelp()">🖐 Five steps in pictures<small class="msub"><span class="msep"> — </span>and everything in detail, with a search box</small></button>
+        <div id="guideBody"></div>
         <button class="menuitem" onclick="openUserGuide()">📘 User guide (PDF)<small class="msub"><span class="msep"> — </span>open or save</small></button>
       </div>
     </div>
@@ -1584,7 +1619,7 @@
     </div>
 
     <div class="mgroup" id="g_tpp" style="display:none">
-      <button class="mhead" onclick="toggleGroup('tpp')">🛡 Tree protection plan<span class="caret">▸</span></button>
+      <button class="mhead" onclick="toggleGroup('tpp')"><span>🛡 Tree protection plan</span><span class="caret">▸</span></button>
       <div class="mbody">
         <div class="mini msubh" style="padding:2px 4px 6px">On the plan</div>
         <button class="menuitem" onclick="startFence()">Draw the tree protection fence</button>
@@ -1757,7 +1792,7 @@
 <div class="sheet" id="tsSheet">
   <div class="sheet-inner">
     <div class="grab"></div>
-    <h2>Tree summary</h2>
+    <h2>One-page summary</h2>
     <div class="mini" id="tsTree">—</div>
     <div class="mini" style="margin:2px 0 8px">One page to send to a client: the photo, the tree on the map, and what was found.</div>
     <div class="fld"><label>Photo <span class="mini">latest chosen — tap another to use it</span></label><div class="tsph" id="tsPhotos"></div></div>
@@ -1812,7 +1847,7 @@
       <div class="fld"><label>Done by</label><input id="workWho" type="text" autocomplete="name"></div>
     </div>
     <div class="fld"><label>Notes</label><textarea id="workNotes" rows="3" placeholder="e.g. deadwood over the sidewalk removed, crown raised to 2.5 m"></textarea></div>
-    <div class="mini">Each item ticked is added to the tree's visit history. For photographs, use 🔍 Inspect.</div>
+    <div class="mini">Each item ticked is added to the tree's visit history. For photographs, use 🔍 New visit.</div>
     <div class="btnrow">
       <button type="button" onclick="closeWork()">Cancel</button>
       <button type="button" class="primary" onclick="saveWork()">Save</button>
@@ -1824,13 +1859,13 @@
 <div class="sheet" id="histSheet">
   <div class="sheet-inner">
     <div class="grab"></div>
-    <h2>Visit history</h2>
+    <h2>Past visits</h2>
     <div class="mini" id="histTree">—</div>
     <div id="histList"></div>
     <div class="btnrow">
       <button type="button" onclick="closeHist()">Close</button>
       <button type="button" onclick="histDo('work')">🛠 Work done</button>
-      <button type="button" class="primary" id="histInspect" onclick="histDo('inspect')">🔍 Inspect</button>
+      <button type="button" class="primary" id="histInspect" onclick="histDo('inspect')">🔍 New visit</button>
     </div>
   </div>
 </div>
@@ -2090,11 +2125,11 @@
 
     <div class="stath" style="margin:16px 0 4px">Picking a project up on another device</div>
     <div class="mini" style="margin-bottom:10px">
-      <b>1.</b> Set <b>Showing</b> to this project.<br>
-      <b>2.</b> Menu → <b>Load trees from Sheet</b>.<br>
+      <b>1.</b> Tap the project name at the top and choose this project.<br>
+      <b>2.</b> Wait for its trees. They load by themselves when there is a signal.<br>
       <b>3.</b> Come back here and tap <b>Bring this in</b> on the version you want. It fetches
       the layers and the report by itself.<br>
-      <b>4.</b> Menu → <b>Assemble the final document</b>.
+      <b>4.</b> Menu → Tree protection plan → <b>Assemble the final document</b>.
     </div>
 
     <div class="stath" style="margin:16px 0 4px">Versions</div>
@@ -2451,7 +2486,7 @@
 <div class="sheet" id="mapOptSheet">
   <div class="sheet-inner">
     <div class="grab"></div>
-    <h2>Export map</h2>
+    <h2>Map of this view (PDF)</h2>
     <div class="idline" id="mapOptScope">—</div>
     <div class="fld mpreset">
       <label>Saved set-ups for this project</label>
@@ -3141,7 +3176,7 @@
     <div class="grab"></div>
     <h2>Tree tools</h2>
     <div class="idline" id="toolsScope">—</div>
-    <div class="hint">These run on the Sheet, from here — you do not need access to it. They work only on what <b>Showing</b> is set to.</div>
+    <div class="hint">These run on the Sheet, from here — you do not need access to it. They work only on the trees showing on the map.</div>
     <div class="mini" id="toolsWarn" style="display:none;color:#ff8f7d;margin-bottom:8px">
       Showing is set to all projects, so these will work on every tree in the Sheet.
       Set a project first unless that is what you want.
@@ -3170,7 +3205,7 @@
     <div id="bundleLinks"></div>
 
     <div class="mgroup" id="g_setup" style="margin-top:14px">
-      <button class="mhead" onclick="toggleSetup()">⚙ Set-up &amp; maintenance<span class="caret" id="setupCaret">▸</span></button>
+      <button class="mhead" onclick="toggleSetup()"><span>⚙ Set-up &amp; maintenance</span><span class="caret" id="setupCaret">▸</span></button>
       <div class="mbody" id="setupBody" style="display:none">
         <button class="menuitem" onclick="runSheetTool('filltaxon','Filling botanical names, family and genus')">Fill species taxonomy</button>
         <button class="menuitem" onclick="runSheetTool('fillitree','Filling i-Tree codes')">Fill i-Tree codes</button>
@@ -3189,7 +3224,7 @@
 <div class="sheet" id="offlineSheet">
   <div class="sheet-inner">
     <div class="grab"></div>
-    <h2>Imagery for offline use</h2>
+    <h2>Save imagery for offline use</h2>
     <div class="idline" id="offTotal">—</div>
     <div class="hint">Saves the aerial for whatever is on screen now, so the map still works on a site with no signal. Pan and zoom to the area first, then come back here.</div>
     <div class="row2">
@@ -3261,7 +3296,7 @@
 <div class="sheet" id="querySheet">
   <div class="sheet-inner">
     <div class="grab"></div>
-    <h2>Find trees</h2>
+    <h2>Find trees by any detail</h2>
     <div class="idline" id="qryScope">—</div>
     <div class="qsaved" id="qrySaved"></div>
     <div class="fld"><label>Where on the map</label><div class="wchips" id="qryAreaKinds"></div><div id="qryAreaBox"></div></div>
@@ -3276,7 +3311,7 @@
       <button class="primary" onclick="applyQuery()" id="btnQryGo">Select them</button>
       <button onclick="closeQuery()">Close</button>
     </div>
-    <div class="mini">The search covers what the <i>Showing</i> filter is set to and nothing else, so another project cannot be edited by accident.</div>
+    <div class="mini">The search covers the trees showing on the map and nothing else, so another project cannot be edited by accident.</div>
   </div>
 </div>
 
@@ -3331,13 +3366,13 @@
 
     <div class="fld" style="margin-top:14px">
       <label>Ownership from the map</label>
-      <button type="button" class="primary" onclick="bulkOwnership()" id="btnBulkOwn">🗺 Work it out from the parcels</button>
+      <button type="button" onclick="bulkOwnership()" id="btnBulkOwn">🗺 Work it out from the parcels</button>
       <div class="mini">A tree in no parcel is in the road allowance, so it is <b>Public</b>; a tree inside one is on private land, so it is <b>Private</b>. <b>Shared ownership</b> is never guessed — a boundary tree is a judgement about a stem straddling a line, and a parcel fabric is not accurate enough to make a claim about somebody's property. Trees with no position, or with no parcel layer to test against, are left alone.</div>
     </div>
 
     <div class="fld" style="margin-top:14px">
       <label>Ownership recorded under the old five values</label>
-      <button type="button" class="alt" onclick="bulkLocationMigrate()" id="btnLocMig">↳ Bring them to Public / Private / Shared</button>
+      <button type="button" onclick="bulkLocationMigrate()" id="btnLocMig">↳ Bring them to Public / Private / Shared</button>
       <div class="mini">Subject property and adjacent property are both <b>private land</b>, so both become Private; road allowance becomes Public; shared / boundary becomes Shared ownership. Only trees still carrying an old value are touched, it goes on the undo stack, and you can change any of them afterwards.</div>
     </div>
 
@@ -3634,9 +3669,14 @@
   <button class="alt" onclick="selUndo()">Undo</button>
   <button class="alt" onclick="toggleSelect()">Cancel</button>
 </div>
-<div class="repobar" id="repoBar">
-  <span class="msg" id="repoMsg">Pan the map so the crosshair sits on the tree</span>
-  <button onclick="confirmReposition()">Set here</button>
+<div class="repobar placebar" id="placeBar">
+  <span class="msg">Move the map until the cross is on the tree</span>
+  <button onclick="placeHere()">Put the tree here</button>
+  <button class="alt" onclick="stopPlace()">Cancel</button>
+</div>
+<div class="repobar placebar" id="repoBar">
+  <span class="msg" id="repoMsg">Move the map until the cross is on the tree</span>
+  <button onclick="confirmReposition()">Put the tree here</button>
   <button class="alt" onclick="cancelReposition()">Cancel</button>
 </div>
 <div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
@@ -3661,8 +3701,9 @@
   <div class="askin">
     <h3 id="askTitle"></h3>
     <p id="askText"></p>
-    <button type="button" class="keep" id="askKeep" onclick="askClose(false)">Keep working</button>
+    <button type="button" class="keep" id="askKeep" onclick="askClose(false,true)">Keep working</button>
     <button type="button" class="drop" id="askDrop" onclick="askClose(true)">Throw it away</button>
+    <button type="button" class="drop calm" id="askNone" style="display:none" onclick="askClose(false)"></button>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" onclick="this.className='toast'"></div>
@@ -3677,7 +3718,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2027-01-01 · v309";
+const APP_BUILD  = "2027-01-01 · v310";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -3948,8 +3989,10 @@ function loginSubmit(){
 function authSignOut(){
   if(!auth.token){ openLogin(); return; }
   const pend = trees.filter(t=>!t._sent).length;
-  if(!confirm("Sign out of this phone?" + (pend ? `\n\n${pend} tree(s) are still waiting to send. They stay here and go up after the next sign-in.` : "") +
-              "\n\nThe app stays locked until somebody signs in, which needs a connection.")) return;
+  askBox({ title:"Sign out of this phone?", text:(pend ? `${pend} tree${pend === 1 ? " is" : "s are"} not backed up yet. ${pend === 1 ? "It stays" : "They stay"} here and ${pend === 1 ? "is" : "are"} sent after the next sign-in. ` : "") +
+    "The app stays locked until somebody signs in, and that needs a signal.", keep:"Stay signed in", drop:"Sign out", onDrop:signOutNow });
+}
+function signOutNow(){
   auth.bye = (auth.bye || []).concat(auth.token);
   auth.token = ""; auth.checked = 0; auth.out = 1; persistAuth();
   $("loginMsg").textContent = "";
@@ -5015,7 +5058,7 @@ function zoomToMe(){
 function setFollow(on){
   followMe = on;
   $("btnGo").classList.toggle("follow", on);
-  $("btnGo").textContent = on ? "⌖ Following" : "⌖ Locate";
+  $("btnGo").textContent = on ? "⌖ Following" : "⌖ Find me";
   if(on){
     fmap.setView([mePos.lat,mePos.lon], Math.max(fmap.getZoom(),19));
     toast("Following you — tap again to stop");
@@ -5345,6 +5388,9 @@ function renderPins(){
   if(!pinLayer || !fmap) return;
   // Markers are about to be destroyed, so no popup can still be open on one. Without
   // this the flag could stay true after a redraw and suppress every later redraw.
+  /* v310: if one was open (a sync has just finished, say) it is opened again on the same
+     tree, in the same place, so nobody loses what they were reading. */
+  const again = popupOpen ? popTree : "", popOpts = popRoom();
   popupOpen = false;
   pinLayer.clearLayers();
   pinIndex = [];
@@ -5371,9 +5417,9 @@ function renderPins(){
     const m = L.circleMarker([lat,lon], Object.assign({renderer:pinRenderer}, pinStyle(t)));
     m._treeIdx = i;
     m.addTo(pinLayer)
-     .bindPopup(()=>treePopupHtml(m._treeIdx),{offset:[0,-6],maxWidth:260,autoPanPadding:[24,24]})
-     .on("popupopen",()=>{ popupOpen = true; fillPopupPhoto(m._treeIdx); })
-     .on("popupclose",()=>{ popupOpen = false; })
+     .bindPopup(()=>treePopupHtml(m._treeIdx), popOpts)
+     .on("popupopen",()=>{ popupOpen = true; popTree = (trees[m._treeIdx]||{}).TREE_ID || ""; fillPopupPhoto(m._treeIdx); if(!popQuiet) setTimeout(popMore, 0); })
+     .on("popupclose",()=>{ popupOpen = false; popTree = ""; })
      .on("click", gtTakes_);                       // v305: a lidar tool waiting for a tap gets it, on a tree too
     /* THE MARK SITS ON THE POINT, not beside it — that is what was asked for and it
        is also what a contractor reads: the symbol IS the tree. The glyph is small
@@ -5395,6 +5441,7 @@ function renderPins(){
     drawn++;
   }
 
+  if(again) popAgain(again);
   renderLabels();
   const vis = visibleTrees();
   updateSubLine();
@@ -5406,7 +5453,24 @@ function renderPins(){
 
 // Panning and zooming only change which pins are on screen, so redraw on a short
 // debounce rather than on every frame of the gesture.
-let redrawTimer = null, popupOpen = false;
+let redrawTimer = null, popupOpen = false, popTree = "", popQuiet = false;
+/* v310: a pop-up keeps clear of the top bar and the bottom bar, and is no taller than the gap. */
+function popRoom(){
+  const o = { offset:[0,-6], maxWidth:280, autoPanPaddingTopLeft:[16,16], autoPanPaddingBottomRight:[16,16] };
+  try{
+    const m = $("fmap").getBoundingClientRect(), b = document.querySelector(".bottombar").getBoundingClientRect(), a = document.querySelector(".appbar").getBoundingClientRect();
+    const top = Math.max(0, a.bottom - m.top) + 8, bot = Math.max(0, m.bottom - b.top) + 8;
+    o.autoPanPaddingTopLeft = [16, top]; o.autoPanPaddingBottomRight = [16, bot];
+    if(m.height) o.maxHeight = Math.max(170, Math.round(m.height - top - bot - 46));
+  }catch(e){}
+  return o;
+}
+function popAgain(id){
+  try{
+    const m = pinLayer.getLayers().find(l => l._treeIdx != null && (trees[l._treeIdx]||{}).TREE_ID === id && l.openPopup); if(!m) return;
+    const p = m.getPopup(), was = p.options.autoPan; p.options.autoPan = false; popQuiet = true; try{ m.openPopup(); } finally { popQuiet = false; p.options.autoPan = was; }
+  }catch(e){}
+}
 function scheduleRedraw(){
   clearTimeout(redrawTimer);
   redrawTimer = setTimeout(()=>{
@@ -5686,52 +5750,41 @@ function labelPointOf(f){
 }
 
 /* ---------- crosshair placement ---------- */
+/* v310: its own bar, with the words, the button and a Cancel, over the bottom bar. */
 function stopPlace(){
   placeMode = false;
   $("crosshair").style.display = "none";
-  $("btnPlace").classList.remove("on");
-  $("btnPlace").textContent = "✛ Place";
-  $("btnPlace").onclick = togglePlace;
+  $("btnPlace").classList.remove("on"); $("placeBar").classList.remove("show");
   setStatus(`${trees.length} trees on device`);
 }
 function togglePlace(){
-  if(!placeMode && measureOn()) endMeasure();
-  placeMode=!placeMode;
-  $("crosshair").style.display = placeMode ? "block" : "none";
-  $("btnPlace").classList.toggle("on", placeMode);
-  if(placeMode){
-    $("btnPlace").textContent="✓ Drop here";
-    setStatus("Pan the map so the crosshair sits on the tree, then tap Drop here");
-  } else {
-    $("btnPlace").textContent="✛ Place";
-    setStatus(`${trees.length} trees on device`);
-    return;
-  }
-  // second tap on the same button drops the tree
-  $("btnPlace").onclick = ()=>{
-    const c=fmap.getCenter();
-    placeMode=false;
-    $("crosshair").style.display="none";
-    $("btnPlace").classList.remove("on");
-    $("btnPlace").textContent="✛ Place";
-    $("btnPlace").onclick = togglePlace;
-    newTree(c.lat, c.lng, "crosshair", null);
-  };
+  if(placeMode){ stopPlace(); return; }
+  if(measureOn()) endMeasure();
+  if(followMe) setFollow(false);          // the cross must stay where it is put
+  try{ fmap.closePopup(); }catch(e){}
+  placeMode = true;
+  $("crosshair").style.display = "block";
+  $("btnPlace").classList.add("on"); $("placeBar").classList.add("show");
+}
+function placeHere(){
+  const c = fmap.getCenter();
+  stopPlace();
+  newTree(c.lat, c.lng, "crosshair", null);
 }
 
 function newTreeAtGPS(){
   const a = avgPos();
-  if(!a){ toast("Your phone has not found you yet. Wait a moment, or tap ✛ Place",true); return; }
+  if(!a){ toast("Your phone has not found you yet. Wait a moment, or tap ＋ Add on map",true); return; }
   // A ±30 m fix puts a street tree in the neighbour's frontage. Say so before recording it.
   if(a.acc && a.acc > GPS_WARN_M){
-    if(!confirm(`GPS accuracy is only ±${Math.round(a.acc)} m right now.\n\n` +
-                `At that spread the tree may land at the wrong address. Wait for a better fix, ` +
-                `or use ✛ Place to put it exactly on the map.\n\nRecord it here anyway?`)) return;
+    askBox({ title:"The phone is not sure where you are", text:`The tree could land ${Math.round(a.acc)} m away from where it really is. You can put it in the right spot yourself, or wait a minute and try again.`,
+      keep:"Let me put it on the map", onKeep:()=>{ if(!placeMode) togglePlace(); }, drop:"Add it here anyway", calm:true, onDrop:()=>newTree(a.lat, a.lon, "gps", a.acc), none:"Wait" });
+    return;
   }
   newTree(a.lat, a.lon, "gps", a.acc);
 }
 
-function newTree(lat, lon, source, acc){
+function newTree(lat, lon, source, acc, sure){
   if(!settings.cruiser){ openSettings(); toast("Set your name first",true); return; }
   /* v220: a tree with no project is filed nowhere, and nobody finds it in a report. */
   if(!settings.project){ openProjects(); toast("Choose or start a project first",true); return; }
@@ -5739,16 +5792,12 @@ function newTree(lat, lon, source, acc){
   // Guard against recording the same tree twice — easy when a block is re-walked
   // or two of the crew overlap.
   const near = nearestTree(lat, lon, null);
-  if(near){
-    const t2=near.t;
-    if(!confirm(`${t2.TREE_ID}${t2.SPECIES?` (${t2.SPECIES})`:""} is already recorded ` +
-                `${near.d<1?"less than a metre":Math.round(near.d)+" m"} away.\n\n` +
-                `OK — add a new tree here anyway\nCancel — inspect the existing one instead`)){
-      /* v221: standing at a tree that is already recorded is a visit to it. */
-      treeModeNext = "inspect";
-      openTree(near.i);
-      return;
-    }
+  if(near && sure !== true){
+    const t2=near.t, far = near.d<1 ? "less than a metre" : Math.round(near.d) + " m";
+    askBox({ title:"Is it this tree?", text:`${t2.SPECIES || "A tree"}${t2.TREE_NO ? ", tree " + t2.TREE_NO : ""} (${t2.TREE_ID}) is already recorded ${far} away.`,
+      keep:"Yes, open that tree", onKeep:()=>{ treeModeNext = "inspect"; openTree(near.i); },      // v221: standing at it is a visit to it
+      drop:"No, add a new tree", calm:true, onDrop:()=>newTree(lat, lon, source, acc, true), none:"Cancel" });
+    return;
   }
   const t = {};
   KEYS.forEach(k=>t[k]="");
@@ -10074,7 +10123,7 @@ function refreshTPZ(){
   const t = trees[editIndex]; if(!t) return;
   const dbh = $("fDBH").value;
   const tpz = tpzFor(dbh), rep = replacementFor(dbh);
-  if(tpz==null){ $("tpzVal").textContent="—"; $("tpzWhy").textContent="Set a DBH."; return; }
+  if(tpz==null){ $("tpzVal").textContent="—"; $("tpzWhy").textContent="Fill in the trunk width first."; return; }
   const probe = { RECOTREA:$("fRECOTREA")?$("fRECOTREA").value:"",
                   ACTIVITY:$("fACTIVITY")?$("fACTIVITY").value:"",
                   PROP_ACT:$("fPROP_ACT")?$("fPROP_ACT").value:"",
@@ -10098,8 +10147,8 @@ function refreshTPZ(){
     else yrEl.textContent = `York Region: ${yrR.rounded} tree${yrR.rounded===1?"":"s"} ` +
          `· size ${yrR.size} · ${yrR.cls} · ${yrR.cond} · ${money(yrV)}`;
   }
-  $("tpzWhy").textContent = `${rep} replacement tree${rep===1?"":"s"} at ${dbh} cm · ` +
-    (counted ? "counted in the compensation total"
+  $("tpzWhy").textContent = `${rep} replacement tree${rep===1?"":"s"} at ${dbh} cm` + (!isTPP(projectOf(t)) ? "" : " · ") +
+    (!isTPP(projectOf(t)) ? "" : counted ? "counted in the compensation total"
              : "not counted — change “Count in compensation” to include it");
 }
 
@@ -10149,16 +10198,16 @@ function refreshCrown(){
 
   if(crownMethod === "aurora"){
     const dia = auroraCrownDia(dbh);
-    if(dia==null){ $("fCROWN_RAD").value=""; $("crownWhy").textContent="Needs a DBH."; return; }
+    if(dia==null){ $("fCROWN_RAD").value=""; $("crownWhy").textContent="Fill in the trunk width first."; return; }
     $("fCROWN_RAD").value = Math.round(dia/2*10)/10;
-    $("crownWhy").textContent = `≈ ${dia} m spread · Aurora equation, all species alike`;
+    $("crownWhy").textContent = `About ${dia} m across · Aurora equation, all species alike`;
     return;
   }
   const sp = $("spVal").classList.contains("empty") ? "" : $("spVal").textContent;
   const est = estimateCrown(sp, dbh, $("fSTEMS").value);
-  if(!est){ $("fCROWN_RAD").value=""; $("crownWhy").textContent="Needs species and DBH."; return; }
+  if(!est){ $("fCROWN_RAD").value=""; $("crownWhy").textContent="Needs the species and the trunk width."; return; }
   $("fCROWN_RAD").value = est.r;
-  $("crownWhy").textContent = `≈ ${est.d} m spread · ${est.why}`;
+  $("crownWhy").textContent = `About ${est.d} m across · ${est.why}`;
 }
 
 function refreshHeight(){
@@ -10166,20 +10215,24 @@ function refreshHeight(){
   if(t.HGT_BAS === "measured") return;
   const h = auroraHeight($("fDBH").value);
   $("fHEIGHT").value = (h==null) ? "" : h;
-  $("heightWhy").textContent = (h==null) ? "Needs a DBH."
-    : (parseFloat($("fDBH").value) > 54 ? "Aurora equation, capped at 26 m above 54 cm DBH"
-                                        : "Aurora equation, from DBH");
+  $("heightWhy").textContent = (h==null) ? "Fill in the trunk width first."
+    : (parseFloat($("fDBH").value) > 54 ? "Worked out from the trunk width (Aurora equation, 26 m at most)"
+                                        : "Worked out from the trunk width (Aurora equation)");
 }
-function heightMeasured(){
+function heightMeasured(on){
   const t = trees[editIndex]; if(!t) return;
-  t.HGT_BAS = "measured";
-  $("heightWhy").textContent = "Measured — entered by hand, not estimated.";
+  /* v310: a tick, so it can be taken back; the worked-out figure then returns. */
+  if(on === false){ t.HGT_BAS = ""; $("hMeas").checked = false; refreshHeight(); markChanged($("fHEIGHT")); return; }
+  t.HGT_BAS = "measured"; $("hMeas").checked = true;
+  $("heightWhy").textContent = "Measured by hand, not worked out.";
   markChanged($("fHEIGHT"));
 }
-function crownMeasured(){
+function crownMeasured(on){
   const t = trees[editIndex]; if(!t) return;
-  t.CROWN_BAS = "measured";
-  $("crownWhy").textContent = "Measured — entered by hand, not estimated.";
+  /* v310: a tick, so it can be taken back; the worked-out figure then returns. */
+  if(on === false){ t.CROWN_BAS = ""; $("cMeas").checked = false; refreshCrown(); markChanged($("fCROWN_RAD")); return; }
+  t.CROWN_BAS = "measured"; $("cMeas").checked = true;
+  $("crownWhy").textContent = "Measured by hand, not worked out.";
   markChanged($("fCROWN_RAD"));
 }
 
@@ -10741,7 +10794,7 @@ function buildLegend(){
   /* v240: how many trees each row stands for, as the printed key has it — and by
      the same switch (Legend setup → show the figure), on by default. */
   let nOn = true; try{ nOn = legendCfg.counts !== false; }catch(e){}
-  let h = `<h4>${esc(symbolMode==="plain" ? "Trees" : SYMBOL_LABEL[symbolMode])}</h4>` + rows.map(r=>
+  let h = `<h4>${esc(symbolMode==="plain" ? "Trees" : symbolMode==="health" ? "Condition" : SYMBOL_LABEL[symbolMode])}</h4>` + rows.map(r=>
     `<div class="lr"><span class="sw" style="background:${r[1]}">${symbolMode === "health" && r[0] === "Dead" ? `<i class="swd">D</i>` : ""}</span><span>${esc(r[0])}` +
     (nOn ? ` <span class="lcn">(${legendRowCount(r, vt)})</span>` : "") + `</span></div>`).join("");
   if(!vt.length) h += `<div class="lr" style="color:#5a7062">No trees showing</div>`;
@@ -10910,6 +10963,7 @@ function purgeAbandoned(){
 function popRow(k,v){ return (v==null||String(v).trim()==="") ? "" : `<tr><td class="k">${esc(k)}</td><td>${esc(v)}</td></tr>`; }
 
 // Everything collected, in schema order, with every photo — the popup is the record.
+const POPUP_FIRST = { TREE_NO:1, DBH:1, STEMS:1, ADDRESS:1, COMMENTS:1, DATE:1 };
 const POPUP_SKIP = { TREE_ID:1, SPECIES:1, HEALTH:1, PHOTOS:1, PHOTO_LINK:1, HLTH_CODE:1, LAT:1, LON:1, SOURCE:1, ACCURACY:1, EMAIL:1 };
 /* v252 — WHAT OF THE DRAWING IS INSIDE THIS TREE'S PROTECTION ZONE. Chris: "When I
    select a tree point from my tree layer, can we show the distance to any layers from
@@ -11028,32 +11082,45 @@ function renderTzc(){
     : `<div class="mini">No tree in this report has any of those layers inside its TPZ.</div>`);
   $("tzcBody").innerHTML = h;
 }
+/* Opening More makes the pop-up taller, so the map makes room for it. */
+function popMore(){
+  const p = fmap && fmap._popup; if(!p || !p._contentNode) return;
+  try{ p._updateLayout(); p._updatePosition(); p._adjustPan(); }catch(e){}
+}
 function treePopupHtml(i){
   const t = trees[i]; if(!t) return "";
   const photos = String(t.PHOTOS||"").split(";").map(x=>x.trim()).filter(Boolean);
   const link = String(t.PHOTO_LINK||"").split(";")[0].trim();
+  /* v310: the few things people look for, then the two things people do; the rest under More. */
+  const first = popRow("Tree number", t.TREE_NO) + popRow("Trunk width", t.DBH ? t.DBH + " cm" + (Number(t.STEMS) > 1 ? ` · ${t.STEMS} trunks` : "") : "") +
+    popRow("Address", t.ADDRESS) + popRow("Comments", t.COMMENTS) + popRow("Last saved", String(t.DATE||"").slice(0,10)) +
+    popRow("Backed up", t._noaccess ? "can't send — you no longer have access to this project" : t._sent?"yes":"not yet");
   let rows = "";
-  KEYS.forEach(k=>{ if(!POPUP_SKIP[k]) rows += popRow(prettyField(k), DOMAIN_FIELDS[k] ? domainLabel(k,t[k]) : t[k]); });
+  KEYS.forEach(k=>{ if(!POPUP_SKIP[k] && !POPUP_FIRST[k]) rows += popRow(prettyField(k), DOMAIN_FIELDS[k] ? domainLabel(k,t[k]) : t[k]); });
   rows += popRow("Position", (t.LAT&&t.LON) ? `${Number(t.LAT).toFixed(5)}, ${Number(t.LON).toFixed(5)}` : "");
   rows += popRow("Fix", (t.SOURCE||"") + (t.ACCURACY?` ±${t.ACCURACY} m`:""));
-  rows += popRow("Backed up", t._noaccess ? "can't send — you no longer have access to this project" : t._sent?"yes":"not yet");
   return `<div class="tpop" id="tpop${i}">
     <b class="id">${esc(t.TREE_ID)}</b>
     <span class="sp">${esc(t.SPECIES||"— no species —")}</span>
     ${t.HEALTH?`<span class="hbadge" style="background:${healthColor(t.HEALTH)}">${esc(t.HEALTH)}</span>`:""}
     ${(() => { try{ return tpzHitsHtml(t); }catch(e){ return ""; } })()}
-    <div class="rpop"><table>${rows}</table></div>
+    <div class="acts acts2">
+      ${isRemovedAct(t.ACTIVITY) ? "" : `<a href="javascript:void(0)" onclick="inspectFromPopup(${i})">🔍 New visit</a>`}
+      <a class="alt" href="javascript:void(0)" onclick="editFromPopup(${i})">✎ Fix a mistake</a>
+    </div>
+    <table>${first}</table>
     <div class="phrow" id="tpopph${i}"></div>
+    <details class="pmore" ontoggle="popMore()"><summary>More</summary>
     <div class="acts acts4">
-      ${isRemovedAct(t.ACTIVITY) ? "" : `<a href="javascript:void(0)" onclick="inspectFromPopup(${i})">🔍 Inspect</a>`}
-      <a href="javascript:void(0)" onclick="workFromPopup(${i})">🛠 Work done</a>
-      <a class="alt" href="javascript:void(0)" onclick="historyFromPopup(${i})">📋 History</a>
-      <a class="alt" href="javascript:void(0)" onclick="editFromPopup(${i})">✎ Edit</a>
-      <a class="alt" href="javascript:void(0)" onclick="summaryFromPopup(${i})">📄 Summary</a>
+      <a class="alt" href="javascript:void(0)" onclick="workFromPopup(${i})">🛠 Work done</a>
+      <a class="alt" href="javascript:void(0)" onclick="historyFromPopup(${i})">📋 Past visits</a>
+      <a class="alt" href="javascript:void(0)" onclick="summaryFromPopup(${i})">📄 One-page summary</a>
       <a class="alt" href="javascript:void(0)" onclick="raFromPopup(${i})">⚠ Risk</a>
       <a class="alt" href="javascript:void(0)" onclick="gtTree(${i})">⛰ Lidar height</a>
-      ${link?`<a class="alt" href="${esc(link)}" target="_blank" rel="noopener">📷 Drive</a>`:""}
+      ${link?`<a class="alt" href="${esc(link)}" target="_blank" rel="noopener">📷 Photos in Drive</a>`:""}
     </div>
+    <div class="rpop" style="margin-top:8px"><table>${rows}</table></div>
+    </details>
   </div>`;
 }
 
@@ -11229,11 +11296,11 @@ function paintVisitMode(t){
   if(!ban) return;
   if(treeMode === "inspect"){
     ban.className = "visitban insp";
-    ban.innerHTML = `<b>New inspection</b> — today, by ${esc(settings.cruiser || "you")}. Check each field and change what has changed; saving adds this visit to the tree's history.`;
+    ban.innerHTML = `<b>A new visit</b> — today, by ${esc(settings.cruiser || "you")}. Check each field and change what has changed; saving adds this visit to the tree's history.`;
     ban.style.display = "";
   } else if(treeMode === "edit"){
     ban.className = "visitban edit";
-    ban.innerHTML = `<b>Correcting the record</b> — this does not add a visit. To record a visit use <b>🔍 Inspect</b>; for work done use <b>🛠 Work done</b>.`;
+    ban.innerHTML = `<b>Correcting the record</b> — this does not add a visit. For a new visit, tap Cancel, then <b>🔍 New visit</b> on the tree.`;
     ban.style.display = "";
   } else ban.style.display = "none";
 }
@@ -12312,7 +12379,7 @@ function paintHist(list, state){
                 failed:"Couldn't reach the Sheet — showing only what is on this phone." }[state] || "";
   let h = say ? `<div class="mini" style="margin:4px 0 10px">${esc(say)}</div>` : "";
   if(!list.length && state !== "loading")
-    h += `<div class="hempty">No visits recorded yet. <b>🔍 Inspect</b> or <b>🛠 Work done</b> adds the first.</div>`;
+    h += `<div class="hempty">No visits recorded yet. <b>🔍 New visit</b> or <b>🛠 Work done</b> adds the first.</div>`;
   h += list.map(v => {
     const facts = [v.health && "Health: " + v.health, v.dbh && "DBH " + v.dbh + " cm", v.reason && "Reason: " + v.reason,
                    v.rec && "Recommended: " + v.rec, v.photos && v.photos + " photo" + (v.photos === 1 ? "" : "s")].filter(Boolean);
@@ -12771,6 +12838,9 @@ function fetchDomains(){
    the rest already hold real recorded data. */
 let formSnapshot = {}, pendingFields = {};
 const TRACKED = ["fDBH","fSTEMS","fCOMMENTS","fADDRESS","fEXT_ID","fSTREET","fPARK","fCROWN_RAD","fHEIGHT","fTREE_NO","fTAG_NO","fIMPACT_POT","fREC_ACT"];
+/* v310: what is asked first. These say "not filled in yet" in words while they are empty,
+   and nothing once they are not; the orange dot is for the answers under More details. */
+const FIRST_FIELDS = { fDBH:1, fSTEMS:1, fCOMMENTS:1, spPicker:1, healthChips:1 };
 function trackedIds(){ return TRACKED.concat(Object.keys(DOMAIN_FIELDS).map(f=>"f"+f)); }
 
 function setState(el, state){
@@ -12781,7 +12851,7 @@ function setState(el, state){
      element, so the label keeps its dot while any of them is still pending. */
   const f = el.closest ? el.closest(".fld") : null;
   const lab = f ? f.querySelector(":scope > label") : null;
-  if(lab) lab.classList.toggle("todo", !!f.querySelector(".pending"));
+  if(lab){ lab.classList.toggle("todo", !!f.querySelector(".pending")); lab.classList.toggle("need", !!FIRST_FIELDS[el.id]); }
 }
 /* Touched but left as it was: dealt with, not changed — no yellow. */
 function seenState(el){
@@ -12812,15 +12882,13 @@ function confirmAllPending(){
      opened and location follows the pin. */
   const et = trees[editIndex];
   applyNewTreeDefaults($("fLAT").value, $("fLON").value, !!et && isTPP(projectOf(et)));
-  trackedIds().forEach(id=>{ if(pendingFields[id]){ confirmField(id); n++; } });
-  if(pendingFields._species){ pendingFields._species=false; setState($("spPicker"),""); n++; }
-  if(pendingFields._health){ pendingFields._health=false; setState($("healthChips"),""); n++; }
+  trackedIds().forEach(id=>{ if(pendingFields[id] && !FIRST_FIELDS[id]){ confirmField(id); n++; } });
   updatePendCount();
-  toast(n ? `${n} field(s) accepted as-is` : "Nothing left outstanding");
+  toast(n ? "Marked as checked" : "Everything is already checked");
 }
 function updatePendCount(){
-  const n = trackedIds().filter(id=>pendingFields[id]).length +
-            (pendingFields._species?1:0) + (pendingFields._health?1:0);
+  const n = trackedIds().filter(id=>pendingFields[id] && !FIRST_FIELDS[id]).length;
+  $("dotWhy").style.display = n ? "" : "none";
   $("pendCount").textContent = n ? `(${n} left)` : "";
   $("confirmRow").style.display = n ? "flex" : "none";
   try{ paintTreeSecs(); }catch(e){}
@@ -12835,20 +12903,28 @@ function updatePendCount(){
 })();
 /* v235 (review #7): THE FORM IN PARTS. ~35 fields in one scroll — a row of chips at the
    top jumps to each part and says how many fields in it still want a look. */
-const TREE_SECS = ["tree", "cond", "risk", "site", "notes", "pos"];
+const TREE_SECS = ["cond", "risk", "size", "site", "pos"];
 function treeSecOf(el){
-  let at = "tree";
+  let at = "tree";          // above More details
   TREE_SECS.forEach(k => { const m = $("tsec_" + k); if(m && el && (m.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) at = k; });
   return at;
 }
 function treeSecCounts(){
-  const n = {}; TREE_SECS.forEach(k => n[k] = 0);
+  const n = { tree:0 }; TREE_SECS.forEach(k => n[k] = 0);
   trackedIds().forEach(id => { if(pendingFields[id]){ const el = $(id); if(el) n[treeSecOf(el)]++; } });
   if(pendingFields._species) n.tree++;
-  if(pendingFields._health) n.cond++;
+  if(pendingFields._health) n.tree++;
   return n;
 }
+/* v310: what is under More details, in a line, so nobody has to open it to know. */
+function moreSummary(){
+  const odd = ["STRUDEFE","FAILPOTE","WOUNCANK","DEADDECAY","PESTDISEAS","IMPEDMNT","RECOTREA"].map(f => { const e = $("f"+f), v = e ? String(e.value||"") : "";
+    return v && v !== FIELD_DEFAULTS[f] ? `${prettyField(f)}: ${domainLabel(f, v)}` : ""; }).filter(Boolean);
+  return odd.length ? odd.join(" · ") : "Defects, risk, height, address. The usual answers are already filled in.";
+}
+function moreToggled(){ try{ STORE.setItem("st_moreopen", $("moreDet").open ? "1" : ""); }catch(e){} try{ paintTreeSecs(); }catch(e){} }
 function paintTreeSecs(){
+  if($("moreSum")) $("moreSum").textContent = moreSummary();
   const bar = $("tsecBar"); if(!bar) return;
   const n = treeSecCounts();
   /* It sits just under the sticky Save bar, not behind it. */
@@ -12881,13 +12957,13 @@ function snapshotForm(){
     const el=$(id); if(!el) return;
     formSnapshot[id]=el.value;
     // Existing trees only flag genuinely empty fields; a saved value is not "pending".
-    pendingFields[id] = fresh || !String(el.value||"").trim();
+    pendingFields[id] = id === "fCOMMENTS" ? false : (!FIRST_FIELDS[id] && fresh) || !String(el.value||"").trim();
     setState(el, pendingFields[id] ? "pending" : "");
   });
   formSnapshot._species = $("spVal").textContent;
   formSnapshot._health  = t.HEALTH || "";
-  pendingFields._species = fresh || $("spVal").classList.contains("empty");
-  pendingFields._health  = fresh || !t.HEALTH;
+  pendingFields._species = $("spVal").classList.contains("empty");
+  pendingFields._health  = !t.HEALTH;
   setState($("spPicker"), pendingFields._species ? "pending" : "");
   setState($("healthChips"), pendingFields._health ? "pending" : "");
   updatePendCount();
@@ -12982,21 +13058,30 @@ const FIELD_DEFAULTS = {
    DBH is deliberately KEPT — size still matters after removal. */
 const NON_LIVING = ["Removed","Dead","Stump","Stump carving"];
 
-function dbhOptions(){
-  const top = topUsed(dbhUse, 8);
-  let o = `<option value="">—</option>`;
-  if(top.length){
-    o += `<optgroup label="Most used">` +
-         top.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("") +
-         `</optgroup><optgroup label="0 – ${DBH_MAX}">`;
-  }
-  for(let i=0;i<=DBH_MAX;i++) o += `<option value="${i}">${i}</option>`;
-  if(top.length) o += `</optgroup>`;
-  return o;
+/* v310: typed, not picked from a list of 250 numbers. Whole centimetres, 0 to 249, as the
+   list had; the sizes used most on this phone are one tap away on a new tree. */
+function dbhCheck(v){
+  const x = String(v == null ? "" : v).trim(); if(!x) return { v:"" };
+  const n = parseFloat(normNumber(x).replace(",", "."));
+  if(!isFinite(n) || n < 0) return { bad:"Type a number in centimetres, such as 42." };
+  if(n > DBH_MAX) return { bad:`${Math.round(n)} cm is too wide for one trunk. Please check the number.` };
+  return { v:String(Math.round(n)) };
+}
+function dbhPaint(){
+  const e = $("fDBH"), c = dbhCheck(e.value), w = $("dbhWhy");
+  w.textContent = c.bad || "Measured across the trunk at chest height (DBH)."; w.classList.toggle("bad", !!c.bad);
+  const t = trees[editIndex] || {}, q = (t._new && !String(e.value||"").trim()) ? topUsed(dbhUse, 5) : [];
+  $("dbhQuick").innerHTML = q.length ? `<span>Often used:</span>` + q.map(v => `<button type="button" onclick="dbhPick('${esc(v)}')">${esc(v)}</button>`).join("") : "";
+}
+function dbhPick(v){ const e = $("fDBH"); e.value = v; treeTouched = true; markChanged(e); dbhTyped(); scheduleDraft(); }
+function dbhTyping(){ if(!dbhCheck($("fDBH").value).bad){ refreshCrown(); dbhPaint(); } }
+function dbhTyped(){
+  const e = $("fDBH"), c = dbhCheck(e.value);
+  if(!c.bad) e.value = c.v;
+  dbhPaint(); refreshCrown(); refreshTPZ();
 }
 
 function buildPickers(){
-  $("fDBH").innerHTML = dbhOptions();            // 0–249, same range as Aurora
   let st = "";
   for(let i=1;i<=STEMS_MAX;i++) st += `<option value="${i}"${i===1?" selected":""}>${i}</option>`;
   $("fSTEMS").innerHTML = st;                    // a cedar hedge can run to dozens of stems
@@ -13088,7 +13173,7 @@ function fillFromLastTree(){
   const t = trees[editIndex]; if(!t) return;
   const L = lastTreeAttrs;
   if(L.SPECIES) setSpeciesVal(L.SPECIES);
-  if(L.DBH!=null) $("fDBH").value = selValue("fDBH", L.DBH);
+  if(L.DBH!=null){ $("fDBH").value = selValue("fDBH", L.DBH); dbhPaint(); }
   if(L.STEMS) $("fSTEMS").value = L.STEMS;
   Object.keys(DOMAIN_FIELDS).forEach(f=>{ if(L[f]!=null && $("f"+f)) $("f"+f).value = L[f]; });
   if(L.HEALTH){ t._draftHealth = L.HEALTH; paintHealth(L.HEALTH); }
@@ -13117,15 +13202,15 @@ function openTree(i){
   treeMode = t._new ? "new" : (treeModeNext || "edit");
   treeModeNext = "";
   t._draftHealth = t.HEALTH || "";
-  $("sheetTitle").textContent = t._new ? "New tree" : treeMode === "inspect" ? "Inspection" : "Edit tree";
+  $("sheetTitle").textContent = t._new ? "New tree" : treeMode === "inspect" ? "New visit" : "Fix a mistake";
   $("sheetId").textContent = t.TREE_ID + (t.EXT_ID ? " · was " + t.EXT_ID : "");
   setSpeciesVal(t.SPECIES);
-  $("fDBH").innerHTML = dbhOptions();            // re-rank each time
-  $("fDBH").value = selValue("fDBH", t.DBH);
+  $("fDBH").value = selValue("fDBH", t.DBH); dbhPaint();
+  { let open = false; try{ open = STORE.getItem("st_moreopen") === "1"; }catch(e){} $("moreDet").open = open; }
   $("fEXT_ID").value = t.EXT_ID || "";
   applyTPPMode(projectOf(t));
   $("treeNoLine").textContent = t.TREE_NO ? ("Tree #" + t.TREE_NO + " in " + (projectOf(t)||"this project"))
-                                          : "Tree # assigned when you save";
+                                          : "The tree gets its number when you save";
   if(isTPP(projectOf(t))){
     $("fTREE_NO").value = t.TREE_NO || "";
     $("fTAG_NO").value  = t.TAG_NO  || "";
@@ -13183,8 +13268,9 @@ function openTree(i){
   $("fSTREET").value = t.STREET || "";
   $("fCROWN_RAD").value = t.CROWN_RAD || "";
   $("fHEIGHT").value = t.HEIGHT || "";
-  if(t.HGT_BAS === "measured") $("heightWhy").textContent = "Measured — entered by hand, not estimated.";
-  if(t.CROWN_BAS === "measured") $("crownWhy").textContent = "Measured — entered by hand, not estimated.";
+  $("hMeas").checked = t.HGT_BAS === "measured"; $("cMeas").checked = t.CROWN_BAS === "measured";
+  if(t.HGT_BAS === "measured") $("heightWhy").textContent = "Measured by hand, not worked out.";
+  if(t.CROWN_BAS === "measured") $("crownWhy").textContent = "Measured by hand, not worked out.";
   else refreshCrown();
   $("fPARK").value = t.PARK || "";
   $("fLAT").value = t.LAT || "";
@@ -13277,18 +13363,19 @@ function cancelTree(){
            } });
 }
 /* One question, two big buttons that say what they do. */
-let askDrop = null;
+let askDrop = null; let askKeepDo = null;
 function askBox(o){
   $("askTitle").textContent = o.title; $("askText").textContent = o.text || "";
-  $("askKeep").textContent = o.keep; $("askDrop").textContent = o.drop;
-  askDrop = o.onDrop || null;
+  $("askKeep").textContent = o.keep; $("askDrop").textContent = o.drop; $("askDrop").classList.toggle("calm", !!o.calm);
+  askDrop = o.onDrop || null; askKeepDo = o.onKeep || null;      // v310: the first button can do something too
+  $("askNone").textContent = o.none || ""; $("askNone").style.display = o.none ? "" : "none";
   $("askBox").classList.add("show");
   try{ $("askKeep").focus(); }catch(e){}
 }
-function askClose(drop){
-  const f = askDrop; askDrop = null;
+function askClose(drop, keep){
+  const f = askDrop, k = askKeepDo; askDrop = askKeepDo = null;
   $("askBox").classList.remove("show");
-  if(drop && f) f();
+  if(drop && f) f(); else if(keep && k) k();
 }
 
 function closeSheet(){
@@ -13356,10 +13443,8 @@ function offerDraft(){
   if(!d) return;
   const what = [d.species || "no species yet", d.fields && d.fields.fDBH ? d.fields.fDBH + " cm" : null]
                  .filter(Boolean).join(" · ");
-  if(!confirm(`The app closed with a tree still open and unsaved.\n\n${what}\n${d.at || ""}\n\nPut it back on screen?`)){
-    clearDraft(); return;
-  }
-  restoreDraft(d);
+  askBox({ title:"You have a tree that is not saved", text:`The app closed while it was open: ${what}${d.at ? ", " + d.at : ""}.`,
+    keep:"Carry on with it", onKeep:()=>restoreDraft(d), drop:"Throw it away", onDrop:clearDraft });
 }
 function restoreDraft(d){
   let i = trees.findIndex(t=>t.TREE_ID === d.id);
@@ -13386,24 +13471,33 @@ function restoreDraft(d){
     if(String(el.tagName).toLowerCase() === "select" && String(el.value) !== String(d.fields[id])) el.value = "";
   });
   currentPhotos = (d.photos || []).slice();
-  renderThumbs();
+  renderThumbs(); dbhPaint();
   refreshCrown(); refreshTPZ(); refreshRisk();
   if(typeof refreshTPPLine === "function") refreshTPPLine();
   treeTouched = true;
   toast("Put back where you left off — check it, then save");
 }
 
-function saveTree(){
+function saveTree(sure){
   const t = trees[editIndex]; if(!t) return;
   const lat = num($("fLAT").value), lon = num($("fLON").value);
   if(lat==null||lon==null){ toast("A tree needs a latitude and longitude",true); return; }
-  if(!$("spVal").textContent || $("spVal").classList.contains("empty")){ toast("Choose a species",true); return; }
+  if(!$("spVal").textContent || $("spVal").classList.contains("empty")){ toast("Choose a species first",true);
+    try{ $("spPicker").scrollIntoView({ block:"center" }); }catch(e){} return; }
+  { const c = dbhCheck($("fDBH").value); if(c.bad){ dbhPaint(); toast(c.bad, true); try{ $("fDBH").scrollIntoView({ block:"center" }); }catch(e){} return; } $("fDBH").value = c.v; }
   /* A tree saved with no photograph is usually a forgotten photograph rather than a
      decision. Asked ONCE, and answering "save it anyway" goes straight through —
      it must never become a thing to tap past on every tree. Switchable off in
      settings for work that does not photograph every tree. */
-  if(settings.photoNag !== false && !currentPhotos.length &&
-     !confirm("No photograph on this tree.\n\nSave it anyway?")) return;
+  /* v310: the trunk width is asked about the same way, in the same question. */
+  const gone = NON_LIVING.indexOf(t._draftHealth) >= 0, miss = [];
+  if(settings.photoNag !== false && !currentPhotos.length) miss.push("photograph");
+  if(!$("fDBH").value && !gone) miss.push("trunk width");
+  if(miss.length && sure !== true){
+    askBox({ title:`This tree has no ${miss.join(" and no ")}`, text:`You can go back and add ${miss[1] ? "them" : "it"}, or save the tree as it is.`,
+      keep:"Go back to the tree", drop:"Save it anyway", calm:true, onDrop:()=>saveTree(true) });
+    return;
+  }
 
   t.EXT_ID  = normText($("fEXT_ID").value);
   t.SPECIES = $("spVal").textContent;
@@ -13506,13 +13600,17 @@ function saveTree(){
   sendTree(trees[idx]);
   const mode = treeMode; treeMode = "edit";
   if(mode !== "edit") logInspection(trees[idx]);
-  toast((mode === "inspect" ? "Inspection saved · " : mode === "edit" ? "Corrected · " : "Saved · ") + trees[idx].TREE_ID);
+  toast((mode === "inspect" ? "Visit saved · " : mode === "edit" ? "Corrected · " : "Saved · ") + trees[idx].TREE_ID);
   try{ arbRefresh(); }catch(e){}      // v275: the summary beside the map follows the edit
 }
 
 function deleteTree(){
   const t = trees[editIndex]; if(!t) return;
-  if(!confirm(`Delete ${t.TREE_ID}?`)) return;
+  askBox({ title:"Delete this tree?", text:`${[t.SPECIES, t.ADDRESS, t.TREE_ID].filter(Boolean).join(", ")}.${t._new ? "" : " You can undo it for ten seconds afterwards."}`,
+    keep:"Keep this tree", drop:"Delete it", onDrop:deleteTreeNow });
+}
+function deleteTreeNow(){
+  const t = trees[editIndex]; if(!t) return;
   const id = t.TREE_ID, wasNew = !!t._new, idx = editIndex;
   lastDeleted = wasNew ? null : { tree: Object.assign({},t), index: idx };
   trees.splice(idx,1); persistTrees();
@@ -13537,8 +13635,8 @@ function startReposition(){
   const lat=num(t.LAT), lon=num(t.LON);
   if(lat!=null&&lon!=null) fmap.setView([lat,lon], Math.max(fmap.getZoom(),19));
   $("repoMsg").textContent = mePos
-    ? "Crosshair = new spot · blue dot = your GPS"
-    : "Pan the map so the crosshair sits on the tree";
+    ? "Move the map until the cross is on the tree. The blue dot is you."
+    : "Move the map until the cross is on the tree";
 }
 function endReposition(){
   $("crosshair").style.display="none";
@@ -13598,15 +13696,17 @@ function queueGeocode(idx, force){
    kind of nudge people make. An address the app found is replaced without asking; one
    typed by hand is only replaced with permission, since it may be a civic address the
    geocoder cannot know. */
-function refreshAddressAfterMove(idx, oldLat, oldLon){
+function refreshAddressAfterMove(idx, oldLat, oldLon, sure){
   const t = trees[idx]; if(!t) return;
   const nLat = num(t.LAT), nLon = num(t.LON);
   if(nLat==null || nLon==null) return;
   if(oldLat!=null && oldLon!=null && distM(oldLat,oldLon,nLat,nLon) < 0.5) return;   // no real movement
 
   const had = String(t.ADDRESS||"").trim();
-  if(had && t._addrAuto === false){
-    if(!confirm(`This tree has moved.\n\nThe address "${had}" was typed in by hand — replace it with a fresh lookup?`)) return;
+  if(had && t._addrAuto === false && sure !== true){
+    askBox({ title:"Does the address change too?", text:`The tree has moved. Its address, ${had}, was typed in by hand.`,
+      keep:"Keep that address", drop:"Look up the new one", calm:true, onDrop:()=>refreshAddressAfterMove(idx, oldLat, oldLon, true) });
+    return;
   }
   // Clear it on screen straight away so a stale address is never left showing next to
   // a pin that has already moved.
@@ -14277,14 +14377,14 @@ function addThumb(dataUrl,seq){
   $("photoThumbs").appendChild(d);
 }
 // Removes the link from this tree. The image itself stays in the archive and on Drive.
-function removePhoto(i){
+function removePhoto(i, sure){
   if(i<0||i>=currentPhotos.length) return;
   const fn=currentPhotos[i];
-  if(!confirm(`Remove photo ${i+1} from this tree?\n\nThe file stays in the photo archive.`)) return;
+  if(sure !== true){ askBox({ title:"Take this photo off the tree?", text:`Photo ${i+1}. The picture itself is kept in the photo archive.`, keep:"Leave it on", drop:"Take it off", onDrop:()=>removePhoto(i, true) }); return; }
   currentPhotos.splice(i,1);
   renderThumbs();
   $("photoHint").textContent = currentPhotos.length ? `${currentPhotos.length} photo(s)` : "No photos on this tree";
-  toast("Photo unlinked");
+  toast("Photo taken off this tree");
 }
 /* Only THIS TREE's photos, and only their thumbnails. It used to read the entire
    archive to find five records, and then hang the full-size images in the DOM. */
@@ -15568,7 +15668,7 @@ function pullFromSheet(){
          watermark, so a later new tree cannot be numbered on top of one of them. */
       markIdsSeen(rows);
       persistTrees(); renderPins(); renderOverlays(); if(added) fitTrees();
-      toast(`Loaded ${rows.length} · ${added} new${kept?` · ${kept} local edits kept`:""}`);
+      toast(`${rows.length} tree${rows.length === 1 ? "" : "s"} loaded${added && added < rows.length ? `, ${added} of them new` : ""}${kept?`. ${kept} changed on this phone and not backed up yet were left alone`:""}`);
     }catch(e){ toast("Could not read the Sheet",true); }
     cleanup();
   };
@@ -23809,7 +23909,7 @@ function paintRR(){
   const cnt = k => rows.filter(x => x.r === k).length, due = full.filter(x => x.ra.next && x.ra.next <= today).length;
   $("rrSum").innerHTML = rows.length ? `<b>${full.length}</b> tree(s) with a TRAQ assessment${rows.length > full.length ? `, ${rows.length - full.length} rated on the tree form only` : ""}<br>` +
       ["Extreme", "High", "Moderate", "Low"].map(k => `<span style="color:${raColor(k)};font-weight:700">${cnt(k)} ${k}</span>`).join(" · ") + (due ? ` · <span style="color:#b3261e">${due} re-inspection(s) due</span>` : "")
-    : "No trees rated yet. Tap a tree on the map, then ⚠ Risk.";
+    : "No trees rated yet. Tap a tree on the map, then More, then ⚠ Risk.";
   $("rrWarn").style.display = gsRisk ? "none" : "";
   $("rrWarn").textContent = gsRisk ? "" : "Assessments are kept on this phone until the Sheet's Apps Script is updated to v166 — then they go up by themselves.";
   $("rrFilt").innerHTML = [["all", "All"], ["Extreme", "Extreme"], ["High", "High"], ["Moderate", "Moderate"], ["Low", "Low"], ["due", "Due"]].map(([k, l]) =>
@@ -24335,8 +24435,8 @@ const TOOL_EXTRA = [
   ["Sign out", "Under My name and sign out", "authSignOut()", "sign out log out logout password pin switch user"],
   ["Tree summary for a client (one page)", "Tap a tree on the map, then 📄 Summary — photo, map and data, ready to send",
    "toast('Tap a tree on the map, then 📄 Summary')", "summary client one page tree report send share pdf"],
-  ["Inspect a tree / record a visit", "Tap the tree on the map, then 🔍 Inspect",
-   "toast('Tap the tree on the map, then 🔍 Inspect')", "inspection visit condition assess"],
+  ["Inspect a tree / record a visit", "Tap the tree on the map, then 🔍 New visit",
+   "toast('Tap the tree on the map, then 🔍 New visit')", "inspection visit condition assess"],
   ["Record work done on a tree", "Tap the tree on the map, then 🛠 Work done — pruning, removal, watering…",
    "toast('Tap the tree on the map, then 🛠 Work done')", "work done pruned removed watered maintenance"],
   ["A tree's history", "Tap the tree on the map, then 📋 History", "toast('Tap the tree on the map, then 📋 History')", "history visits past"],
@@ -25671,7 +25771,7 @@ function pfSay(m){ pfNote = m; const el = $("pfStatus"); if(el) el.textContent =
 
 function pfRefresh(){
   const project = String(currentProject() || "").trim();
-  if(!project || showAllProjects){ pfSay("Set Showing to one project first."); return; }
+  if(!project || showAllProjects){ pfSay("Tap the project name at the top and choose one project first."); return; }
   if(isOffline() || !connected){ pfSay("Offline — this needs a connection."); return; }
   pfSay("Checking " + project + "…");
   jsonpGet("pflist", { project:project }, r=>{
@@ -25778,7 +25878,7 @@ function pfSendAllCore(project, say, opt){
 }
 function pfSendAll(){
   const project = String(currentProject() || "").trim();
-  if(!project || showAllProjects){ toast("Set Showing to one project first", true); return; }
+  if(!project || showAllProjects){ toast("Tap the project name at the top and choose one project first", true); return; }
   if(pfBusy) return;
   if(!pfLocalItems().length){ pfSay("Nothing on this device to send."); return; }
   pfBusy = true; renderPf();
@@ -25808,7 +25908,7 @@ function pfSendAll(){
    before it happens rather than discovered afterwards. */
 function pfRemove(kind, ref, label){
   const project = String(currentProject() || "").trim();
-  if(!project || showAllProjects){ toast("Set Showing to one project first", true); return; }
+  if(!project || showAllProjects){ toast("Tap the project name at the top and choose one project first", true); return; }
   if(pfBusy || pfPushBusy){ toast("Busy sending — try again in a moment", true); return; }
   const haveL = {}; refLayers.forEach(l=> haveL[String(l.id)] = 1);
   const haveD = {}; docSections().forEach(d=>{ if(d && d.kind==="upload") haveD[String(d.id)] = 1; });
@@ -26173,7 +26273,7 @@ function pvSay(m){ pvNote = m; const el = $("pvStatus"); if(el) el.textContent =
 
 function pvRefresh(){
   const project = String(currentProject() || "").trim();
-  if(!project || showAllProjects){ pvSay("Set Showing to one project first."); return; }
+  if(!project || showAllProjects){ pvSay("Tap the project name at the top and choose one project first."); return; }
   if(isOffline() || !connected){ pvSay("Offline — this needs a connection."); return; }
   pvSay("Looking for versions of " + project + "…");
   jsonpGet("pflist", { project:project }, r=>{
@@ -26320,7 +26420,7 @@ function pvFetchNeeds(needs){
    rather than reporting a cheerful total. */
 async function pvPublish(){
   const project = String(currentProject() || "").trim();
-  if(!project || showAllProjects){ toast("Set Showing to one project first", true); return; }
+  if(!project || showAllProjects){ toast("Tap the project name at the top and choose one project first", true); return; }
   if(pvBusy) return;
   if(!connected || isOffline()){ pvSay("Offline — this needs a connection."); return; }
 
@@ -26488,8 +26588,8 @@ function menuReady(){
   if(shells) return ["bad", `${shells} file${shells === 1 ? " is" : "s are"} on another device only`,
     "Open the app on the computer they were loaded on and they go up by themselves.", "files"];
 
-  if(!pvItems.length) return ["bad", "No version saved for this plan",
-    "Until there is one, nobody else can reproduce it.", "versions"];
+  if(!pvItems.length) return ["wait", "All your work is backed up",
+    "No version of this plan is saved yet. That is only needed when it is ready to hand over.", "versions"];
 
   return ["ok", "Ready to hand over", "Saved: " + pvItems[0].label, "versions"];
 }
@@ -26501,7 +26601,7 @@ function paintMenuReady(){
   const col  = r[0] === "ok" ? "#14713e" : r[0] === "bad" ? "#b3261e" : "#5b6b61";
   const bg   = r[0] === "ok" ? "rgba(20,113,62,.10)"
              : r[0] === "bad" ? "rgba(179,38,30,.12)" : "rgba(91,107,97,.09)";
-  const mark = r[0] === "ok" ? "✓" : r[0] === "bad" ? "!" : "…";
+  const mark = r[0] === "ok" || (r[0] === "wait" && /^All your work/.test(r[1])) ? "✓" : r[0] === "bad" ? "!" : "…";
   const box  = `display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;` +
                `padding:10px 12px;border-radius:12px;background:${bg};` +
                `border:1px solid ${col}33;color:inherit`;
@@ -26632,7 +26732,7 @@ function pvRemove(ref){
   if(!it){ toast("That version is not in the list", true); return; }
   if(pvBusy || pfBusy || pfPushBusy){ toast("Busy — try again in a moment", true); return; }
   const project = String(currentProject() || "").trim();
-  if(!project || showAllProjects){ toast("Set Showing to one project first", true); return; }
+  if(!project || showAllProjects){ toast("Tap the project name at the top and choose one project first", true); return; }
   if(isOffline() || !connected){ toast("Offline — this needs a connection", true); return; }
   const last = (pvItems || []).length === 1;
   if(!confirm(`Remove the version “${it.label}”?\n\n` +
@@ -26747,7 +26847,7 @@ function houseSnapshot(){
 
 function houseSave(){
   if(isOffline() || !connected){ toast("Go online first", true); return; }
-  if(showAllProjects){ toast("Set Showing to one project first", true); return; }
+  if(showAllProjects){ toast("Tap the project name at the top and choose one project first", true); return; }
   $("houseStatus").textContent = "Saving…";
   houseSnapshot().then(({kit, logoTooBig})=>{
     fetch(SCRIPT_URL, { method:"POST", mode:"no-cors",
@@ -26807,7 +26907,7 @@ function houseApply(kit, project){
 
 function houseApplyNow(){
   const project = String(currentProject() || "").trim();
-  if(!project || showAllProjects){ toast("Set Showing to one project first", true); return; }
+  if(!project || showAllProjects){ toast("Tap the project name at the top and choose one project first", true); return; }
   if(!confirm("Replace this project's wording, branding and styling with the house standard?")) return;
   $("houseStatus").textContent = "Fetching…";
   houseFetch(resp=>{
@@ -26866,7 +26966,7 @@ function kitSync(opts){
   /* Only with ONE project in view. "All projects" has no single setup to be the
      setup of, and writing one project's title block under another's name is the
      kind of quiet wrong answer that reaches a client. */
-  if(showAllProjects){ if(opts.loud) toast("Set Showing to one project first", true); return; }
+  if(showAllProjects){ if(opts.loud) toast("Tap the project name at the top and choose one project first", true); return; }
   kitBusy = true;
   const cb = "__kit" + Date.now(), sep = SCRIPT_URL.indexOf("?") >= 0 ? "&" : "?";
   const sc = document.createElement("script");
@@ -29758,7 +29858,7 @@ function railLayersHtml(){
   if(refLayers.some(L2 => L2.cadId)) h += rpSwitch("Works in the protection zone", worksOn, "toggleWorks()", "Ring: red = proposed works or removals within 1 m of the trunk, amber = in the TPZ; dashed = treatment already recorded");
   h += rpSwitch("Planting sites", sitesOn, "toggleSites()", "Vacant, planned and planted sites — squares numbered S1, S2…");
   h += `<div class="rp-sec">Colour trees by</div>` +
-    rpSeg([["Health", symbolMode === "health", "setSymbol('health')"], ["Action", symbolMode === "action", "setSymbol('action')"],
+    rpSeg([["Condition", symbolMode === "health", "setSymbol('health')"], ["Action", symbolMode === "action", "setSymbol('action')"],
            ["Impact", symbolMode === "impact", "setSymbol('impact')"], ["Tree locations", symbolMode === "plain", "setSymbol('plain')"],
            ["Follow-up", symbolMode === "followup", "setSymbol('followup')"]]);
   h += rpSeg([["Species", symbolMode === "species", "setSymbol('species')"], ["Health change", symbolMode === "change", "setSymbol('change')"],
@@ -29801,7 +29901,7 @@ function railToolsHtml(){
      tree protection drawing tools here too (they were only in the Menu), and the
      client reports together at the end. */
   h += `<div class="rp-sec">Find &amp; review</div>`;
-  h += rpItem("🔍", "Find trees…", "closeRail();openQuery()", "By any field, or by place — inside an area, near a layer or fence · saved searches");
+  h += rpItem("🔍", "Find trees by any detail…", "closeRail();openQuery()", "By any field, or by place — inside an area, near a layer or fence · saved searches");
   h += rpItem("📈", "Inventory dashboard…", "closeRail();openDash()", "Diversity (10-20-30), sizes, condition, risk, canopy, backlog · PDF");
   h += rpItem("📊", "Statistics", "closeRail();openStats()", "Counts, sizes, health, replacements");
   h += `<div class="rp-sec">Visits &amp; work</div>`;
@@ -29900,8 +30000,8 @@ function railProjectsHtml(){
   let h = "";
   if(!settings.project)
     h += `<div class="rp-note">Choose the job you are working on, or start a new one. Every tree you add is filed under it, and the map shows its trees.</div>`;
-  h += `<div class="rp-sec">Start a new project</div>`;
-  h += projAdding
+  let start = `<div class="rp-sec">Start a new project</div>`;
+  start += projAdding
     ? `<div class="rp-new"><input id="newProjName" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="words"
          placeholder="Name, e.g. Aurora Hydro 2026" onkeydown="if(event.key==='Enter'){event.preventDefault();createProject(this.value)}">
          <button type="button" onclick="createProject($('newProjName').value)">Create</button></div>
@@ -29909,6 +30009,9 @@ function railProjectsHtml(){
     : rpItem("＋", "New project", "projAdding=true;renderRail();setTimeout(function(){var e=$('newProjName');if(e)e.focus();},60)",
              "Give it a name and start recording into it");
   projList = projectNames();
+  /* v310: somebody choosing for the first time is joining a job, not starting one. */
+  const joinFirst = !settings.project && !projAdding && projList.length;
+  if(!joinFirst) h += start;
   if(!projList.length && projWait) h += `<div class="rp-sec">Switch to a project</div><div class="rp-note" role="status">Looking for your projects…</div>`;
   if(!projList.length) return h;          /* a first project to name, and nothing else to read */
   h += `<div class="rp-sec">Switch to a project</div>`;
@@ -29921,6 +30024,7 @@ function railProjectsHtml(){
     h += `<button type="button" class="rp-row${on ? " sel" : ""}" onclick="switchProject(projList[${i}])">
       <span class="tick">${on ? "✓" : ""}</span><span class="t">${rpEsc(n)}<small>${rpEsc(sub)}</small></span>${on ? "" : `<span class="go">›</span>`}</button>`;
   });
+  if(joinFirst) h += start;
   h += `<div class="rp-sec">What the map shows</div>`;
   h += rpSwitch("Trees from every project", viewingAll(), "toggleAllProjects()",
                 viewingAll() ? "New trees still go to " + rpEsc(settings.project || "the project you choose") : "Off: only the project ticked above");
@@ -34262,7 +34366,7 @@ try{ guideTrack = (STORE && STORE.getItem("st_guidetrack")) || ""; }catch(e){}
 function guideTrees(){ try{ return visibleTrees(); }catch(e){ return trees || []; } }
 function guideOpenTool(fn){ try{ closeMenu(); }catch(e){} setTimeout(() => { try{ fn(); }catch(e){ toast("That tool could not open: " + e.message, true); } }, 60); }
 function guideShowGroup(k){ openGroup = ""; toggleGroup(k); const g = $("g_" + k); if(g && g.scrollIntoView) try{ g.scrollIntoView({ block:"start", behavior:"smooth" }); }catch(e){} }
-function guideRecordHint(){ guideOpenTool(() => toast("Stand at the tree and tap ＋ Tree here (GPS) — or tap ✛ Place, move the map until the cross is on the tree, and tap ✓ Drop here. Fill in the form and tap Save.")); }
+function guideRecordHint(){ guideOpenTool(() => toast("Stand at the tree and tap ＋ Tree here (GPS) — or tap ＋ Add on map, move the map until the cross is on the tree, and tap Put the tree here. Fill in the form and tap Save.")); }
 const GUIDE_INV = [
   { t:"Set up the project",
     h:"Give the project a name and put your name in, so every tree you record is filed under this job and credited to you. Tree numbers (the ID prefix and counter) are set here too.",
@@ -34273,7 +34377,7 @@ const GUIDE_INV = [
     s:() => { const n = (refLayers || []).filter(L2 => !L2.cadId).length; return n ? { ok:1, txt:`${n} reference layer${n === 1 ? "" : "s"} loaded` } : { txt:"Optional — aerial only for now" }; },
     go:() => guideOpenTool(openLayers) },
   { t:"Record the trees in the field",
-    h:"Stand at a tree and tap ＋ Tree here (GPS), or tap ✛ Place, move the map until the cross is on the tree, and tap ✓ Drop here. Fill in species, DBH and condition and add photos with the camera button. Tap any dot later to edit it.",
+    h:"Stand at a tree and tap ＋ Tree here (GPS), or tap ＋ Add on map and put the cross on the tree. Add a photo, species, trunk width and condition. Tap any dot later to fix it.",
     s:() => { const n = guideTrees().length; return n ? { ok:1, txt:`${n} tree${n === 1 ? "" : "s"} recorded` } : { todo:1, txt:"No trees yet" }; },
     go:() => guideRecordHint() },
   { t:"Back up your work",
@@ -35313,18 +35417,52 @@ function helpFind(q){
   body.querySelectorAll(".stath").forEach(h => { h.style.display = words.length ? "none" : ""; });
   $("helpFindN").textContent = words.length ? (n ? `${n} topic${n === 1 ? "" : "s"}` : "Nothing in the help mentions that.") : "";
 }
+/* v310: help opens on five pictures, one for each thing a person does in a day. The words on
+   the pictures are the words on the buttons. The long text is behind "Everything in detail". */
+const HELP_STEPS = [
+  ["Sign in", "Tap your name, type your 4-number PIN, then tap Sign in. The phone remembers you after that.",
+   `<rect x="16" y="42" width="88" height="20" rx="5" fill="#fff" stroke="#9fb0a5"/><text x="23" y="56" font-size="11" fill="#0d1a13">Your name</text>
+    <rect x="16" y="68" width="88" height="20" rx="5" fill="#fff" stroke="#9fb0a5"/><text x="23" y="83" font-size="14" fill="#0d1a13">••••</text>
+    <rect x="16" y="98" width="88" height="24" rx="7" fill="#1f7d43"/><text x="60" y="114" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">Sign in</text>`, [96,130], 0],
+  ["Pick your project", "The project is at the top left of the map. Tap it to change to another one.",
+   `<rect x="10" y="14" width="62" height="20" rx="10" fill="#24382d" stroke="#fff"/><text x="17" y="28" font-size="11" font-weight="700" fill="#fff">Aurora ▾</text>`, [62,46], 1],
+  ["Add a tree", "Stand at the tree and tap ＋ Tree here. Or tap ＋ Add on map and move the map until the cross is on the tree. Fill in what you see, then tap Save tree.",
+   `<path d="M60 62v32M44 78h32" stroke="#ff8a3d" stroke-width="3"/><circle cx="60" cy="78" r="6" fill="none" stroke="#ff8a3d" stroke-width="2"/>
+    <rect x="10" y="134" width="100" height="26" rx="8" fill="#1f7d43"/><text x="60" y="151" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">＋ Tree here</text>`, [100,122], 1],
+  ["Fix a mistake", "Tap the tree’s dot on the map, then tap Fix a mistake. If you are back to look at it again, tap New visit.",
+   `<rect x="12" y="48" width="96" height="60" rx="8" fill="#fff"/><text x="19" y="63" font-size="11" font-weight="700" fill="#0d1a13">Red oak</text>
+    <rect x="18" y="74" width="84" height="24" rx="6" fill="#e0e9e2" stroke="#9fb0a5"/><text x="60" y="90" font-size="11" font-weight="700" text-anchor="middle" fill="#1d3326">✎ Fix a mistake</text>
+    <path d="M53 108h14l-7 9z" fill="#fff"/><circle cx="60" cy="126" r="7" fill="#3fa45b" stroke="#fff" stroke-width="2"/>`, [96,112], 1],
+  ["Check it is backed up", "Your work is sent by itself when there is a signal. Look for Backed up at the top. If it says something else, open the Menu and tap Back up my work now.",
+   `<rect x="38" y="14" width="74" height="20" rx="10" fill="#24382d" stroke="#fff"/><circle cx="48" cy="24" r="4" fill="#4ade80"/><text x="56" y="28" font-size="10" font-weight="700" fill="#fff">Backed up</text>`, [92,48], 1]
+];
+function helpPic(body, hand, map){
+  return `<svg viewBox="0 0 120 172" width="104" height="149" aria-hidden="true" font-family="system-ui,sans-serif"><rect x="1.5" y="1.5" width="117" height="169" rx="14" fill="${map ? "#7d9a72" : "#f4f7f4"}" stroke="#0d1a13" stroke-width="3"/>` +
+    (map ? `<path d="M3 15a12 12 0 0 1 12-12h90a12 12 0 0 1 12 12v24H3z" fill="#14211a"/><path d="M3 112h114" stroke="#8d8a86" stroke-width="10"/>` : "") + body +
+    `<g transform="translate(${hand[0]},${hand[1]})"><circle r="13" fill="rgba(255,193,7,.35)" stroke="#e09400" stroke-width="2.5"/><circle r="4" fill="#e09400"/></g></svg>`;
+}
+function helpQuickHtml(){
+  return `<div id="helpQuick">` + HELP_STEPS.map((h, i) => `<div class="hstep">${helpPic(h[2], h[3], h[4])}<div><b>${i + 1}. ${h[0]}</b><span>${h[1]}</span></div></div>`).join("") + `</div>`;
+}
+function helpLong(on){
+  $("helpLong").style.display = on ? "" : "none"; $("helpMoreBtn").style.display = on ? "none" : "";
+  if(on) try{ $("helpFind").scrollIntoView({ block:"start", behavior:"smooth" }); }catch(e){}
+}
 function showHelp(){
   closeMenu();
   $("infoTitle").textContent="How this app works";
   setTimeout(helpFindSetup, 0);
-  $("infoBody").innerHTML=`<input class="hfind" id="helpFind" type="search" placeholder="Find in the help — e.g. fence, sync, risk" oninput="helpFind(this.value)" autocomplete="off">
+  $("infoBody").innerHTML=`${helpQuickHtml()}
+    <div class="btnrow"><button type="button" id="helpMoreBtn" onclick="helpLong(true)">Everything in detail</button></div>
+    <div id="helpLong" style="display:none">
+    <input class="hfind" id="helpFind" type="search" placeholder="Find in the help — e.g. fence, sync, risk" oninput="helpFind(this.value)" autocomplete="off">
     <div class="mini" id="helpFindN" style="margin:0 0 6px"></div>
     <div class="stath" style="margin:16px 0 8px">GETTING STARTED</div>
     <p><b>Adding a tree</b><br>
     <i>＋ Tree here</i> drops a tree at your GPS position, averaged over the last few seconds of fixes.
-    <i>✛ Place</i> shows a crosshair — pan the map until it sits on the tree, then tap again to drop it.</p>
-    <p><b>Finding yourself</b><br><i>⌖ Locate</i> at the bottom of the map jumps to your position. Tap it again while you are already there and it turns blue and follows you as you walk; panning the map, or dropping a tree, hands control back. If there is no fix yet it asks for one rather than just refusing.</p>
-    <p><b>Choosing what to show</b><br><i>Project → More filters</i> lists every project and every recorder actually on this phone, with counts, and filters the map to any combination. It only offers what would show a tree — if a project is not on the phone yet, pull it down first with <i>Load trees from Sheet</i>. The filter also governs what the statistics count and what the exports and the map sheet contain.</p>
+    <i>＋ Add on map</i> shows a cross — move the map until it sits on the tree, then tap <i>Put the tree here</i>.</p>
+    <p><b>Finding yourself</b><br><i>⌖ Find me</i> at the bottom of the map jumps to your position. Tap it again while you are already there and it turns blue and follows you as you walk; panning the map, or dropping a tree, hands control back. If there is no fix yet it asks for one rather than just refusing.</p>
+    <p><b>Choosing what to show</b><br><i>Project → More filters</i> lists every project and every recorder actually on this phone, with counts, and filters the map to any combination. It only offers what would show a tree — if a project is not on the phone yet, pull it down first with <i>Load trees again from the Sheet</i>. The filter also governs what the statistics count and what the exports and the map sheet contain.</p>
     <p><b>One phase of a job</b><br>The same <i>More filters</i> screen carries a <b>date range</b>. A job that runs over months is reported a phase at a time — the two hundred trees updated this week, not the seven hundred in the Sheet — so set <i>From</i> and <i>To</i> and everything narrows together: the map, the statistics, Schedule A, the compensation tables, the map sheets and the assembled document. <b>Today</b> and <b>Last 7 days</b> are one tap; <i>Any date</i> puts it back. The count under the dates tells you how many trees you have caught before you commit, and the <i>Project</i> button names the range afterwards, because a filter that is on but unsaid is how a report gets built on a third of the trees without anyone meaning it. A tree with no date recorded belongs to no phase and is left out. Dates entered the wrong way round are read as a range rather than as nothing.</p>
     <p><b>Projects</b><br>Every tree is stamped with the project chosen in settings. The list is shared through the Sheet, so everyone picks the same spelling — add a new one with <i>＋ Add a new project</i> and it appears for the whole crew. The map, statistics and exports show only the current project by default; <i>Project → More filters</i> switches between one project and all of them.</p>
     <div class="stath" style="margin:16px 0 8px">WORKING FROM EXISTING DATA</div>
@@ -35338,11 +35476,11 @@ function showHelp(){
     <p><b>Parcel and road layers — where accurate addresses come from</b><br>Load your parcel fabric and street centrelines the same way, as zipped shapefiles, under <b>Menu → Office tools → Map pictures and layers → Layers &amp; reference files</b>. When each one loads you are asked what it is for, and which column holds the value:</p>
     <p><b>Any other layer you find useful</b><br>Load as many as you like: aerial-derived boundaries, hydro corridors, sidewalks, ward boundaries, last year's plantings. Points, lines and polygons all draw. A layer left as <i>Backdrop only</i> is never edited and never exported — it is there to help you work. Each gets its own colour, an on/off switch, a zoom-to button, and its own label settings, so you can label parcels with their roll number while trees show species and DBH.</p>
     <div class="stath" style="margin:16px 0 8px">FILLING THE FORM</div>
-    <p><b>Amber dots and yellow</b><br>On a new or imported tree every field starts with an amber dot beside its name — nothing has been dealt with yet. Touching a field clears its dot, whether you change the value or keep the default, so the form reads as a checklist and you can see at a glance what is still outstanding. A value you actually change turns yellow, so you can see what you edited before saving. The count beside <i>Accept defaults</i> tells you how many dots are left, and that button clears them all in one tap when the baseline is correct. A new tree also starts with sensible values already in place — target occupancy, consequences, potential impact, recommended action and long-term impact, and on a tree protection job the location, proposed action and future prognosis as well. Location is worked out from where the tree actually stands: inside a parcel it takes that parcel's property, and a tree in no parcel is in the road allowance, which has no polygon of its own. The risk rating then resolves as soon as you set the likelihood of failure — that one is never assumed, because it is a structural judgement. All of them keep their dot until you touch them, so an untouched rating reads as untouched. On an existing tree only genuinely empty fields start with a dot; anything already holding recorded data sits plain, and turns yellow only if you actually change it.</p>
-    <p><b>Saving without scrolling</b><br>There is a <b>💾 Save tree</b> button at the top of the form as well as at the bottom. It stays with you as you scroll, so a tree that only needs a species, a diameter and a photograph is three taps and a save rather than a scroll to the end. It is the same save: the tree still needs a position and a species, and it still asks once if there is no photograph.</p>
+    <p><b>The short form, More details and the orange dots</b><br>The form asks the main things first: photo, species, trunk width, condition and comments. Everything else is under <i>More details</i>, with the usual answers already filled in; the line under it says what has been set differently. Inside <i>More details</i>, an orange dot beside an answer means nobody has checked it yet. Touching the answer clears its dot, and <i>I have checked all of these</i> clears them all. You can save with dots showing. An answer you change turns yellow until you save. On a new tree the app also fills in target occupancy, consequences, potential impact, recommended action and long-term impact, and on a tree protection job the location and proposed action; the location is worked out from the parcel the tree stands in. If you open More details once it stays open for the next tree, until you close it.</p>
+    <p><b>Saving without scrolling</b><br>There is a <b>💾 Save tree</b> button at the top of the form as well as at the bottom. It stays with you as you scroll. The tree needs a position and a species. If it has no photograph or no trunk width the app asks once, and you can save it anyway.</p>
     <p><b>Defaults</b><br>A new tree starts at the healthy baseline — Good, Boulevard, No problem, Low, None observed, No Treatment — so you only change what actually differs. Setting health to Removed, Dead, Stump or Stump carving resets the defect ratings and clears the comments, since they no longer describe anything; DBH is kept because size still matters. <i>Same as last tree</i> copies species, size, condition and defects forward, leaving location, photo and comments blank.</p>
     <p><b>A species that is not on the list</b><br>Type the name into the species search. If it does not match an existing entry exactly, the last option offered is <b>＋ Add “…” as a new species</b>. It is added to the picker, sent to the Species tab on the Sheet, and so reaches every other phone. Fill in its i-Tree code and botanical name on the Species tab afterwards.</p>
-    <p><b>Fast entry</b><br>Your most-used values sit in a "Most used" group at the top of each list — DBH, pest, impediment and treatment in their drop-downs, species at the top of the search screen. The full lists follow underneath.</p>
+    <p><b>Fast entry</b><br>The trunk widths you use most are buttons under that box on a new tree. Your most-used values sit in a "Most used" group at the top of each list — pest, impediment and treatment in their drop-downs, species at the top of the search screen. The full lists follow underneath.</p>
     <p><b>Tree tools, from the phone</b><br><i>Menu → Office tools → Find and fix trees → Tree tools</i> runs the jobs that live on the Sheet without needing access to it: tidy the dictated comments, fill in missing addresses, recalculate crown, height, TPZ and risk, and prepare everything for download. Each works a batch at a time with a running count, and can be stopped. <b>Prepare everything for download</b> builds the workbook, the trees as CSV, a shapefile, GeoJSON, the photo table and the zipped photos into Drive and hands back tappable links — the comments in them are the tidied ones. A <b>Set-up &amp; maintenance</b> section holds the rest: fill species taxonomy, fill i-Tree codes, re-apply codes to the trees, rebuild the summary and photo links, and back up the workbook. Those either fill blanks or rebuild a derived tab, so none of them can lose anything. Archiving, clearing data, restoring original comments, seeding the species list and setting the AI key stay in the Sheet — they destroy or move data, or hold a secret — where only the owner can reach them.</p>
     <p><b>Tidying dictated comments</b><br>Dictated notes arrive with homophones and missing punctuation. The tidy is run either from the phone or, in the Sheet, from <i>Tree Tools → Tidy dictated comments with Gemini</i>. It works in batches — a 700-tree job is about 18 requests and three or four minutes, not 700 requests and an hour. It fixes spelling, punctuation and misheard arboricultural terms, and is instructed not to add or remove any observation. The original dictation is kept in <b>CMNT_RAW</b> and <i>Put the original wording back</i> (Sheet → Tree Tools → Dictated comments) restores it.</p>
     <p><b>Only what needs it, one project at a time</b><br>A comment is sent to the AI if it has never been tidied, or if it was changed after it was tidied — the Sheet keeps the tidied wording in <b>CMNT_TIDY</b> and compares. Everything else is left alone, so running the tidy again costs nothing. On the phone it works on the project you are in; in the Sheet it lists the projects with anything to tidy and asks which (A for all). The first dictation stays in CMNT_RAW even after a second tidy, so <i>Put the original wording back</i> goes all the way back to it, past any later edits. Comments tidied before v286 are taken as they stand the first time the tidy runs after the Sheet script is updated; edits from then on are picked up.</p>
@@ -35354,9 +35492,9 @@ function showHelp(){
     <div class="stath" style="margin:16px 0 8px">ADDRESSES AND POSITION</div>
     <p><b>Accurate addresses</b><br>Load your parcel fabric under Menu → Office tools → Map pictures and layers → Layers &amp; reference files and tell it which column holds the address. After that every tree takes the address of the parcel it sits in, or — for a tree in the road allowance — the nearest parcel frontage. That is exact, instant and works with no signal, unlike an online lookup which can only snap to whatever it knows about nearby. Street centreline and park layers fill the Street and Park fields the same way. Without those layers the app falls back to Photon and then OpenStreetMap.</p>
     <p>A tree with no address looks one up the moment you drop it, and also when you open an imported tree that arrived without one — so it is on screen while you work. With no signal it is skipped and the Sheet fills it in on sync. After a day worked offline, run Tree Tools → Fill missing addresses in the Sheet a few times to catch the rest.</p>
-    <p><b>Moving a tree</b><br>Any reposition re-looks-up the address, however small — a tree on a property line can change frontage with a metre of movement. An address the app found is replaced silently; one you typed by hand is only replaced if you say so. With no signal the old address is cleared rather than kept, so the Sheet fills in the correct one on sync instead of leaving the wrong one in place.</p>
+    <p><b>Moving a tree</b><br>Tap the tree, tap <i>Fix a mistake</i>, open <i>More details</i> and go to <i>Place on the map</i>. Any reposition re-looks-up the address, however small — a tree on a property line can change frontage with a metre of movement. An address the app found is replaced silently; one you typed by hand is only replaced if you say so. With no signal the old address is cleared rather than kept, so the Sheet fills in the correct one on sync instead of leaving the wrong one in place.</p>
     <div class="stath" style="margin:16px 0 8px">ON THE MAP</div>
-    <p><b>Looking one up</b><br>Tap any pin for a popup with its attributes and small photo thumbnails — tap a thumbnail to see it full size. <i>Edit ›</i> opens the form; <i>Drive</i> opens the full-size photo. Pin colour is the health class; an amber ring means it has not reached the Sheet yet.</p>
+    <p><b>Looking one up</b><br>Tap any dot on the map to see the tree. <b>New visit</b> records what you find today and keeps the earlier visits. <b>Fix a mistake</b> corrects the record without adding a visit. <b>More</b> holds work done, past visits, the one-page summary, risk, and every other detail. Tap a small photo to see it full size. The dot’s colour is the condition; an amber ring means the tree is not backed up yet.</p>
     <p><b>Red halo</b><br>A tree with a red halo has been opened, checked and saved by someone in the field. Imported trees have no halo until you visit them, so on a street loaded from an existing layer you can see at a glance how much is left. The statistics panel counts them as "field checked".</p>
     <p><b>Labels</b><br>Tap <b>📚 Layers</b> on the map and use the <b>Labels</b> switch to turn labels on and off without losing the attributes you picked. <b>Label settings</b>, in the same panel, changes which fields show.</p>
     <p><b>Photo quality</b><br>Set in Menu → My name and sign out → My details and tree numbering. <i>Standard</i> is 150–260 KB and up to 1600 px, <i>High</i> (the default) 350–600 KB and up to 2048 px, <i>Maximum</i> 0.8–1.4 MB and up to 2600 px. Higher settings mean fewer photos per gigabyte of Drive, and the setting line tells you roughly how many. Whatever you pick, the encoder will reduce the pixel size before it will push JPEG quality below a floor — a slightly smaller sharp photo reads better than a large mushy one.</p>
@@ -35398,10 +35536,10 @@ function showHelp(){
     <p><b>Exports land where your other data lands</b><br>When you import a zipped shapefile, the app keeps its projection and writes every export back out in <i>that same projection</i>, with that same <b>.prj</b> — NAD83 UTM 17N in, NAD83 UTM 17N out. Nothing to define, no transformation dialog, and it drops onto the air photo where it belongs. Both the shapefile and the GeoJSON, and both carry <b>X and Y</b> columns in that frame alongside the latitude and longitude. A project that has never had a file imported exports in WGS84 as before, and a projection the app cannot do — anything that is not UTM or MTM — stays geographic rather than being written wrongly.</p>
     <p><b>Nothing is exported blank that can be worked out</b><br>Protection zone, crown radius, crown diameter and height are written when a tree is saved, so a tree that was imported and never opened used to carry a DBH and nothing else. The export now fills them from the DBH where they are missing — a value you entered is never replaced, a tree with no DBH stays blank, and a shrub gets no protection zone, matching the dash in the report table. Nothing is written back to the tree: exporting never edits your data.</p>
     <p><b>A device holding copies it must not upload</b><br>Importing tree points stamps them with whatever project the device is set to, and queues them all to sync — so an import made under the wrong project leaves hundreds of <i>copies</i> on that device waiting to go up. <i>Menu → Office tools → Fix a problem → Clear a project from this device</i> handles it. If the records have not synced it warns you first, because unsent trees are usually field work nobody can repeat; but where they really are copies that should never reach the Sheet, it offers to discard them and asks you to type <b>DISCARD</b> to be sure. Nothing touches the Sheet either way.</p>
-    <p><b>If the same tree ends up in the Sheet twice</b><br>This happens when a second install — a desktop, a reinstalled phone — creates trees before it has seen what is already there, so one tree ends up under two different IDs. On the Sheet: <i>Tree Tools → Find duplicate trees by position</i>. It asks for a distance (0.5 m is right almost always, since a duplicate sits at the <i>same</i> coordinates while real street trees stand metres apart), then writes a <b>Duplicates</b> tab and stops — nothing changes until you have read it. Every row says KEEP, DROP or IGNORE and you can change any of them. Then <i>Merge the duplicates listed</i> takes a backup, fills the kept tree's blanks from the others, joins their photographs, and moves the dropped rows to the Deleted tab where <i>Restore deleted trees</i> can fetch them back. It will not merge across projects, or where the species disagree, or more than three trees in one place — that is a row of trees, not a duplicate. <b>Afterwards every phone needs <i>Load trees from Sheet</i></b>, or one still holding a deleted tree will put it back on its next sync.</p>
+    <p><b>If the same tree ends up in the Sheet twice</b><br>This happens when a second install — a desktop, a reinstalled phone — creates trees before it has seen what is already there, so one tree ends up under two different IDs. On the Sheet: <i>Tree Tools → Find duplicate trees by position</i>. It asks for a distance (0.5 m is right almost always, since a duplicate sits at the <i>same</i> coordinates while real street trees stand metres apart), then writes a <b>Duplicates</b> tab and stops — nothing changes until you have read it. Every row says KEEP, DROP or IGNORE and you can change any of them. Then <i>Merge the duplicates listed</i> takes a backup, fills the kept tree's blanks from the others, joins their photographs, and moves the dropped rows to the Deleted tab where <i>Restore deleted trees</i> can fetch them back. It will not merge across projects, or where the species disagree, or more than three trees in one place — that is a row of trees, not a duplicate. <b>Afterwards every phone needs <i>Load trees again from the Sheet</i></b>, or one still holding a deleted tree will put it back on its next sync.</p>
     <p><b>Give every phone its own device letter</b><br>The letter is the only thing keeping tree IDs unique between two people recording at the same time — two crew on A give two different trees the same ID, and the Sheet cannot tell them apart. Settings now says so if you pick a letter a colleague is already using. A new install also asks the Sheet what numbers are already used before it creates its first tree, so it cannot start again at 1 alongside seven hundred trees it has not seen.</p>
     <p><b>Tree numbers</b><br>Every tree gets a plain sequential number within its project — 1, 2, 3 — assigned when you save it, and shown at the top of the form. That is the number for a tag, a map label and a report table. The long <b>TREE_ID</b> stays as the unique record key across every project in the Sheet, which is what it is good for and quite the wrong thing to write on a tree. <i>Menu → Office tools → Fix a problem → Renumber what is showing 1, 2, 3…</i> closes gaps and puts them in order north to south before a report.</p>
-    <p><b>Tree protection plans</b><br>The first time you record a tree in a project, the app asks whether it is a tree protection plan. Say no and the form stays short. Say yes and a collapsible <b>🛡 Tree protection plan</b> section appears, holding the tree number on the plan (numbered automatically), tag number, location/ownership, proposed action and potential long-term impact — all with the wording used in the Schedule A tables. The section stays folded until you open it, and opens itself on any tree that already has something in it. The answer is remembered per project and can be changed in settings.</p>
+    <p><b>Tree protection plans</b><br>A project is a plain inventory until you turn tree protection on, under <i>Menu → Office tools → Project settings</i>. Then a <b>🛡 Tree protection plan</b> section appears, holding the tree number on the plan (numbered automatically), tag number, location/ownership, proposed action and potential long-term impact — all with the wording used in the Schedule A tables. The section stays folded until you open it, and opens itself on any tree that already has something in it. The answer is remembered per project and can be changed in settings.</p>
     <p><b>Two values, and the document picks one</b><br>Every tree carries two money figures, because they answer different questions. <b>Tree value</b> is what the tree is worth, by the trunk formula: the replacement cost of a nursery tree spread over its trunk area gives a rate per cm², and that rate is applied to this tree's trunk area and adjusted for condition, species and location. It grows smoothly with diameter. <b>Offsetting value</b> is what it costs to offset removing it — replacement plantings from the Region's table × one cost, so it steps: a 29 cm and a 34 cm tree are both size class C and both come out the same. On a real job the appraisal ran several times the offsetting on big trees and lower on small ones, so they are kept separate rather than reconciled. Which one the report prints is chosen in <i>Assemble the document → Value column</i> — offsetting, appraisal, both, or none — and remembered per project. The appraisal rate and its condition factors are in <i>Settings</i>; a condition left blank produces <b>no</b> value rather than a guessed one, because a plausible figure in a submitted report is worse than an obvious gap.</p>
     <p><b>York Region tree removal offsetting</b><br>Follows the Region's <b>May 2025</b> table, which replaced the older calculation the app used before. It is a lookup rather than a formula: a <b>size class</b> from the DBH (A to E), a <b>species classification</b> (desirable, less desirable, or exempt — ash, Tree-of-Heaven, European alder, Russian olive and buckthorn are exempt outright), and a <b>condition class</b> (Good and Satisfactory are healthy; potential trouble and declining are poor; death imminent and dead are exempt). Those three read the number of replacement trees straight off the Region's table, and the offsetting value is that number times one replacement cost — <b>$1,290</b> as at May 2025, with no deciduous or coniferous split any more. The rate and its year are in <i>Settings</i>, because the Region reviews the figure. The tree form shows all three classes beside the answer so you can check it against the Region's own workbook without doing any arithmetic, and <i>Menu → Office tools → Tables and GIS files → York Region compensation table</i> produces the CSV in their column order.</p>
     <p><b>Schedule A and Appendix A</b><br><i>Menu → Office tools → Tables and GIS files</i> (Schedule A) and <i>Tree protection plan</i> (Appendix A) produce them: <b>Schedule A</b> as a CSV — either the thirteen columns in report order, or those thirteen plus every other attribute appended after Notes, so the report table still pastes straight in. Sorted by tree number, ready to drop into the table; and <b>Appendix A — Tree Photographs</b> (called Schedule B until v210, to match the arborist report) as a PDF of one photograph per page on a 10 × 7.5 inch sheet, captioned <i>T1-Silver_maple-Satisfactory</i>, after a title page. Photographs come from the phone where it has them and from <b>Drive</b> where it does not, so it builds on an office machine that never held a single one. Both follow the Showing filter, date range included.</p>
@@ -35441,28 +35579,29 @@ function showHelp(){
     <p><b>Protection zones on the map</b><br><b>Layers → Protection zones</b> draws each tree's protection zone as a dashed circle at its true size on the ground — 2.4 m up to 24 cm DBH, then DBH ÷ 10 — so you can see at a glance where zones overlap and where works would encroach. A tree with no DBH yet gets no circle. They sit under the pins and cannot take a tap meant for a tree, and the setting is remembered.</p>
     <p><b>Protection zone and replacements</b><br>Both are worked out from DBH, and <b>every</b> tree carries its compensation figure whether or not it is coming down — the arborist decides what counts, not the app. <b>Count in compensation</b> defaults to following the proposed action and can be set to yes or no per tree. The statistics show the counted total alongside what it would be if every tree were removed. <b>TPZ_M</b> is the tree protection zone radius: 2.4 m up to 24 cm DBH, then DBH ÷ 10. <b>REPL_REQ</b> is the number of replacement trees the DBH earns under the City table — 0 up to 20 cm, then 1, 2, 3, 4 and 5 through the bands. The statistics panel totals both, which are the figures a tree preservation plan has to state.</p>
     <p><b>Risk rating</b><br>Failure potential on its own is not risk. Set <b>Likelihood of failure</b> (suggested from failure potential and health, and forced to Imminent on a dead tree), <b>Target occupancy</b> (how often anything is under the tree), <b>Likelihood of impact</b> (whether the failed part would actually reach it — occupancy suggests a value, but fall direction and anything in between are yours to judge) and <b>Consequences</b> (how bad if it does). The app runs ISA's two matrices and derives a rating — Low, Moderate, High or Extreme — colour-coded in the form. A dead tree over a lane nobody uses is Low; a defective one over a bus shelter is Extreme. This is what makes the inventory defensible if anyone asks later why a tree was left standing.</p>
-    <p><b>Inspections, work done and history</b><br>Tap a tree for four choices. <b>🔍 Inspect</b> opens the card as a new visit — check each field, change what has changed, save. <b>🛠 Work done</b> records maintenance already completed: tick what was done (pruned, removed, watered, mulched…), the date, who, notes. <b>📋 History</b> lists every visit to that tree, newest first, including any not yet sent. <b>✎ Edit</b> corrects the record without adding a visit.</p>
+    <p><b>Inspections, work done and history</b><br>Tap a tree on the map. <b>🔍 New visit</b> opens the card as a new visit — check each field, change what has changed, save. <b>🛠 Work done</b> records maintenance already completed: tick what was done (pruned, removed, watered, mulched…), the date, who, notes. <b>📋 Past visits</b> lists every visit to that tree, newest first, including any not yet sent. <b>✎ Fix a mistake</b> corrects the record without adding a visit. Work done and Past visits are under <b>More</b>.</p>
     <p><b>Work orders &amp; budget</b><br>Tools → <b>Work orders &amp; budget</b>. <b>Orders from the recommendations</b> makes one order for each tree whose recommended pruning, removal, stump removal or planting has not been done since its inspection; priority comes from the recommendation (Immediate, High, Routine) with a due date 30, 90 or 365 days out. Tap an order to set its priority, due date, crew or contractor, cost and notes, and move it Open → Scheduled → <b>Done</b> — Done records the work on the tree's history, as 🛠 Work done does (a removal asks why). <b>Rates &amp; budget</b> holds the project's price per work type and DBH class, the yearly budget and the routine pruning cycle, and lays the orders and the cyclical pruning out year by year. Orders and rates travel with the project to every phone. <b>Download CSV</b> or a <b>PDF</b> of the orders by crew with the plan.</p>
     <p><b>Finding a tool</b><br>Menu → <b>Office tools</b> → the search box at the top of them searches everything — the Menu and the Map, Layers, Tools and Projects panels — by name and by everyday words (<i>arborist report</i>, <i>georeference</i>, <i>hoarding</i>, <i>overdue</i>). Tap a result to open it. The chip beside the Menu button says whether everything has reached the Sheet (<i>All sent</i>, <i>3 to send</i>, <i>Offline</i>); tap it to sync.</p>
     <p><b>Placing a plan by hand</b><br>A site plan with no georeference — a scanned survey, an architect's PDF, or a photo or image of a drawing (JPG or PNG) — can still go on the map. Load it as usual (Map → Load a site plan); when it carries no georeference the app opens <b>Place the plan on the map</b>. Zoom in on the plan and tap a spot you can also see on the aerial (a building corner, curb return or property bar), then pan the map until the orange cross sits on the same spot and tap <b>Set here</b>. Two points fix position, scale and rotation; a third or more, spread round the plan, refine the fit and show how far it misses each point. <b>Use this placement</b> keeps it; the opacity, printing and tree summary then treat it like any georeferenced plan. <b>Adjust</b> on the site-plan bar (or Map → Adjust the site plan's placement) re-places a plan, starting from its points.</p>
     <p><b>Inventory dashboard</b><br>Tools → <b>Inventory dashboard</b> sums up the standing trees in what is showing: species, effective species and Shannon diversity, the 10-20-30 guideline (no species above 10 %, genus 20 %, family 30 %), size classes, condition, risk, canopy area from the crowns, appraised value, and the work and inspections outstanding by the follow-up rule. <b>PDF report</b> prints it for a client or council.</p>
     <p><b>TPZ conflict check</b><br>Tools → <b>TPZ conflict check</b>. Tick what the work is: work areas you draw on the phone (tap round the limit of disturbance — turn the site plan on to trace it), and any reference layer with areas (building footprint, grading limit polygon) or lines (a trench or curb, checked as a strip of the width you set). <b>Check the trees</b> measures how much of each tree's protection zone the work covers and sorts them into bands — by default Minor up to 10 % (hand-dig or root-sensitive excavation), Moderate up to 30 % (arborist supervision, root pruning, monitor) and Major above that or with the trunk inside (likely removal or redesign). The bands and their wording can be changed for each project. From the list: go to a tree, <b>Select these trees</b> for a bulk edit, <b>Write it on the trees</b> (Potential construction impact, and if ticked TPZ fencing and Root-sensitive excavation — undoable), <b>Download CSV</b> or a <b>PDF report</b> with a map. Work areas show on the map and on every printed plan (Map → Work areas turns them off).</p>
-    <p><b>Finding trees by place</b><br>Tools → <b>Find trees…</b> now also asks <b>where on the map</b>: inside an area you draw, inside a layer's polygons (optionally only the features with a given value — one parcel, one work zone), or within a distance of a layer or of the protection fences, measured from the trunk, the edge of the protection zone or the edge of the crown. Conditions can all have to be true or any one be enough. Name a search and <b>Save</b> it to use again — saved searches are kept on this phone.</p>
+    <p><b>Finding trees by place</b><br>Tools → <b>Find trees by any detail…</b> now also asks <b>where on the map</b>: inside an area you draw, inside a layer's polygons (optionally only the features with a given value — one parcel, one work zone), or within a distance of a layer or of the protection fences, measured from the trunk, the edge of the protection zone or the edge of the crown. Conditions can all have to be true or any one be enough. Name a search and <b>Save</b> it to use again — saved searches are kept on this phone.</p>
     <p><b>Fading the aerial</b><br>Map → Aerial photo → <b>Fade the aerial</b> washes the photo toward white (up to 80 %) so a site plan, fences, zones and trees stand out. It applies on screen and to every printed map; the tree summary starts from the same setting and can be changed for that page alone.</p>
     <p><b>Who sees which project</b><br>Once login is on, each person sees the projects they started or recorded trees in. The owner sees everything and, from <b>Projects → People &amp; projects</b>, can <b>Allow</b> or <b>Block</b> any project for anyone (Block wins), rename any project, archive one (it leaves every phone; trees and photos go to the Sheet's Archive) and restore it. Anyone can rename a project they started (<b>Projects → Rename a project</b>). If your access to a project is taken away, its trees that are already on the Sheet leave this phone; any you had not sent stay, marked "can't send".</p>
     <p><b>Tree summary for a client</b><br>Tap a tree, then <b>📄 Summary</b>. Choose the photo (the latest is picked for you), what to show on the map — protection zone, crown, protection fencing and plantings, pruning and removal marks, the trees nearby, tree numbers, roads, the loaded site plan and any reference layers — and how far out the map goes. Add who it is for and a note if you like, then <b>Create PDF</b>. <b>Share…</b> opens the phone's share sheet (Mail, Messages, Drive); <b>Download</b> saves the file. The page carries the tree's size, condition, risk, recommendations, when it was last inspected and worked on, when the next inspection is due and the recent visits; the appraised value only if you tick it.</p>
     <p><b>CAD drawings from the engineer</b><br><b>Map → Bring in a CAD drawing</b> (or <i>Menu → Office tools → Add files → CAD drawing</i>) reads a <b>DXF</b>. <b>If it came with a world file</b> (<i>.wld</i>, and perhaps a <i>.prj</i>), pick them together with the DXF — or later, <i>📄 Place it with a world file</i> on the drawing's screen — and it is placed from the file: no matching points. A two-line .wld ("x,y X,Y") gives the shift, turn and scale; a six-line world file works too. The .prj says which coordinate system; without one the app picks the one that lands on your trees. <b>Tree points:</b> when the drawing marks trees as points, its screen (Map → the drawing → manage) offers <i>🌳 Make trees from these points</i> — one empty tree per point in the current project, ready to record on site; a point within half a metre of an existing tree is skipped, and the batch can be taken back like any import. A DWG has to be saved as DXF first — AutoCAD's Save As, ArcGIS Pro's Export CAD, or the free ODA File Converter. The app works out where the drawing is — UTM 17 or 18, MTM 8 to 11, NAD83 or NAD27 — by checking which lands nearest your trees, and offers that first; a drawing on a local site grid is placed by matching points. Tick the layers to show (layers turned off or frozen in the drawing, and Defpoints, start unticked), and whether to bring in text, fills (hatches) and block symbols. Each CAD layer becomes one of your reference layers, so it can be renamed, recoloured, put in the legend (they start out of it), printed, and used by the TPZ conflict check and Find trees near a layer. If it does not line up: <b>⤧ Shift / rotate</b> holds the drawing still while you drag the map under it and turn it with the arrows; <b>⌖ Match points</b> fits it to spots you tap on the drawing and then find on the map — one point moves it, two or more also turn it, keeping its true scale — and <b>Snap</b> jumps the map cross to the nearest corner of one of your own layers, such as the parcel fabric. The drawing stays on this phone with its placement, so it can be adjusted, have its layers changed, or be removed later from the Map panel.</p>
-    <p><b>Tree risk assessment (ISA TRAQ)</b><br>Tap a tree, then <b>⚠ Risk</b>, for a full basic assessment laid out like the ISA form: the <b>targets</b> (up to four, with the target zone, occupancy and whether they can be moved or access restricted); the <b>condition checklist</b> — site and load factors, crown and branches, trunk, roots and root collar — tap to tick, with a note for each; the <b>tree parts</b> of concern, each with its size, fall distance, the target it would hit, likelihood of failure and of impact, and consequences, rated with ISA's two matrices; then <b>mitigation</b> options with their residual risk and the one recommended, the time frame, and the inspection interval. The tree's risk rating is the highest of its parts, and its likelihood, target, impact and consequence fields are set from that part. Every assessment is kept — a re-assessment starts from the last one — and goes to the Sheet's <b>Risk assessments</b> tab. A High or Extreme rating can add a work order for the recommended mitigation. The Follow-up list uses the recommended interval. <b>PDF of this assessment</b> prints the form with the photo and a map; <b>Tools → Risk register</b> ranks every assessed tree, with PDF and CSV. <b>Layers → Colour trees by → Risk</b> colours the map by rating.</p>
+    <p><b>Tree risk assessment (ISA TRAQ)</b><br>Tap a tree, then <b>More</b> and <b>⚠ Risk</b>, for a full basic assessment laid out like the ISA form: the <b>targets</b> (up to four, with the target zone, occupancy and whether they can be moved or access restricted); the <b>condition checklist</b> — site and load factors, crown and branches, trunk, roots and root collar — tap to tick, with a note for each; the <b>tree parts</b> of concern, each with its size, fall distance, the target it would hit, likelihood of failure and of impact, and consequences, rated with ISA's two matrices; then <b>mitigation</b> options with their residual risk and the one recommended, the time frame, and the inspection interval. The tree's risk rating is the highest of its parts, and its likelihood, target, impact and consequence fields are set from that part. Every assessment is kept — a re-assessment starts from the last one — and goes to the Sheet's <b>Risk assessments</b> tab. A High or Extreme rating can add a work order for the recommended mitigation. The Follow-up list uses the recommended interval. <b>PDF of this assessment</b> prints the form with the photo and a map; <b>Tools → Risk register</b> ranks every assessed tree, with PDF and CSV. <b>Layers → Colour trees by → Risk</b> colours the map by rating.</p>
     <p><b>Planting sites</b><br><b>Tools → Visits &amp; work → Planting sites</b> keeps the places a tree could go. <b>＋ Add sites on the map</b> and tap each one; record the site type and the width of the growing space, overhead wires and anything nearby (hydrant, driveway, light standard…). The app works out the mature size that fits — under 1.2 m too narrow, 1.2 m small, 1.8 m medium, 2.4 m and over large, small only under wires — and suggests species that fit and keep this inventory under 10% of one species, 20% of a genus and 30% of a family. Set a priority and a planting season. The <b>Stumps</b> list shows stumps and removed trees with no site yet; <b>＋ Make a site</b> puts one at the same spot. Marking a site <b>Planted</b> adds the new tree to the inventory with a Planted visit. Sites show on the map as numbered squares (Layers → Planting sites), print on the plan sheets, and go to the Sheet's <b>Planting sites</b> tab. <b>Planting plan — PDF</b> gives the map and the list with the cost from the project's planting rate. These are separate from the <b>proposed plantings</b> of a tree protection plan, which are compensation trees on the plan.</p>
     <p><b>Map visuals</b><br><b>Layers → Colour trees by</b> also offers <b>Species</b> — the nine most common each in their own colour, the rest grey as “Other species” — and <b>Health change</b>: each tree's health today against its first record (or against 1, 3 or 5 years ago), green where it improved, red where it declined, grey where it is the same, brown where it has been removed since. Under <b>Map visuals</b>: <b>Size by trunk diameter</b> draws bigger trees with bigger symbols; <b>Heat map</b> shades where trees gather, or — weighted — where the poor-condition, high-risk or work-outstanding trees gather, with the spread of each tree set at 10, 20 or 40 m; <b>Canopy as one cover</b> fills the crowns as one green canopy and the legend gives the share of the view it covers. All of them print on the plan sheets the way they look on screen, and the key names only what the sheet carries.</p>
     <p><b>Using the visit history</b><br><b>Tools → Follow-up list</b> shows the trees with a recommended treatment not yet done (pruning or removal recommended at the last inspection, with no pruning or removal recorded since) and the trees whose next inspection is overdue or due soon. Set the cycle at the top — every 3 years by default, every year for High or Extreme risk; it travels with the project. <b>Layers → Colour trees by → Follow-up</b> shows the same on the map. <b>Tools → Work completed report</b> picks a date range and gives the counts by activity and the list of trees, as a PDF or CSV. <b>Menu → Office tools → Tables and GIS files → Visit history (CSV)</b> is every visit, one row each, joinable to the trees by TREE_ID; the tree exports carry VISITS, LAST_INSP, LAST_WORK and LAST_WK_DT. The emailed package carries the same, plus a VISITS tab.</p>
     <p><b>Every visit is kept</b><br>A new tree, an inspection and each piece of work done write a row to the <b>Inspections</b> tab; a correction made with Edit does not. The tree holds its current state for the map; the history holds every visit. On an inspection, <b>Activity this visit</b> starts as Inspection and can be changed — pruned, removed, planted — with a removal reason when it applies. At re-survey time, Tree Tools → Change report compares each tree's first and latest visit and reports what declined, improved or was lost.</p>
-    <p><b>Emailing a package</b><br><i>Menu → Make a map or report → Everything for the client</i> sends whatever the <b>Showing</b> filter has selected — one project, one recorder, or both — so set the filter first. The prompt names the scope before you commit, so you can see what is about to go. Two things it is <i>not</i>: it is not limited to the map view, and it is built from the Sheet, so it includes every tree of that project even ones never downloaded to this phone. The email carries the workbook, the trees as CSV, a WGS84 shapefile, the same trees as GeoJSON, and the photo attachment table, with the photos zipped into Drive and linked. The Sheet menu has the same thing and asks for the project and recorder directly.</p>
+    <p><b>Emailing a package</b><br><i>Menu → Make a map or report → Everything for the client</i> sends the trees showing on the map — one project, one recorder, or both — so choose those first, under the project name at the top. The prompt names the scope before you commit, so you can see what is about to go. Two things it is <i>not</i>: it is not limited to the map view, and it is built from the Sheet, so it includes every tree of that project even ones never downloaded to this phone. The email carries the workbook, the trees as CSV, a WGS84 shapefile, the same trees as GeoJSON, and the photo attachment table, with the photos zipped into Drive and linked. The Sheet menu has the same thing and asks for the project and recorder directly.</p>
     <p><b>Getting the data out</b><br>Menu → Office tools → Tables and GIS files → Shapefile or CSV downloads to the phone. <i>Download all photos</i> zips every photo held on the device, with a PHOTO_INDEX.csv linking each file to its tree. <i>Download / email the deliverable package</i> asks the Sheet to send the workbook and CSV, with the photos zipped into Drive and linked.</p>
     <p><b>Safety nets</b><br>Dropping a tree within 4 m of an existing one asks whether you meant to open that one instead. A GPS fix worse than ±10 m warns before recording. Deleting shows an Undo button for nine seconds. And because uploads cannot report success directly, the app asks the Sheet which tree IDs it actually holds after each sync and re-queues anything that never arrived — and it does the same check quietly a few seconds after every start. To see it for yourself, Menu → <b>Check this device against the Sheet</b>, which reports the trees, the fences and plantings, the notes and arrows, and the synced marks in one pass, with a button beside anything it can put right.</p>
     <p><b>Working with no signal</b><br><i>Menu → Office tools → Map pictures and layers → Save imagery for offline use</i> stores the aerial for whatever is on screen, so the map still works on a site with no coverage. Pan to the area first, pick how much detail, and it tells you the size before you commit — a subdivision to zoom 19 is about 13 MB, a single block about 2 MB. Saved areas are listed with their size and can be jumped to or deleted. Do it on wifi the night before. The map, and the PDF export, both read from the saved tiles first and only go to the network for what is missing.</p>
     <p><b>Offline</b><br>Everything works with no signal. Trees queue on the phone and go up on the next sync. Only the map imagery needs a connection.</p>
-    `;
+    
+    </div>`;
   $("infoSheet").classList.add("show");
 }
 function closeInfo(){ $("infoSheet").classList.remove("show"); }
