@@ -2,14 +2,15 @@
    © 2026 Chris Gynan. All rights reserved. Proprietary — no license granted.
    Caches the app shell + map libraries so the app opens with no signal after the first
    online visit. Bump CACHE when you change index.html so devices pick up the new build. */
-const CACHE = "st-treecard-v304";
+const CACHE = "st-treecard-v306";
 const DWG_CACHE = "st-dwg-libredwg-0.9.7";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 /* The user guide is cached but is deliberately NOT part of the shell. addAll() is
    all-or-nothing: a deployment that has not got the PDF in it yet would fail the
    whole install and leave the crew with no offline app at all, over a document.
    It is added the same tolerant way the map libraries are. */
-const EXTRA = ["./Street-Tree-user-guide.pdf"];
+// v305: the map layer and lidar tools, two plain scripts beside index.html. Tolerant for the same reason.
+const EXTRA = ["./Street-Tree-user-guide.pdf", "./ontario-tools.js", "./ontario-tools-leaflet.js"];
 // Map libraries (cross-origin). Cached so the map shell works offline after one online load.
 // (Imagery tiles are NOT cached here — those still need a connection.)
 const LIBS = [
@@ -21,14 +22,19 @@ const LIBS = [
 self.addEventListener("install", e => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(SHELL).then(() => Promise.all(LIBS.concat(EXTRA).map(u => c.add(u).catch(() => {})))))
+      // "reload": straight from the site, never a copy the browser kept from ten minutes ago.
+      .then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" }))).then(() => Promise.all(LIBS.concat(EXTRA).map(u => c.add(u).catch(() => {})))))
       .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", e => {
   e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== DWG_CACHE).map(k => caches.delete(k))))
+    // v306: only this app's own. The FRI Plot Card lives at the same address and keeps its
+    // offline copy in the same place; clearing everything else used to delete it.
+    caches.keys().then(keys => Promise.all(keys
+      .filter(k => (k.indexOf("st-treecard-") === 0 && k !== CACHE) || (k.indexOf("st-dwg-") === 0 && k !== DWG_CACHE))
+      .map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -72,16 +78,41 @@ self.addEventListener("fetch", e => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === "navigate") {
-    // Network-first for the page: fresh when online, cached copy when offline.
-    e.respondWith(
-      fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put("./index.html", copy));
-        return res;
-      }).catch(() => caches.match("./index.html").then(r => r || caches.match("./")))
-    );
+    const home = new URL("./", self.location.href).pathname;
+    if (url.pathname !== home && url.pathname !== home + "index.html") {
+      // Some other file under this address (the user guide). Never stored as the app.
+      e.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || Response.error())));
+      return;
+    }
+    const answer = appPage(req);
+    e.respondWith(answer.page);
+    e.waitUntil(answer.stored);
     return;
   }
 
   e.respondWith(caches.match(req).then(r => r || fetch(req)));
 });
+
+/* v306 — THE APP PAGE. Fresh when the connection is good; otherwise the saved copy.
+   Two ways it used to fail a crew: one bar of signal left a blank screen for as long as
+   the connection took to give up, and whatever came back was saved as the app, a server
+   error page included, which was then what opened with no signal.
+     - the saved copy is shown if nothing has come back in WAIT_MS;
+     - a page is saved, and shown over a saved copy, only if it loaded properly and IS
+       this app. One that arrives late is still saved for next time. */
+const WAIT_MS = 3000;
+function appPage(req) {
+  const saved = () => caches.open(CACHE).then(c => c.match("./index.html").then(r => r || c.match("./")));
+  const net = fetch(req).then(res => {
+    if (!res || !res.ok) return { res: res, good: false };
+    const copy = res.clone();
+    return res.clone().text().then(t => ({ res: res, copy: copy, good: t.indexOf("const APP_BUILD") >= 0 }));
+  });
+  const stored = net.then(n => n.good ? caches.open(CACHE).then(c => c.put("./index.html", n.copy)) : null).catch(() => {});
+  const late = new Promise(r => setTimeout(r, WAIT_MS, null));
+  const page = Promise.race([net.catch(() => null), late]).then(n => {
+    if (n && n.good) return n.res;
+    return saved().then(s => s || net.then(x => x.res));
+  });
+  return { page: page, stored: stored };
+}

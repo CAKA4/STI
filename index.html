@@ -271,18 +271,28 @@
   /* v281: Label settings too — "I need to be able to move the map while I'm working with that" */
   /* v281 — and every window used while working the layers: "ensure that all the features,
      when I'm working with the layers, I'm able to view the map at the same time and move it" */
-  #dcmpSheet.show, #arbSheet.show, #legendSheet.show, #layersSheet.show, #layerStyleSheet.show, #labelSheet.show, #xferSheet.show, #featSheet.show, #layerExpSheet.show, #imgSheet.show, #cadSheet.show, #cmpSheet.show, #mapOptSheet.show, #kitSheet.show, #lineSheet.show, #annSheet.show, #tzcSheet.show, #pvSheet.show{ background:transparent; pointer-events:none; z-index:990 }
-  #dcmpSheet .sheet-inner, #arbSheet .sheet-inner, #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner, #labelSheet .sheet-inner, #xferSheet .sheet-inner, #featSheet .sheet-inner, #layerExpSheet .sheet-inner, #imgSheet .sheet-inner, #cadSheet .sheet-inner, #cmpSheet .sheet-inner, #mapOptSheet .sheet-inner, #kitSheet .sheet-inner, #lineSheet .sheet-inner, #annSheet .sheet-inner, #tzcSheet .sheet-inner, #pvSheet .sheet-inner{ pointer-events:auto }
+  #dcmpSheet.show, #arbSheet.show, #legendSheet.show, #layersSheet.show, #layerStyleSheet.show, #labelSheet.show, #xferSheet.show, #featSheet.show, #layerExpSheet.show, #imgSheet.show, #cadSheet.show, #cmpSheet.show, #mapOptSheet.show, #kitSheet.show, #lineSheet.show, #annSheet.show, #tzcSheet.show, #pvSheet.show, #gtSheet.show, #lioSheet.show{ background:transparent; pointer-events:none; z-index:990 }
+  #dcmpSheet .sheet-inner, #arbSheet .sheet-inner, #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner, #labelSheet .sheet-inner, #xferSheet .sheet-inner, #featSheet .sheet-inner, #layerExpSheet .sheet-inner, #imgSheet .sheet-inner, #cadSheet .sheet-inner, #cmpSheet .sheet-inner, #mapOptSheet .sheet-inner, #kitSheet .sheet-inner, #lineSheet .sheet-inner, #annSheet .sheet-inner, #tzcSheet .sheet-inner, #pvSheet .sheet-inner, #gtSheet .sheet-inner, #lioSheet .sheet-inner{ pointer-events:auto }
   #layerStyleSheet.show{ z-index:995 }
   @media (min-width:700px){
-    #legendSheet.show, #layersSheet.show, #layerStyleSheet.show, #labelSheet.show, #xferSheet.show, #featSheet.show, #layerExpSheet.show, #imgSheet.show, #cadSheet.show, #cmpSheet.show, #mapOptSheet.show, #kitSheet.show, #lineSheet.show, #annSheet.show, #tzcSheet.show, #pvSheet.show{ align-items:stretch; justify-content:flex-end;
+    #legendSheet.show, #layersSheet.show, #layerStyleSheet.show, #labelSheet.show, #xferSheet.show, #featSheet.show, #layerExpSheet.show, #imgSheet.show, #cadSheet.show, #cmpSheet.show, #mapOptSheet.show, #kitSheet.show, #lineSheet.show, #annSheet.show, #tzcSheet.show, #pvSheet.show, #gtSheet.show, #lioSheet.show{ align-items:stretch; justify-content:flex-end;
       padding:max(calc(var(--barh) + 10px), calc(env(safe-area-inset-top) + 58px)) calc(84px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 0 }
-    #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner, #labelSheet .sheet-inner, #xferSheet .sheet-inner, #featSheet .sheet-inner, #layerExpSheet .sheet-inner, #imgSheet .sheet-inner, #cadSheet .sheet-inner, #cmpSheet .sheet-inner, #mapOptSheet .sheet-inner, #kitSheet .sheet-inner, #lineSheet .sheet-inner, #annSheet .sheet-inner, #tzcSheet .sheet-inner, #pvSheet .sheet-inner{ width:min(460px, 46vw); max-width:none; max-height:none; border-radius:16px; box-shadow:0 6px 28px rgba(0,0,0,.5) }
+    #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner, #labelSheet .sheet-inner, #xferSheet .sheet-inner, #featSheet .sheet-inner, #layerExpSheet .sheet-inner, #imgSheet .sheet-inner, #cadSheet .sheet-inner, #cmpSheet .sheet-inner, #mapOptSheet .sheet-inner, #kitSheet .sheet-inner, #lineSheet .sheet-inner, #annSheet .sheet-inner, #tzcSheet .sheet-inner, #pvSheet .sheet-inner, #gtSheet .sheet-inner, #lioSheet .sheet-inner{ width:min(460px, 46vw); max-width:none; max-height:none; border-radius:16px; box-shadow:0 6px 28px rgba(0,0,0,.5) }
     #dcmpSheet.show, #arbSheet.show{ align-items:stretch; justify-content:flex-end;
       padding:max(calc(var(--barh) + 10px), calc(env(safe-area-inset-top) + 58px)) calc(84px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 0 }
     #dcmpSheet .sheet-inner, #arbSheet .sheet-inner{ width:min(440px, 48vw); max-width:none; max-height:none; border-radius:16px; box-shadow:0 6px 28px rgba(0,0,0,.5) }
   }
-  @media (max-width:699px){ #dcmpSheet .sheet-inner, #arbSheet .sheet-inner, #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner, #labelSheet .sheet-inner, #xferSheet .sheet-inner, #featSheet .sheet-inner, #layerExpSheet .sheet-inner, #imgSheet .sheet-inner, #cadSheet .sheet-inner, #cmpSheet .sheet-inner, #mapOptSheet .sheet-inner, #kitSheet .sheet-inner, #lineSheet .sheet-inner, #annSheet .sheet-inner, #tzcSheet .sheet-inner, #pvSheet .sheet-inner{ max-height:52vh } }
+  @media (max-width:699px){ #dcmpSheet .sheet-inner, #arbSheet .sheet-inner, #legendSheet .sheet-inner, #layersSheet .sheet-inner, #layerStyleSheet .sheet-inner, #labelSheet .sheet-inner, #xferSheet .sheet-inner, #featSheet .sheet-inner, #layerExpSheet .sheet-inner, #imgSheet .sheet-inner, #cadSheet .sheet-inner, #cmpSheet .sheet-inner, #mapOptSheet .sheet-inner, #kitSheet .sheet-inner, #lineSheet .sheet-inner, #annSheet .sheet-inner, #tzcSheet .sheet-inner, #pvSheet .sheet-inner, #gtSheet .sheet-inner, #lioSheet .sheet-inner{ max-height:52vh } }
+  /* v305: ground tools, and the key that says what is on and whose it is */
+  #gtKey{ display:none; position:fixed; left:12px; top:max(calc(var(--barh) + 10px), calc(env(safe-area-inset-top) + 58px)); z-index:811; max-width:min(300px, calc(100vw - 110px));
+    background:rgba(10,20,14,.86); color:#dff3e5; border-radius:10px; padding:7px 10px; font:500 12px/1.4 var(--sans); pointer-events:none }
+  #gtKey.show{ display:block } #gtKey small{ display:block; font-size:10px; line-height:1.3; color:#a9c4b2 } #gtKey i{ color:#a9c4b2 } #gtKey i.bad{ color:#ffb74d }
+  #gtKey .sw{ display:inline-flex; align-items:center; gap:4px; margin-right:9px; white-space:nowrap; font-size:11px } #gtKey .sw i{ width:11px; height:11px; border-radius:2px; display:inline-block }
+  #gtSheet h3{ font:700 15px/1.2 var(--sans); margin:14px 0 6px } #gtSheet .gtb{ flex-wrap:wrap } #gtSheet .gtb button{ flex:1 1 40% }
+  #gtRes:not(:empty){ border:1px solid rgba(127,127,127,.35); border-radius:12px; padding:4px 12px 10px; margin:8px 0 } #gtRes .mini{ margin-top:5px }
+  .gttab{ width:100%; border-collapse:collapse; font-size:14px } .gttab td{ padding:5px 2px; border-bottom:1px solid rgba(127,127,127,.25) } .gttab td:last-child{ text-align:right; font-weight:600 }
+  .gtsw{ display:inline-block; width:13px; height:13px; border-radius:3px; margin-right:7px; vertical-align:-2px } .gtbusy{ padding:10px 0 }
+  .liogrp{ margin:6px 0 } .liogrp summary{ cursor:pointer; padding:8px 2px; font-weight:700 } .liogrp summary small{ font-weight:400; opacity:.75 }
   /* v274: tap a heading or a line of the arborist summary → those trees, highlighted on the map */
   #arbBody .arbh.go, #arbBody .arbrow.go, #arbBody .arbc.go{ cursor:pointer; border-radius:8px }
   #arbBody .arbh.go:hover, #arbBody .arbrow.go:hover, #arbBody .arbc.go:hover{ background:rgba(255,0,200,.08) }
@@ -356,6 +366,12 @@
   .sheet{ display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.55);
     align-items:flex-end; justify-content:center }
   .sheet.show{ display:flex }
+  /* v306: signed out. Nothing of the job shows until somebody signs in. */
+  body.locked > *:not(#loginSheet):not(#toast){ visibility:hidden !important }
+  body.locked #loginSheet{ display:flex !important; z-index:6000 !important; background:var(--bg); align-items:center; justify-content:center }
+  body.locked #loginSheet .sheet-inner{ max-width:420px; max-height:100vh; border-radius:16px }
+  body.locked #loginSheet .grab, body.locked #loginSheet .sheet-back, body.locked #loginLaterBtn{ display:none }
+  body.locked #toast{ z-index:6100 }
   /* Forms are white for sun readability — a dark full-screen panel also drives the
      phone's screen power and heat up on a bright day. */
   .sheet-inner, .full{
@@ -1212,6 +1228,7 @@
 </div>
 
 <div class="legend" id="legend"></div>
+<div id="gtKey" aria-live="polite"></div>
 <div class="statusline" id="statusLine">Starting…</div>
 
 <div class="bottombar">
@@ -1493,6 +1510,7 @@
         <button class="menuitem" onclick="openDriveLayers()">☁ Layers on Drive<small class="msub"><span class="msep"> — </span>shared with the crew</small></button>
         <button class="menuitem" onclick="openImagery()">Aerial imagery source</button>
         <button class="menuitem" onclick="openOffline()">Save imagery for offline use</button>
+        <button class="menuitem" onclick="openGt()">⛰ Ground &amp; tree heights (lidar)<small class="msub"><span class="msep"> — </span>shaded ground, contours, elevation, slope, water flow, canopy, tree points</small></button>
         <button class="menuitem" onclick="openLabels('trees')">Label settings</button>
       </div>
     </div>
@@ -1505,7 +1523,7 @@
         <button class="menuitem" onclick="document.getElementById('sitePdfInput').click()">Site plan<small class="msub"><span class="msep"> — </span>a PDF or image (placed by hand if it has no georeference)</small></button>
         <button class="menuitem" onclick="cadPick()">CAD drawing (DXF)<small class="msub"><span class="msep"> — </span>an engineer's site plan: pick its layers, place it</small></button>
         <button class="menuitem" onclick="document.getElementById('lineInput').click()">Fences &amp; protection lines from a layer</button>
-        <button class="menuitem" onclick="openLio()">🍁 Ontario layers<small class="msub"><span class="msep"> — </span>watercourses, wetlands, lots &amp; concessions, roads, contours… from the province</small></button>
+        <button class="menuitem" onclick="openLio()">🍁 Ontario layers<small class="msub"><span class="msep"> — </span>watercourses, wetlands, lots, property lines, regulated areas, soils, parks… provincial, municipal and conservation authority</small></button>
       </div>
     </div>
 
@@ -1762,10 +1780,11 @@
     </div>
     <div class="mini" id="loginMsg" style="min-height:18px;text-align:center"></div>
     <div class="btnrow">
-      <button type="button" onclick="loginLater()">Later</button>
+      <button type="button" id="loginLaterBtn" onclick="loginLater()">Later</button>
       <button type="button" class="primary" id="loginGo" onclick="loginSubmit()">Sign in</button>
     </div>
-    <div class="mini" style="margin-top:8px">Later keeps you recording — trees stay on this phone and go up once you sign in. Forgotten PIN? The owner can give you a new one from the Sheet.</div>
+    <button type="button" class="wide" id="loginAway" style="display:none;width:100%;margin-top:10px" onclick="workAway()">Work without a signal</button>
+    <div class="mini" style="margin-top:8px"><span id="loginFoot"></span>Anything not yet sent stays on this phone and goes up after you sign in. Forgotten PIN? The owner can give you a new one from the Sheet.</div>
   </div>
 </div>
 
@@ -2086,11 +2105,45 @@
     <div class="btnrow"><button class="prime" onclick="rnSave()">Save</button><button onclick="$('rnSheet').classList.remove('show')">Close</button></div>
   </div>
 </div>
+<!-- v305: ground and tree-height tools -->
+<div class="sheet" id="gtSheet">
+  <div class="sheet-inner">
+    <div class="grab"></div>
+    <h2>⛰ Ground &amp; tree heights</h2>
+    <div class="hint">From the province's lidar, flown from the air. For checking: nothing here changes a tree.</div>
+    <div id="gtRes"></div>
+    <h3>Tap a spot</h3>
+    <div class="btnrow gtb">
+      <button onclick="gtTap('point')">🌳 Tree height &amp; cover</button>
+      <button onclick="gtTap('ground')">📐 Elevation &amp; slope</button>
+      <button onclick="gtTap('flow')">💧 Where water runs</button>
+    </div>
+    <h3>An area</h3>
+    <div class="mini" id="gtAreaInfo"></div>
+    <div class="btnrow gtb">
+      <button onclick="gtTap('area')">✏️ Draw it</button>
+      <button class="alt" onclick="gtUseView()">The map as shown</button>
+      <span id="gtWa" style="display:contents"></span>
+    </div>
+    <div class="btnrow gtb" id="gtAreaBtns" style="display:none">
+      <button class="prime" onclick="gtAreaTrees()">Tree cover &amp; heights</button>
+      <button class="prime" onclick="gtAreaGround()">Elevation &amp; slope</button>
+      <button class="prime" onclick="gtAreaPoints()">A point for each tree</button>
+      <button class="prime" onclick="gtAreaCover()">Canopy &amp; land cover</button>
+    </div>
+    <h3>A whole municipality</h3>
+    <div class="map-field"><label>Canopy and land cover, one to three minutes</label>
+      <select id="gtMuni" onfocus="gtMuniLoad()" onpointerdown="gtMuniLoad()"><option value="">Tap to get the list</option></select></div>
+    <div class="btnrow"><button onclick="gtMuniRun()">Read it</button></div>
+    <div class="mini">Shaded ground, contour lines and tree height colours are switches in the <b>Map</b> panel.</div>
+    <div class="btnrow"><button class="alt" onclick="gtClear()">Clear the map marks</button><button onclick="closeGt()">Close</button></div>
+  </div>
+</div>
 <div class="sheet" id="lioSheet">
   <div class="sheet-inner">
     <div class="grab"></div>
     <h2>🍁 Ontario layers</h2>
-    <div class="hint">Provincial reference layers from Land Information Ontario — the same ones the FRI Plot Card uses.
+    <div class="hint">Reference layers from the province, the municipalities and the conservation authorities.
       Each one is added to <b>Layers</b> under <b>Ontario layers</b>, where it can be renamed, recoloured, switched off,
       shown in the legend and drawn on the plan like any other layer. Fetching again replaces it and keeps its look.</div>
     <div id="lioList"></div>
@@ -3449,6 +3502,12 @@
     <div class="btnrow"><button type="button" onclick="closeDash()">Close</button><button type="button" class="primary" onclick="dashPDF()">PDF report</button></div>
   </div>
 </div>
+<div class="qbar" id="gtBar">
+  <span class="msg" id="gtMsg">Tap a spot</span>
+  <button type="button" id="gtDoneB" onclick="gtDone()">Done</button>
+  <button type="button" class="alt" id="gtUndoB" onclick="gtUndo()">Undo</button>
+  <button type="button" class="alt" onclick="gtCancel()">Cancel</button>
+</div>
 <div class="qbar" id="waBar">
   <span class="msg" id="waMsg">Tap round the work area</span>
   <button type="button" onclick="waDone()">Save it</button>
@@ -3504,6 +3563,7 @@
     <a id="lbDrive" href="#" target="_blank" rel="noopener" style="display:none">Open in Drive</a>
   </div>
 </div>
+<div class="undobar" id="clashBar" style="bottom:calc(140px + env(safe-area-inset-bottom))"><span class="msg" id="clashMsg"></span><button onclick="showClash()">See</button></div>
 <div class="undobar" id="undoBar"><span class="msg" id="undoMsg"></span><button onclick="undoDelete()">Undo</button></div>
 <div class="toast" id="toast"></div>
 
@@ -3517,7 +3577,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2026-12-11 · v304";
+const APP_BUILD  = "2027-01-01 · v306";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -3525,7 +3585,7 @@ const APP_BUILD  = "2026-12-11 · v304";
    often than the backend does, so every app-only release would have told him the
    deployment was behind when it was perfectly current. Nagging somebody to redeploy
    for nothing is how a real "you need to deploy this" gets ignored. */
-const GS_EXPECTED = "2026-12-05 · v177";  // bump alongside the service-worker cache version
+const GS_EXPECTED = "2027-01-01 · v178";  // bump alongside the service-worker cache version
 
 const $ = id => document.getElementById(id);
 let STORE = null; try { STORE = window.localStorage; localStorage.setItem("_t","1"); localStorage.removeItem("_t"); } catch(e){ STORE=null; }
@@ -3562,9 +3622,11 @@ const connected = isBackendUrl(SCRIPT_URL);
    read a refusal and would otherwise look like success.
    ==================================================================== */
 const AKEY = "st_auth";
-let auth = { token:"", name:"", required:null, checked:0 };
+/* v306: `out` = signed out here on purpose; `bye` = tokens given up with no signal, still
+   to be ended at the Sheet. */
+let auth = { token:"", name:"", required:null, checked:0, out:0, bye:[] };
 try{ const a = JSON.parse(STORE && STORE.getItem(AKEY)); if(a && typeof a === "object") auth = Object.assign(auth, a); }catch(e){}
-function persistAuth(){ if(STORE){ try{ STORE.setItem(AKEY, JSON.stringify({ token:auth.token, name:auth.name, required:auth.required })); }catch(e){} } }
+function persistAuth(){ if(STORE){ try{ STORE.setItem(AKEY, JSON.stringify({ token:auth.token, name:auth.name, required:auth.required, out:auth.out, bye:auth.bye })); }catch(e){} } }
 function authQ(){ return auth.token ? "token=" + encodeURIComponent(auth.token) + "&" : ""; }
 function gsBody(o){
   const b = Object.assign({}, o || {});
@@ -3602,8 +3664,71 @@ window.__stAuthRefused = function(body){
   if(now - authRefusedAt < 4000) return;
   authRefusedAt = now;
   refreshSignedRow();
-  openLogin(had ? "Your sign-in is no longer valid — enter your PIN to carry on." : "");
+  openLogin(had ? "This phone's sign-in has ended. Enter your PIN to carry on." : "");
 };
+
+/* ====================================================================
+   v306 — THE APP IS BEHIND THE SIGN-IN
+   Chris: "check that the login is secure like the plot card", then "Match the Plot Card".
+
+   The keypad used to be a request: "Later" closed it and every tree on the phone was
+   there to read. Now, while the Sheet requires a login and this phone holds none, the
+   keypad is all there is. Signing out locks it at once, signal or not.
+
+   WHAT MUST NOT HAPPEN is a crew member in a ravine locked out of their own work because
+   the Sheet ended the sign-in. So after a sign-in that ENDED (90 days unused, or ended by
+   the owner) "Work without a signal" opens the app for this sitting, offered only when
+   the Sheet cannot be reached. It is not offered after signing out. Records are kept
+   either way, and nothing is sent until somebody signs in.
+
+   It keeps a found phone's records off the screen. It does not encrypt them.
+   ==================================================================== */
+let awayNow = false, loginNoReach = false;
+const unlockJobs = [];
+function lockNeeded(){
+  if(!connected || auth.token || awayNow) return false;
+  return auth.required !== false;
+}
+function canWorkAway(){ return !auth.out && (!!auth.name || trees.length > 0); }
+function applyLock(){
+  const on = lockNeeded(), was = document.body.classList.contains("locked");
+  document.body.classList.toggle("locked", on);
+  if(on){
+    const noSig = isOffline() || loginNoReach;
+    $("loginAway").style.display = noSig && canWorkAway() ? "block" : "none";
+    if(isOffline() && !$("loginMsg").textContent) $("loginMsg").textContent = "No connection. Signing in needs one.";
+    if(!was){ pin = ""; paintPin(); loginBusy = false; $("loginGo").disabled = false; loginNames(); }
+  } else if(was){
+    closeLogin();
+    unlockJobs.splice(0).forEach(f => { try{ f(); }catch(e){} });
+  }
+  return on;
+}
+function whenUnlocked(f){ if(document.body.classList.contains("locked")) unlockJobs.push(f); else f(); }
+function workAway(){
+  if(!canWorkAway()) return;
+  awayNow = true; applyLock();
+  toast("Nothing is sent until you sign in. Records stay on this phone.", true);
+}
+/* Back in signal. Not in the middle of a tree: the form is finished first. */
+function endAway(){
+  if(!awayNow) return;
+  if(typeof editIndex !== "undefined" && editIndex != null){ setTimeout(endAway, 4000); return; }
+  awayNow = false; applyLock();
+}
+/* Sign-outs made with no signal. The reply is an answer whether or not the Sheet still
+   knew the token. A Sheet before v178 would end the NEW sign-in instead, so with one
+   signed in this waits until the Sheet is known to be current. */
+function sendByes(){
+  if(!connected || isOffline() || !(auth.bye || []).length) return;
+  if(auth.token && sheetOld !== false) return;
+  const t = auth.bye[0];
+  jsonpGet("logout", auth.token ? { old:t } : { token:t }, r=>{
+    if(!r) return;
+    auth.bye = auth.bye.filter(x => x !== t); persistAuth();
+    sendByes();
+  }, 15000);
+}
 
 /* "Do I need to sign in, and is my token good?" One JSONP call, remembered for five
    minutes so a sync every couple of minutes does not double its traffic. Resolves
@@ -3614,11 +3739,13 @@ function authEnsure(){
     if(!connected || isOffline()) return res(true);
     if(Date.now() - auth.checked < 300000 && (auth.token || auth.required === false)) return res(true);
     jsonpGet(auth.token ? "authcheck" : "authstatus", {}, r=>{
-      if(!r){ res(true); return; }
+      loginNoReach = !r;
+      if(!r){ applyLock(); res(true); return; }
       if(r.ok){
         auth.required = !!r.required; auth.checked = Date.now(); persistAuth();
         if(r.access) applyAccess(r.access);
-        if(auth.required && !auth.token){ openLogin(); res(false); return; }
+        if(auth.required && !auth.token){ endAway(); openLogin(); res(false); return; }
+        applyLock();
         res(true); return;
       }
       if(r.error === "auth"){ res(false); return; }   // the hook has shown the keypad
@@ -3656,6 +3783,8 @@ function loginNamePick(){
   if($("loginName").value === "__other__") setTimeout(()=>$("loginOther").focus(), 60);
 }
 function openLogin(msg){
+  if(awayNow) return;
+  if(applyLock()){ if(msg) $("loginMsg").textContent = msg; return; }
   if($("loginSheet").classList.contains("show")){ if(msg) $("loginMsg").textContent = msg; return; }
   pin = ""; paintPin(); loginBusy = false;
   $("loginMsg").textContent = msg || "";
@@ -3675,26 +3804,34 @@ function loginSubmit(){
   name = String(name || "").trim();
   if(!name){ $("loginMsg").textContent = "Choose your name first."; return; }
   if(pin.length !== 4){ $("loginMsg").textContent = "Enter your 4-digit PIN."; return; }
-  if(isOffline()){ $("loginMsg").textContent = "No connection — signing in needs one."; return; }
+  if(isOffline()){ $("loginMsg").textContent = "No connection. Signing in needs one."; applyLock(); return; }
   loginBusy = true; $("loginGo").disabled = true; $("loginMsg").textContent = "Checking…";
   jsonpGet("login", { name:name, pin:pin, device:settings.device || "", app:APP_BUILD }, r=>{
     loginBusy = false; $("loginGo").disabled = false;
-    if(!r){ $("loginMsg").textContent = "Could not reach the Sheet. Try again in a moment."; return; }
+    loginNoReach = !r;
+    if(!r){ $("loginMsg").textContent = "Could not reach the Sheet. Try again in a moment."; pin = ""; paintPin(); applyLock(); return; }
     if(r.ok && r.token){
+      const other = lcName(auth.name) !== lcName(r.name || name);
+      auth.out = 0; awayNow = false;
       auth.token = r.token; auth.name = r.name || name; auth.required = !!r.required; auth.checked = Date.now();
       persistAuth();
+      /* v306: what this person may see is settled BEFORE the screen opens, so nobody is
+         shown the last person's projects. */
+      if(r.access) applyAccess(r.access); else if(other) access.at = 0;
       /* The person who signed in is the person recording. A different name left in
          Settings from before would file their trees under somebody else. */
       if(settings.cruiser !== auth.name){ settings.cruiser = auth.name; if(r.email && !settings.email) settings.email = r.email; persistSettings(); }
-      pin = ""; paintPin(); closeLogin();
-      refreshSignedRow();
+      pin = ""; paintPin(); closeLogin(); applyLock();
+      $("loginMsg").textContent = "";
+      refreshSignedRow(); sendByes();
       toast("Signed in as " + auth.name);
       setTimeout(()=>syncEverything({ loud:false }), 400);
       return;
     }
     pin = ""; paintPin();
     const e = r.error || "";
-    if(e === "locked")        $("loginMsg").textContent = `Too many wrong PINs — locked for ${r.minutes || 15} minute(s).`;
+    if(e === "locked")        $("loginMsg").textContent = `Too many wrong PINs — locked for ${(r.minutes || 15) >= 60 ? Math.ceil(r.minutes / 60) + " hour(s)" : (r.minutes || 15) + " minute(s)"}.`;
+    else if(e === "busy")     $("loginMsg").textContent = "The Sheet is busy. Try again in a moment.";
     else if(e === "nopin")    $("loginMsg").textContent = "No PIN has been set for this name yet — ask the owner.";
     else if(e === "inactive") $("loginMsg").textContent = "This name has been switched off — ask the owner.";
     else if(e === "refused")  $("loginMsg").textContent = r.triesLeft != null
@@ -3707,11 +3844,13 @@ function authSignOut(){
   if(!auth.token){ openLogin(); return; }
   const pend = trees.filter(t=>!t._sent).length;
   if(!confirm("Sign out of this phone?" + (pend ? `\n\n${pend} tree(s) are still waiting to send. They stay here and go up after the next sign-in.` : "") +
-              "\n\nYou will need your PIN to sync again.")) return;
-  const t = auth.token;
-  auth.token = ""; persistAuth();
-  if(!isOffline()) jsonpGet("logout", { token:t }, ()=>{}, 10000);
+              "\n\nThe app stays locked until somebody signs in, which needs a connection.")) return;
+  auth.bye = (auth.bye || []).concat(auth.token);
+  auth.token = ""; auth.checked = 0; auth.out = 1; persistAuth();
+  $("loginMsg").textContent = "";
   refreshSignedRow();
+  applyLock();
+  sendByes();
   toast("Signed out");
 }
 function refreshSignedRow(){
@@ -3729,7 +3868,9 @@ function refreshSignedRow(){
    thrown, and if it has and this phone has no token, ask once — with the stored name
    already picked, which is the whole of the "device transition". */
 function authStart(){
+  applyLock();
   if(!connected || isOffline()) return;
+  sendByes();
   authEnsure().then(()=>{ refreshSignedRow(); });
 }
 
@@ -4215,7 +4356,7 @@ function scopeLabel(){
 function visibleTrees(){ return trees.filter(inCurrentProject); }
 function persistPendUsers(){ if(STORE){ try{ STORE.setItem(PUKEY, JSON.stringify(pendingUsers)); }catch(e){} } }
 
-function persistTrees(){ if(STORE){ try{ STORE.setItem(TKEY, JSON.stringify(trees)); }catch(e){ toast("Device storage full",true); } } }
+function persistTrees(){ try{ noteBases(); }catch(e){} if(STORE){ try{ STORE.setItem(TKEY, JSON.stringify(trees)); }catch(e){ toast("Device storage full",true); } } }
 function persistSettings(){ if(STORE){ try{ STORE.setItem(SKEY, JSON.stringify(settings)); }catch(e){} } }
 function persistSpecies(){ if(STORE){ try{ STORE.setItem(SPKEY, JSON.stringify(species)); }catch(e){} } }
 function persistUse(){ if(STORE){ try{ STORE.setItem(USEKEY, JSON.stringify(speciesUse)); STORE.setItem("st_dbhuse", JSON.stringify(dbhUse)); }catch(e){} } }
@@ -4447,6 +4588,7 @@ function persistRefLayers(){
                                   xfer:l.xfer||null, features:l.features });
     if(l.cadId){ rec.cadId = l.cadId; if(l.textOnly) rec.textOnly = true; if(l.marks) rec.marks = l.marks; }     // v237; v259 marks
     if(l.grp){ rec.grp = l.grp; rec.grpName = l.grpName || ""; }                  // v247: which file it came in with
+    if(l.info) rec.info = l.info;                                                 // v305: whose map it is, and its limits
     idbPutLayer(rec)
       .catch(()=>toast("Could not save "+l.name+" to this device",true));
   });
@@ -4483,7 +4625,7 @@ function applyRoads(){
       offlineTileLayer(ROADS_URL,"road",{maxZoom:22,maxNativeZoom:19}),
       offlineTileLayer(PLACES_URL,"place",{maxZoom:22,maxNativeZoom:19})
     ]).addTo(fmap);
-    roadsLayer.eachLayer(l=>l.setZIndex && l.setZIndex(1));
+    roadsLayer.eachLayer(l=>l.setZIndex && l.setZIndex(8));      // v305: over the shaded ground and tree heights (5–7)
   }
 }
 
@@ -4568,6 +4710,7 @@ async function initMap(){
   { const b=$("btnChecked"); if(b) b.classList.toggle("on", checkedOn); }
   buildLegend();
   fmap.on("moveend zoomend", scheduleRedraw);
+  fmap.on("zoomend", gtKey);
   fmap.on("zoomstart", ()=>{ if(labelLayer) labelLayer.clearLayers(); });   // labels are the costly part
   fmap.on("dragstart", ()=>{ if(followMe) setFollow(false); });   // a manual pan means you want control
   renderPins();
@@ -4600,6 +4743,7 @@ function setBase(i){
   $("btnBase").textContent = BASES[(baseIdx+1)%BASES.length][0];
   applyRoads();
   applyAerialFade();
+  gtKey();
 }
 function cycleBase(){ setBase(baseIdx+1); }
 
@@ -5117,7 +5261,8 @@ function renderPins(){
     m.addTo(pinLayer)
      .bindPopup(()=>treePopupHtml(m._treeIdx),{offset:[0,-6],maxWidth:260,autoPanPadding:[24,24]})
      .on("popupopen",()=>{ popupOpen = true; fillPopupPhoto(m._treeIdx); })
-     .on("popupclose",()=>{ popupOpen = false; });
+     .on("popupclose",()=>{ popupOpen = false; })
+     .on("click", gtTakes_);                       // v305: a lidar tool waiting for a tap gets it, on a tree too
     /* THE MARK SITS ON THE POINT, not beside it — that is what was asked for and it
        is also what a contractor reads: the symbol IS the tree. The glyph is small
        enough that the health colour still shows as a ring around it, and the white
@@ -5530,7 +5675,7 @@ function drawRefLayers(){
       const wire = lyr => lyr.addTo(refGroup)
         .on("click", e=>{ refPick = { layerId:L2.id, fi:fi,
               lat: (g.t==="pt") ? g.c[1] : e.latlng.lat,
-              lon: (g.t==="pt") ? g.c[0] : e.latlng.lng }; })
+              lon: (g.t==="pt") ? g.c[0] : e.latlng.lng }; gtTakes_(e); })
         .bindPopup(()=>refPopupHtml(L2.id,fi), opts);
       if(g.t==="pt"){
         wire(L.circleMarker([g.c[1],g.c[0]],{radius:6,color:"#fff",weight:1.2,fillColor:L2.color,
@@ -5551,6 +5696,7 @@ function drawRefLayers(){
     });
   });
   if(skipped) setStatus(`Showing ${drawn} of the layer features here — zoom in for the rest`);
+  gtKey();
   renderLabels();
 }
 /* v251 — A TAP ON A DRAWING'S LINE OPENS IT. Chris: "when i tap on a feature nothing
@@ -5668,7 +5814,7 @@ function refTapFallback(e){
   if(placeMode) return;
   /* a map tool that owns the tap (draw, note, identify, measure, select, quick draw,
      work area) — not the rail's own close-on-tap, which is always there */
-  const TOOLS = ["annClick", "drawClick", "identClick", "measClick", "qdClick", "selClick", "waClick", "peditClick"];
+  const TOOLS = ["annClick", "drawClick", "identClick", "measClick", "qdClick", "selClick", "waClick", "peditClick", "gtClick"];
   const ev = (fmap._events && fmap._events.click) || [];
   if(ev.some(h => h.fn && TOOLS.indexOf(h.fn.name) >= 0)) return;
   /* v251: a note or arrow being moved goes where the finger lands; a tap ON a note or
@@ -5724,9 +5870,9 @@ function refFeaturesOf(fc){
     const t = /Point/.test(g.type) ? "pt" : (/LineString/.test(g.type) ? "ln" : "pg");
     if(g.type === "Point" || g.type === "MultiPoint"){
       (g.type === "Point" ? [g.coordinates] : g.coordinates)
-        .forEach(c=> out.push({ geom:{t:"pt", c:c}, props:f.properties || {} }));
+        .forEach(c=> out.push(f.say ? { geom:{t:"pt", c:c}, props:f.properties || {}, say:f.say } : { geom:{t:"pt", c:c}, props:f.properties || {} }));
     } else {
-      out.push({ geom:{t:t, c:g.coordinates}, props:f.properties || {} });
+      out.push(f.say ? { geom:{t:t, c:g.coordinates}, props:f.properties || {}, say:f.say } : { geom:{t:t, c:g.coordinates}, props:f.properties || {} });
     }
   });
   return out;
@@ -5753,8 +5899,49 @@ const LIO_LAYERS = [
   {k:"contour",   label:"Contours",                     svc:"LIO_Open01", id:29, name:"Contour",                   fields:"OGF_ID,ELEVATION", off:0.00002,                                 color:"#bcaaa4", weight:1, on:false},
   {k:"building",  label:"Buildings",                    svc:"LIO_Open01", id:34, name:"Building To Scale",         fields:"OGF_ID,BUILDING_TYPE",                                          color:"#e0e0e0", weight:1, fill:20, on:false}
 ];
+const LIO_MORE = [
+  {k:"parcel",g:"Property",label:"Property boundaries",color:"#ffe14d",weight:2,fill:0},
+  {k:"soils",g:"Land, soils and ecology",label:"Soils",color:"#8d6e63",weight:1,fill:12},
+  {k:"ecodist",g:"Land, soils and ecology",label:"Ecodistricts",color:"#5c6bc0",weight:2,fill:0},
+  {k:"watershed",g:"Land, soils and ecology",label:"Watersheds (quaternary)",color:"#0288d1",weight:2,fill:0},
+  {k:"ansi",g:"Natural heritage and planning",label:"ANSIs (natural & scientific interest)",color:"#c62828",weight:2,fill:18},
+  {k:"nhs",g:"Natural heritage and planning",label:"Natural heritage system",color:"#2e7d32",weight:1,fill:15},
+  {k:"orm",g:"Natural heritage and planning",label:"Oak Ridges Moraine (Natural Core, Linkage…)",color:"#6d4c41",weight:2,fill:15},
+  {k:"greenbelt",g:"Natural heritage and planning",label:"Greenbelt designation",color:"#388e3c",weight:2,fill:12},
+  {k:"nep",g:"Natural heritage and planning",label:"Niagara Escarpment Plan",color:"#8e24aa",weight:2,fill:12},
+  {k:"ppark",g:"Natural heritage and planning",label:"Provincial parks",color:"#1b5e20",weight:2,fill:15},
+  {k:"cres",g:"Natural heritage and planning",label:"Conservation reserves",color:"#33691e",weight:2,fill:15},
+  {k:"ca",g:"Natural heritage and planning",label:"Conservation authority",color:"#00838f",weight:2,fill:0},
+  {k:"deer",g:"Forest and wildlife",label:"Deer wintering areas",color:"#795548",weight:2,fill:20},
+  {k:"insect",g:"Forest and wildlife",label:"Insect damage, by year",color:"#c62828",weight:2,fill:15},
+  {k:"disease",g:"Forest and wildlife",label:"Disease damage, by year",color:"#6a1b9a",weight:2,fill:20},
+  {k:"colony",g:"Forest and wildlife",label:"Heron and other colonies, waterfowl areas",color:"#00695c",weight:2,fill:30},
+  {k:"raptor",g:"Forest and wildlife",label:"Hawk, osprey, eagle and owl nests",color:"#d81b60",weight:2,fill:100},
+  {k:"sar",g:"Forest and wildlife",label:"Species at risk squares (1 km)",color:"#ad1457",weight:2,fill:12},
+  {k:"pwzone",g:"Forest and wildlife",label:"White pine breeding zones",color:"#1b5e20",weight:3,fill:0},
+  {k:"fires",g:"Forest and wildlife",label:"Past forest fires",color:"#bf360c",weight:2,fill:30},
+  {k:"stream",g:"Water and drainage",label:"Streams by temperature, with fish",color:"#90a4ae",weight:4,fill:0},
+  {k:"tile",g:"Water and drainage",label:"Tile drainage",color:"#0097a7",weight:2,fill:25},
+  {k:"cdrain",g:"Water and drainage",label:"Constructed drains",color:"#00e5ff",weight:3,fill:0},
+  {k:"trail",g:"Land and access",label:"Trails",color:"#ffd600",weight:3,fill:0},
+  {k:"util",g:"Land and access",label:"Hydro lines and pipelines",color:"#ff1744",weight:3,fill:0},
+  {k:"pits",g:"Land and access",label:"Pits and quarries",color:"#5d4037",weight:2,fill:35},
+  {k:"crown",g:"Land and access",label:"Crown land",color:"#2e7d32",weight:2,fill:25},
+  {k:"muni",g:"Land and access",label:"Municipal boundaries",color:"#ffffff",weight:3,fill:0},
+  {k:"wmu",g:"Land and access",label:"Wildlife management units",color:"#ff9100",weight:3,fill:0},
+  {k:"mpark",g:"Land and access",label:"Municipal parks",color:"#33691e",weight:2,fill:25},
+  {k:"careg",g:"Conservation authority",label:"Regulated areas (a permit may be needed)",color:"#e65100",weight:2,fill:20},
+  {k:"caflood",g:"Conservation authority",label:"Floodplains",color:"#1565c0",weight:2,fill:28},
+  {k:"cawet",g:"Conservation authority",label:"Regulated wetlands, with their setback",color:"#00695c",weight:2,fill:22},
+  {k:"caslope",g:"Conservation authority",label:"Regulated valley slopes, with their setback",color:"#6d4c41",weight:2,fill:22},
+  {k:"wellhead",g:"Conservation authority",label:"Drinking water protection zones (wells and lake intakes)",color:"#6a1b9a",weight:2,fill:18},
+  {k:"hva",g:"Conservation authority",label:"Highly vulnerable aquifers",color:"#ad1457",weight:1,fill:18},
+  {k:"sgra",g:"Conservation authority",label:"Significant groundwater recharge areas",color:"#0277bd",weight:1,fill:20}
+];
+/* v305: the rest of Chris's layers, read by ontario-tools.js. The eight above keep the path they had. */
+const LIO_ALL = LIO_LAYERS.concat(LIO_MORE);
 const LIO_PAGE = 1000, LIO_MAX_PAGES = 25, LIO_TIMEOUT_MS = 20000, LIO_MARGIN_M = 200;
-let lioPick = {}; LIO_LAYERS.forEach(L_ => { lioPick[L_.k] = L_.on; });
+let lioPick = {}; LIO_ALL.forEach(L_ => { lioPick[L_.k] = !!L_.on; });
 try{ Object.assign(lioPick, JSON.parse((STORE && STORE.getItem("st_liopick")) || "null") || {}); }catch(e){}
 let lioArea = "trees";
 try{ lioArea = (STORE && STORE.getItem("st_lioarea")) === "view" ? "view" : "trees"; }catch(e){}
@@ -5817,6 +6004,38 @@ function lioBox_(area){
   const b = fmap.getBounds();
   return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(v => +v.toFixed(6));
 }
+/* v305: one of LIO_MORE. A tap's words, the credit, whose map covers the place and the limits come
+   with it. Where one layer is drawn in several colours (streams by temperature, deer yards) it
+   becomes a layer each, so the legend and the plan say which is which. */
+async function lioFetchMore_(L_, bbox){
+  await otReady_();
+  const Y = OntarioTools.layers, fc = await Y.fetch(L_.k, bbox), feats = fc.features || [];
+  feats.forEach(f => { f.say = (Y.describe(L_.k, f.properties || {}) || []).filter(r => r && r[1] != null && String(r[1]).trim() !== ""); });
+  const note = (Y.list().find(x => x.key === L_.k) || {}).note || "", leg = Y.legend(L_.k);
+  return { features:feats, cut:!!fc.cut, mapped:!fc.cov || !!(fc.cov.ok || []).length, cover:Y.coverText(L_.k, fc), pics:Y.linePictures(fc).map(p => p.name),
+    info:{ credit:Y.credits(L_.k, fc), note, cover:Y.coverText(L_.k, fc), got:isoDay() },
+    parts:leg.length ? leg.map(([color, label]) => ({ color, label, features:feats.filter(f => Y.style(L_.k, f).color === color) })) : null };
+}
+function lioFetch_(L_, bbox){ return L_.g ? lioFetchMore_(L_, bbox) : lioFetchLayer_(L_, bbox); }
+function lioIsOf_(x, k){ return x.id === "lio_" + k || String(x.id).indexOf("lio_" + k + "_") === 0; }
+function lioPut_(L_, fc){
+  if(!fc.parts) return lioInstall_(L_, fc);
+  let n = 0; const gone = [];
+  fc.parts.forEach((p, i) => { const k = L_.k + "_" + i;
+    if(p.features.length) n += lioInstall_(Object.assign({}, L_, { k, label:L_.label.split(",")[0].replace(/ by temperature$/, "") + ": " + p.label, color:p.color }), { features:p.features, info:fc.info });
+    else if(refLayers.some(x => x.id === "lio_" + k)) gone.push("lio_" + k); });
+  if(gone.length) removeRefLayers(gone, "", true);
+  return n;
+}
+/* The credit lines of the provincial, property and conservation layers that are on.
+   rest = without the province's own, which the plan already carries. */
+function lioCredits_(rest){
+  const out = [];
+  refLayers.forEach(l => { if(!l || l.visible === false) return;
+    const mine = l.grp === "lio" || /^lio:|^lidar:/.test(l.src || ""); if(!mine) return;
+    [].concat((l.info && l.info.credit) || LIO_ATTRIB).forEach(c => { if(c && out.indexOf(c) < 0 && !(rest && c === LIO_ATTRIB)) out.push(c); }); });
+  return out;
+}
 /* A fetched collection into the reference layers, replacing an earlier fetch of the same layer
    but keeping the name, colour, line and on/off it had been given. */
 function lioInstall_(L_, fc){
@@ -5824,22 +6043,27 @@ function lioInstall_(L_, fc){
   const was = refLayers.find(x => x.id === id);
   const lay = { id:id, src:"lio:" + L_.k, name:L_.label, color:L_.color, weight:L_.weight || 2,
                 opacity:90, fill:L_.fill != null ? L_.fill : 10, visible:true, features:feats,
-                grp:"lio", grpName:"Ontario layers", credit:LIO_ATTRIB };
+                grp:"lio", grpName:"Ontario layers", credit:LIO_ATTRIB,
+                info:fc.info || { credit:[LIO_ATTRIB], got:isoDay() } };
   if(was){ layerStyleInto(lay, layerStyleOf(was)); lay.visible = was.visible !== false; lay.features = feats;
            refLayers[refLayers.indexOf(was)] = lay; }
   else refLayers.push(lay);
   return feats.length;
 }
+let lioOpen = { "Base map":true };
 function lioSay_(m){ const el = $("lioStatus"); if(el) el.innerHTML = m; }
 function lioRender_(){
   const box = $("lioList"); if(!box) return;
-  box.innerHTML = LIO_LAYERS.map(L_ => {
-    const have = refLayers.find(x => x.id === "lio_" + L_.k);
+  const row = L_ => {
+    const have = refLayers.filter(x => lioIsOf_(x, L_.k)), n = have.reduce((a, x) => a + x.features.length, 0), got = have.length && have[0].info && have[0].info.got;
     return `<label class="menuitem" style="display:flex;align-items:center;gap:10px;text-align:left">
       <input type="checkbox" ${lioPick[L_.k] ? "checked" : ""} onchange="lioPickSet('${L_.k}',this.checked)" style="width:17px;height:17px;padding:0;flex:0 0 auto">
       <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${L_.color};flex:0 0 auto"></span>
-      <span style="flex:1">${esc(L_.label)}${have ? `<small class="msub"><span class="msep"> — </span>on the map, ${have.features.length} feature${have.features.length === 1 ? "" : "s"}</small>` : ""}</span></label>`;
-  }).join("");
+      <span style="flex:1">${esc(L_.label)}${have.length ? `<small class="msub"><span class="msep"> — </span>on the map, ${n} feature${n === 1 ? "" : "s"}${got ? ", fetched " + esc(got) : ""}</small>` : ""}</span></label>`;
+  };
+  const groups = []; LIO_ALL.forEach(L_ => { const g = L_.g || "Base map"; let G = groups.find(x => x[0] === g); if(!G) groups.push(G = [g, []]); G[1].push(L_); });
+  box.innerHTML = groups.map(([g, ls]) => { const t = ls.filter(L_ => lioPick[L_.k]).length;
+    return `<details class="liogrp" ${lioOpen[g] ? "open" : ""} ontoggle="lioOpen['${esc(g)}']=this.open"><summary>${esc(g)} <small>${ls.length} layer${ls.length === 1 ? "" : "s"}${t ? `, ${t} ticked` : ""}</small></summary>${ls.map(row).join("")}</details>`; }).join("");
   const a = $("lioArea"); if(a) a.value = lioArea;
 }
 function lioPickSet(k, on){ lioPick[k] = !!on; try{ STORE && STORE.setItem("st_liopick", JSON.stringify(lioPick)); }catch(e){} }
@@ -5848,35 +6072,276 @@ function openLio(){ closeMenu(); lioRender_(); lioSay_("Choose the layers, then 
 function closeLio(){ $("lioSheet").classList.remove("show"); }
 async function lioFetchNow(){
   if(lioBusy) return;
-  const want = LIO_LAYERS.filter(L_ => lioPick[L_.k]);
+  const want = LIO_ALL.filter(L_ => lioPick[L_.k]);
   if(!want.length){ toast("Tick at least one layer", true); return; }
   if(isOffline()){ toast("No signal — the provincial layers need a connection", true); return; }
   const bbox = lioBox_(lioArea);
   if(!bbox){ toast("Open the map first", true); return; }
   lioBusy = true;
-  const done = [], failed = [], cut = [], none = [];
+  const done = [], failed = [], cut = [], none = [], cover = []; let kit = false;
   try{
     for(const L_ of want){
-      lioSay_(`Fetching <b>${esc(L_.label)}</b> from the province…`);
-      try{ const fc = await lioFetchLayer_(L_, bbox);
-        if(!(fc.features || []).length){ none.push(L_.label); continue; }      // nothing here: no empty row in Layers
-        const n = lioInstall_(L_, fc); done.push(L_.label + " (" + n + ")"); if(fc.cut) cut.push(L_.label); }
-      catch(e){ failed.push(L_.label); }
+      lioSay_(`Fetching <b>${esc(L_.label)}</b>…${want.length > 1 ? ` (${want.indexOf(L_) + 1} of ${want.length})` : ""}`);
+      try{ const fc = await lioFetch_(L_, bbox);
+        /* an empty map is not the same as no map: say whose map covers the place, and where there is none */
+        if(fc.cover) cover.push(L_.label + ": " + fc.cover + ((fc.pics || []).length ? " " + fc.pics.join(" and ") + " gives only a picture of its lines, so they can't be added here." : ""));
+        if(!(fc.features || []).length){ if(fc.mapped !== false) none.push(L_.label); continue; }      // nothing here: no empty row in Layers
+        const n = lioPut_(L_, fc); done.push(L_.label + " (" + n + ")"); if(fc.cut) cut.push(L_.label); }
+      catch(e){ if(String(e && e.message) === "kit") kit = true; failed.push(L_.label); }
     }
     if(done.length){ persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend(); }
     lioRender_();
     lioSay_((done.length ? "Added: " + esc(done.join(", ")) + "." : "Nothing came back.") +
-      (none.length ? `<br>None in this area: ${esc(none.join(", "))}.` : "") +
-      (cut.length ? `<br>${esc(cut.join(", "))}: stopped at ${LIO_PAGE * LIO_MAX_PAGES} features — use a smaller area (<i>The map as shown now</i>, zoomed in).` : "") +
-      (failed.length ? `<br><span style="color:#ffb74d">The province did not answer for ${esc(failed.join(", "))} — try again in a minute.</span>` : "") +
-      `<br><small>${esc(LIO_ATTRIB)}</small>`);
-    toast(done.length ? `Ontario layers: ${done.length} added` : (failed.length ? "The province did not answer — try again" : "None of those layers has anything in this area"), !done.length && failed.length > 0);
+      (none.length ? `<br>Nothing mapped in this area: ${esc(none.join(", "))}.` : "") +
+      cover.map(c => `<br>${esc(c)}`).join("") +
+      (cut.length ? `<br>${esc(cut.join(", "))}: too much to read it all, so some is missing — use a smaller area (<i>The map as shown now</i>, zoomed in).` : "") +
+      (failed.length ? `<br><span style="color:#ffb74d">${kit ? "The layer tools did not load, so these could not be read:" : "The map service did not answer for"} ${esc(failed.join(", "))} — try again in a minute.</span>` : "") +
+      lioNotes_(want).map(x => `<br><small>${esc(x)}</small>`).join(""));
+    toast(done.length ? `Ontario layers: ${done.length} added` : (failed.length ? "The province did not answer — try again" : "Nothing was added — see what it says under the list"), !done.length && failed.length > 0);
   } finally { lioBusy = false; }
 }
+function lioNotes_(want){ const out = []; refLayers.forEach(l => { if(l.info && want.some(L_ => lioIsOf_(l, L_.k))) [l.info.note].concat(l.info.credit || []).forEach(x => { if(x && out.indexOf(x) < 0) out.push(x); }); }); return out.length ? out : [LIO_ATTRIB]; }
 function lioRemoveAll(){
   const ids = refLayers.filter(x => x.grp === "lio").map(x => x.id); if(!ids.length){ toast("No Ontario layers on the map"); return; }
   if(removeRefLayers(ids, ids.length === 1 ? "the Ontario layer" : "the " + ids.length + " Ontario layers")) lioRender_();
 }
+
+/* ============ v305 — AERIAL, SHAPE OF THE GROUND AND MORE PROVINCIAL LAYERS ============
+   Chris (2027-01-01): "Update the app to include the aerial photos layers, shape of the ground and
+   its tools and provincial layers." The reading and the working-out are in two files beside this one,
+   ontario-tools.js and ontario-tools-leaflet.js — the parts package from his Plot Card project, copied
+   in UNCHANGED (ontario-tools.js must never be minified or bundled: it hands part of itself to a
+   background worker as text). They load the first time something needs them, never at start-up, so a
+   phone that has not got them yet still opens.
+
+   Two rules that hold everywhere below:
+    - Lidar figures are for CHECKING. Nothing here writes to a tree.
+    - DBH_EST is an estimate and never goes in DBH (see dbhCols_).
+   The geology and physiography layers are left out: their terms need written permission. */
+let otP_ = null;
+function otHere_(){ return typeof OntarioTools !== "undefined" && typeof OntarioMap !== "undefined"; }
+function otReady_(){
+  if(otHere_()) return Promise.resolve();
+  if(!otP_) otP_ = loadScript("./ontario-tools.js").then(() => loadScript("./ontario-tools-leaflet.js"))
+    .then(() => { if(!otHere_()) throw new Error("kit"); }).catch(() => { otP_ = null; throw new Error("kit"); });
+  return otP_;
+}
+/* Columns that may feed DBH: never a lidar estimate or its range. */
+function dbhCols_(keys){ return (keys || []).filter(k => !/^DBH_?(EST|LOW|HIGH)$/i.test(String(k).trim())); }
+/* …and the first guess is never a crown width ("CROWDIAM" has "DIAM" in it). */
+function dbhGuess_(keys, re){ return dbhCols_(keys).find(k => re.test(k) && !/crow|canop/i.test(k)) || ""; }
+
+/* ---- the layers that lie over the aerial: shaded ground, contours, tree heights ---- */
+const GT_MAP = { hill:"Shaded ground", con:"Contour lines", tht:"Tree height colours" };
+let gtOn = {}, gtState = {}, gtHillOp = 60, gtConM = 1;
+try{ const a = parseInt(STORE && STORE.getItem("st_gthill"), 10), b = parseFloat(STORE && STORE.getItem("st_gtcon"));
+  if(a >= 20 && a <= 100) gtHillOp = a; if([0.5,1,2,5].indexOf(b) >= 0) gtConM = b; }catch(e){}
+function gtPaint(){ gtKey(); if(railOpen) renderRail(); }
+async function gtToggle(k){
+  if(!fmap) return;
+  if(gtOn[k]){ fmap.removeLayer(gtOn[k]); delete gtOn[k]; delete gtState[k]; gtPaint(); return; }
+  if(isOffline()){ toast("No signal — the ground layers need a connection", true); return; }
+  try{ await otReady_(); }catch(e){ toast("The ground tools did not load — check the signal and try again", true); return; }
+  if(gtOn[k]) return;
+  const onState = s => { gtState[k] = s; gtKey(); };
+  const l = k === "hill" ? OntarioMap.hillshade({ opacity:gtHillOp / 100 })
+          : k === "con"  ? OntarioMap.contours({ interval:gtConM, onState }) : OntarioMap.treeHeights({ onState });
+  if(k === "hill"){ let bad = 0;
+    l.on("loading", () => { bad = 0; onState({ left:1, failing:false }); });
+    l.on("tileerror", () => { bad++; });
+    l.on("load", () => onState({ left:bad, failing:bad > 0 })); }
+  gtOn[k] = l.addTo(fmap); gtPaint();
+}
+function gtSetHill(v){ gtHillOp = Math.max(20, Math.min(100, Number(v) || 60)); if(gtOn.hill) gtOn.hill.setOpacity(gtHillOp / 100);
+  const e = $("gtHillVal"); if(e) e.textContent = gtHillOp + "%"; try{ STORE && STORE.setItem("st_gthill", String(gtHillOp)); }catch(x){} }
+function gtSetCon(m){ gtConM = m; try{ STORE && STORE.setItem("st_gtcon", String(m)); }catch(e){} if(gtOn.con) gtOn.con.setInterval(m); gtPaint(); }
+function gtRailHtml(){
+  let h = `<div class="rp-sec">Shape of the ground (lidar)</div>`;
+  h += rpSwitch("Shaded ground", !!gtOn.hill, "gtToggle('hill')", "Slopes, ditches, banks and old grades, with the trees taken away");
+  if(gtOn.hill) h += `<div class="gt-fade rp-fade"><label for="gtHillRange">How strong <b id="gtHillVal">${gtHillOp}%</b></label>
+    <input id="gtHillRange" type="range" min="20" max="100" step="5" value="${gtHillOp}" aria-label="How strong the shaded ground is" oninput="gtSetHill(this.value)"></div>`;
+  h += rpSwitch("Contour lines", !!gtOn.con, "gtToggle('con')", "From the lidar, at the spacing you pick — zoom in to see them");
+  if(gtOn.con) h += rpSeg([0.5, 1, 2, 5].map(m => [m + " m", gtConM === m, `gtSetCon(${m})`]));
+  h += rpSwitch("Tree height colours", !!gtOn.tht, "gtToggle('tht')", "How tall the trees were on the flight date, 2 m and up");
+  h += rpItem("⛰", "Ground &amp; tree-height tools…", "closeRail();openGt()", "Tap a spot, follow the water, or draw an area");
+  return h;
+}
+/* What is on, its colour key, and the credit lines the licences ask for. */
+function gtKeyRows_(){
+  const z = fmap ? fmap.getZoom() : 0, rows = [], cr = [];
+  Object.keys(GT_MAP).filter(k => gtOn[k]).forEach(k => {
+    const s = gtState[k] || {}, far = k !== "hill" && z < 14;
+    rows.push(`<b>${GT_MAP[k]}${k === "con" ? " " + gtConM + " m" : ""}</b>` +
+      (far ? ` <i>zoom in to see</i>` : s.failing ? ` <i class="bad">the province is not answering — trying again</i>` : s.left ? ` <i>loading…</i>` : ""));
+    if(k === "tht" && !far){ rows.push(OntarioTools.lidar.heightBands.map(b => `<span class="sw"><i style="background:${b.colour}"></i>${esc(b.label)}</span>`).join(""));
+      if(z < 15) rows.push(`<i>Buildings are coloured too at this zoom — zoom in one step</i>`); } });
+  if(rows.length) cr.push(OntarioTools.lidar.credit);
+  if(gtCover){ rows.push(`<b>Land cover</b>`); gtCoverCr.forEach(c => cr.push(c)); }
+  if(baseIdx === 0 && imageryId === "ontario") cr.push("Aerial: " + imagerySource().credit);
+  lioCredits_().forEach(c => cr.push(c));
+  return { rows, cr:cr.filter((c, i) => cr.indexOf(c) === i) };
+}
+function gtKey(){
+  const el = $("gtKey"); if(!el) return;
+  let k; try{ k = gtKeyRows_(); }catch(e){ return; }
+  el.innerHTML = k.rows.map(r => `<div>${r}</div>`).join("") + (k.cr.length ? `<small>${k.cr.map(esc).join(" · ")}</small>` : "");
+  el.classList.toggle("show", !!(k.rows.length || k.cr.length));
+}
+
+/* ---- the tools ---- */
+let gtMode = "", gtPts = [], gtShape = null, gtArea = null, gtMark = null, gtFlow = null, gtFlowAt = null, gtCover = null, gtCoverCr = [], gtJob = null, gtSet = null, gtMuni = null;
+const GT_CHECK = "For checking only. Nothing recorded on a tree is changed.";
+const GT_TAPS = { point:"Tap a spot to read the tree height and cover there", ground:"Tap a spot to read the elevation and slope", flow:"Tap where the water starts" };
+/* the answer is at the top of the window, so the window goes there */
+function gtRes(h){ const e = $("gtRes"); if(!e) return; e.innerHTML = h; if(h){ try{ document.querySelector("#gtSheet .sheet-inner").scrollTop = 0; }catch(x){} } }
+function gtTable(rows){ return `<table class="gttab">${rows.filter(Boolean).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table>`; }
+function gtNote(a){ return a.filter(Boolean).map(x => `<div class="mini">${esc(x)}</div>`).join(""); }
+function gtPc(v){ return Math.round((v || 0) * 100) + " %"; }
+function gtM(v){ return v == null || !isFinite(v) ? "none" : (Math.round(v * 10) / 10) + " m"; }
+function gtFlown(y){ return y ? `Lidar flown in ${y}.` : "The flight year did not come back."; }
+function openGt(){ try{ closeMenu(); }catch(e){} if(gtMode) gtTapEnd(); gtPaintSheet(); $("gtSheet").classList.add("show"); }
+function closeGt(){ $("gtSheet").classList.remove("show"); }
+function gtPaintSheet(){
+  const a = $("gtAreaInfo"); if(a) a.innerHTML = gtArea ? `<b>${esc(gtArea.name)}</b>, ${gtArea.ha < 10 ? gtArea.ha.toFixed(2) : Math.round(gtArea.ha)} ha <a href="javascript:void(0)" onclick="gtAreaClear()">clear</a>` : "No area yet. Draw one, or use one of these.";
+  const b = $("gtAreaBtns"); if(b) b.style.display = gtArea ? "" : "none";
+  const w = $("gtWa"); if(w) w.innerHTML = workAreas().map(x => `<button type="button" class="alt" onclick="gtUseWa('${esc(x.id)}')">${esc(x.name)}</button>`).join("");
+}
+/* one reading at a time; the same words for the same failure everywhere */
+async function gtRun(what, fn){
+  if(gtJob){ toast("One reading at a time — stop this one first", true); return; }
+  if(isOffline()){ toast("No signal — the lidar needs a connection", true); return; }
+  const job = gtJob = { stop:false };
+  const say = t => { if(gtJob === job) gtRes(`<div class="gtbusy">${esc(what)}…<br><small>${esc(t || "Asking the province")}</small><br><button type="button" class="alt" onclick="gtStop()">Stop</button></div>`); };
+  $("gtSheet").classList.add("show"); gtPaintSheet(); say("");
+  try{ await otReady_(); const h = await fn(job, say); if(job.stop) throw new Error("closed"); gtRes(h); if(!$("gtSheet").classList.contains("show")) toast(what + ": done. Open Ground & tree-height tools to see it"); }
+  catch(e){ const m = String(e && e.message);
+    gtRes(`<div class="gtbusy">${m === "none" ? "The province has no lidar here." : m === "big" ? "That area is too large for this tool. Draw a smaller one." : m === "closed" || job.stop ? "Stopped." :
+      m === "kit" ? "The ground tools did not load. Check the signal and try again." : m === "old" ? "This browser is too old for this tool. On an iPhone it needs iOS 16.4 or later." :
+      "The province's lidar service did not answer. It is sometimes busy for a few minutes. Try again shortly."}</div>`);
+    if(!/^(none|big|closed|kit|old)$/.test(m)) console.warn("lidar tool:", e); }
+  finally{ if(gtJob === job) gtJob = null; }
+}
+function gtStop(){ if(gtJob) gtJob.stop = true; }
+function gtOthersOff(){ if(typeof measureOn === "function" && measureOn()) endMeasure(); if(typeof selMode !== "undefined" && selMode) toggleSelect(); if(drawMode) cancelDraw();
+  if(typeof identOn !== "undefined" && identOn) toggleIdent(); if(typeof annMode !== "undefined" && annMode) cancelAnnot(); try{ fmap.closePopup(); }catch(e){} }
+function gtBar(msg, area){ $("gtMsg").textContent = msg; ["gtUndoB", "gtDoneB"].forEach(i => { $(i).style.display = area ? "" : "none"; }); $("gtBar").classList.add("show"); }
+function gtTap(mode){ if(!fmap) return; gtTapEnd(); gtOthersOff(); closeGt(); gtMode = mode; gtPts = []; gtBar(mode === "area" ? "Tap round the area" : GT_TAPS[mode], mode === "area"); fmap.on("click", gtClick); }
+function gtTapEnd(){ if(fmap) fmap.off("click", gtClick); gtMode = ""; $("gtBar").classList.remove("show"); if(gtShape && !gtArea){ fmap.removeLayer(gtShape); gtShape = null; } }
+function gtCancel(){ gtTapEnd(); openGt(); }
+function gtClick(e){
+  /* another map tool was started while this one waited: it has the tap */
+  const ev = (fmap._events && fmap._events.click) || [];
+  if(ev.some(h => h.fn && ["annClick", "drawClick", "identClick", "measClick", "qdClick", "selClick", "waClick", "peditClick"].indexOf(h.fn.name) >= 0)){ gtTapEnd(); return; }
+  const la = e.latlng.lat, lo = e.latlng.lng, m = gtMode;
+  if(m === "area"){ if(gtArea) gtAreaClear(); gtPts.push([la, lo]); gtDrawArea(gtPts); return; }
+  gtTapEnd(); gtSpot(la, lo);
+  if(m === "point") gtPoint(la, lo); else if(m === "ground") gtGround(la, lo); else if(m === "flow"){ gtFlowAt = { la, lo, far:250, over:0, ground:null }; gtFlowRun(); }
+}
+/* A tap that landed on a tree or a layer, while a tool waits for one: the tool has it, not the pop-up. */
+function gtTakes_(e){ if(!gtMode) return; const was = e && e.originalEvent; if(was && was._gt) return; if(was) was._gt = true;
+  try{ L.DomEvent.stopPropagation(e); }catch(x){} gtClick(e); setTimeout(() => { try{ fmap.closePopup(); }catch(x){} }, 0); }
+function gtSpot(la, lo){ if(gtMark) fmap.removeLayer(gtMark); gtMark = L.circleMarker([la, lo], { radius:8, color:"#fff", weight:3, fillColor:"#1565c0", fillOpacity:1, pane:"labelPane", interactive:false }).addTo(fmap); }
+function gtClear(){ [gtMark, gtFlow, gtCover].forEach(l => { if(l) fmap.removeLayer(l); }); gtMark = gtFlow = gtCover = null; gtCoverCr = []; gtAreaClear(); gtRes(""); gtKey(); }
+
+function gtCoverRows_(r){ const p = OntarioTools.lidar.percents(r);
+  return [["Tree cover, 5 m and taller", p[0] + " %"], ["Tree cover, 1 to 5 m", p[1] + " %"], ["Together", p[2] + " %"]]; }
+function gtPoint(la, lo, tree){
+  return gtRun(tree ? "Checking " + (tree.TREE_ID || "the tree") : "Reading the trees here", async job => {
+    const r = await OntarioTools.lidar.point(la, lo, { job }); if(!r) throw new Error("none");
+    return `<h3>${tree ? "Lidar check, " + esc(String(treeNoFor(tree) || tree.TREE_ID)) : "Trees here"}</h3>` + gtTable([
+      tree ? ["Height recorded on the tree", String(tree.HEIGHT || "").trim() ? esc(tree.HEIGHT) + " m" : "not recorded"] : null,
+      ["At the spot itself", r.onBuilding ? "a building" : r.here < 1 ? "open ground" : gtM(r.here)],
+      ["Tallest within 11 m", gtM(r.top)], ["Main tree height within 11 m, about", gtM(r.main)]].concat(gtCoverRows_(r))) +
+      gtNote([gtFlown(r.year), tree ? "The tallest tree within 11 m may be a neighbour. A tree grows, or is pruned, after the flight." : "", GT_CHECK, OntarioTools.lidar.credit]);
+  });
+}
+function gtTree(i){ const t = trees[i]; if(!t) return; const la = parseFloat(t.LAT), lo = parseFloat(t.LON); if(!isFinite(la) || !isFinite(lo)){ toast("This tree has no position", true); return; }
+  try{ fmap.closePopup(); }catch(e){} gtSpot(la, lo); gtPoint(la, lo, t); }
+function gtGround(la, lo){
+  return gtRun("Reading the ground here", async job => { const r = await OntarioTools.lidar.groundPoint(la, lo, { job }); if(!r) throw new Error("none");
+    return `<h3>Ground here</h3>` + gtTable([["Elevation above sea level", gtM(r.elev)], ["Slope over 10 m", r.slope == null ? "not known" : Math.round(r.slope) + " %"]]) + gtNote([gtFlown(r.year), "Not a survey. " + GT_CHECK, OntarioTools.lidar.credit]); });
+}
+function gtFlowRun(){
+  const q = gtFlowAt; if(!q) return;
+  return gtRun("Following the water downhill", async job => {
+    const s = await OntarioTools.flow(q.la, q.lo, { far:q.far, over:q.over, ground:q.ground, job }); if(!s) throw new Error("none");
+    q.ground = s.ground; if(gtFlow) fmap.removeLayer(gtFlow); gtFlow = OntarioMap.flowLine(s).addTo(fmap);
+    try{ fmap.fitBounds(L.latLngBounds(s.line.map(p => p.at)).pad(0.3), { maxZoom:19 }); }catch(e){}
+    const end = { pool:"Water would gather in a hollow", edge:"It runs off the edge of the lidar", far:"It carries on downhill" }[s.end] || "";
+    return `<h3>Water from here</h3>` + gtTable([["Distance followed", Math.round(s.metres) + " m"], ["Drop", gtM(s.drop)], ["At the end", end], s.pool ? ["The hollow", `about ${gtM(s.pool.depth)} deep, ${Math.round(s.pool.m2)} m²`] : null,
+      s.banks.length ? ["Banks crossed (dashed orange)", s.banks.length + ", a guess at a culvert"] : null]) +
+      `<div class="btnrow">${s.end === "pool" && s.pool && s.pool.canPass ? `<button type="button" onclick="gtFlowAt.over++;gtFlowRun()">Carry on past the hollow</button>` : ""}${s.end === "far" && q.far < 2000 ? `<button type="button" onclick="gtFlowAt.far=${Math.min(2000, q.far * 2)};gtFlowRun()">Follow it further</button>` : ""}</div>` +
+      gtNote(["It follows the shape of the ground only. It knows nothing of soil, rain, culverts, catch basins or buried drains.", gtFlown(s.year), OntarioTools.lidar.credit]); });
+}
+
+/* ---- an area ---- */
+function gtDrawArea(p){ if(gtShape) fmap.removeLayer(gtShape);
+  gtShape = (p.length > 2 ? L.polygon(p, { color:"#1565c0", weight:3, fillOpacity:0.06, pane:"labelPane", interactive:false }) : p.length > 1 ? L.polyline(p, { color:"#1565c0", weight:3, pane:"labelPane", interactive:false }) : L.circleMarker(p[0] || [0, 0], { radius:p.length ? 5 : 0, color:"#1565c0", pane:"labelPane", interactive:false })).addTo(fmap);
+  $("gtMsg").textContent = p.length < 3 ? `${p.length} point${p.length === 1 ? "" : "s"}, tap round the area` : `${p.length} points, ${(waAreaM2(p) / 1e4).toFixed(2)} ha`; }
+function gtUndo(){ gtPts.pop(); gtDrawArea(gtPts); }
+function gtSetArea(pts, name){ gtArea = { pts, name, ha:waAreaM2(pts) / 1e4 }; gtDrawArea(pts); gtRes(""); gtPaintSheet(); }
+function gtDone(){ if(gtPts.length < 3){ toast("Tap at least three points round the area", true); return; } const p = gtPts.slice(); gtSetArea(p, "Drawn area"); gtTapEnd(); openGt(); }
+function gtAreaClear(){ gtArea = null; if(gtShape){ fmap.removeLayer(gtShape); gtShape = null; } gtPaintSheet(); }
+function gtUseView(){ if(!fmap) return; const b = fmap.getBounds(); gtSetArea([[b.getSouth(), b.getWest()], [b.getSouth(), b.getEast()], [b.getNorth(), b.getEast()], [b.getNorth(), b.getWest()]], "The map as shown"); }
+function gtUseWa(id){ const w = workAreas().find(x => x.id === id); if(w) gtSetArea(w.pts.slice(), w.name); }
+function gtPolys(){ return [[gtArea.pts]]; }
+function gtAreaTrees(){ if(!gtArea) return; const A = gtArea, P = gtPolys();
+  return gtRun("Reading the trees in the area", async (job, say) => { const r = await OntarioTools.lidar.area(P, { job, say:(d, a) => say(`Part ${d} of ${a}`) });
+    return `<h3>Trees in ${esc(A.name.toLowerCase())}</h3>` + gtTable([["Area", r.ha.toFixed(2) + " ha"]].concat(gtCoverRows_(r), [["Main tree height, about", gtM(r.main)], ["Tallest", gtM(r.top)],
+      r.roof ? ["Under buildings and wires", gtPc(r.roof)] : null])) +
+      gtNote([r.how === "squares" ? `A large area, so this is from ${r.squares} sample squares: tree cover is within about ${Math.max(1, Math.round(r.se * 196))} points, 19 times in 20.` : "", r.got < 0.98 ? `The lidar covers ${gtPc(r.got)} of the area.` : "", gtFlown(r.year), GT_CHECK, OntarioTools.lidar.credit]); }); }
+function gtAreaGround(){ if(!gtArea) return; const A = gtArea, P = gtPolys();
+  return gtRun("Reading the ground in the area", async (job, say) => { const r = await OntarioTools.lidar.groundArea(P, { job, say:(d, a) => say(`Part ${d} of ${a}`) });
+    return `<h3>Ground in ${esc(A.name.toLowerCase())}</h3>` + gtTable([["Lowest", gtM(r.low)], ["Highest", gtM(r.high)], ["Average slope", r.slope == null ? "not known" : Math.round(r.slope) + " %"], ["Steepest parts (top 5 %)", r.steep == null ? "not known" : Math.round(r.steep) + " % or more"]]) + gtNote([gtFlown(r.year), "Not a survey. " + GT_CHECK, OntarioTools.lidar.credit]); }); }
+
+/* ---- a point for each tree: reference layers, never inventory trees ---- */
+function gtLayer_(id, grpName, name, color, feats, info, xfer){
+  return { id, src:"lidar:trees", name, color, weight:2, opacity:90, fill:10, visible:true, features:feats, grp:id.replace(/_\d$/, ""), grpName, info, xfer:xfer || null }; }
+function gtAreaPoints(){ if(!gtArea) return; const P = gtPolys();
+  return gtRun("Finding the trees", async (job, say) => {
+    const O = OntarioTools.trees, p = O.plan(P); if(p.tooLarge) throw new Error("big");
+    const s = await O.find(P, { job, say:(t, d, a) => say(a ? `${t}: part ${d} of ${a}` : t) }); if(job.stop) throw new Error("closed");
+    if(!s.T.length) return `<div class="gtbusy">The lidar shows no trees over 2.5 m there. Small trees can be missing.</div>`;
+    gtSet = s; const rows = O.rows(s), id = "lidar_" + Date.now().toString(36), grp = "Lidar tree points, " + s.name;
+    const info = { credit:s.credits, note:"Estimated from lidar" + (s.year ? " flown in " + s.year : "") + ", not measured. The point is the middle of the crown, not the trunk.", got:isoDay() };
+    const names = ["Lidar trees: stand apart", "Lidar trees: crowns touch", "Lidar: may not be a tree"];
+    names.forEach((nm, k) => {
+      const feats = []; rows.forEach((r, i) => { const t = s.T[i]; if(t.k !== k) return; const d = O.diameter(t.h, t.w);
+        feats.push({ geom:{ t:"pt", c:[r.LON, r.LAT] }, props:r, say:[["Lidar tree", t.n], ["Address", t.a], ["Height", t.h + " m"], ["Crown width", t.w + " m"], d ? ["Diameter, ESTIMATED", `about ${d[0]} cm (${d[1]} to ${d[2]})`] : null, ["Check", O.kinds[t.k].means], ["Flown", s.year]].filter(Boolean) }); });
+      if(feats.length) refLayers.push(gtLayer_(id + "_" + k, grp, nm, O.kinds[k].colour, feats, info, { ADDRESS:"ADDRESS" })); });
+    persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend();
+    const n = k => s.T.filter(t => t.k === k).length;
+    return `<h3>${s.T.length} tree point${s.T.length === 1 ? "" : "s"}</h3>` + gtTable([["Stand apart", n(0)], ["Crown touches others", n(1)], ["May not be a tree", n(2)], ["Area", s.ha.toFixed(2) + " ha"]]) +
+      `<div class="mini">They are on the map and in <b>Layers</b>, apart from your inventory. Tap one for its figures, or <b>＋ Tree here</b> to record that tree yourself.</div>
+      <div class="btnrow"><button type="button" onclick="gtSave('shp')">⬇ Shapefile</button><button type="button" onclick="gtSave('gdb')">⬇ Geodatabase</button><button type="button" onclick="gtSave('json')">⬇ GeoJSON</button></div>` +
+      gtNote([O.smallTreeNote, O.diameterNote, "The estimated diameter is in DBH_EST. It is never copied to DBH.", s.adr, gtFlown(s.year)].concat(s.credits)); });
+}
+async function gtSave(k){ if(!gtSet) return; const O = OntarioTools.trees, tag = exportTag() + "_" + nowStr().slice(2, 16).replace(/-/g, "").replace(" ", "-").replace(":", "");
+  try{ const b = k === "shp" ? O.shapefile(gtSet) : k === "gdb" ? await O.geodatabase(gtSet) : new Blob([JSON.stringify(O.geojson(gtSet))], { type:"application/geo+json" });
+    await gxShare_(b, "LidarTrees_" + tag + (k === "json" ? ".geojson" : k === "gdb" ? "_gdb.zip" : ".zip")); }
+  catch(e){ toast("That file could not be made" + (String(e.message) === "old" ? " in this browser" : ""), true); } }
+
+/* ---- canopy and land cover ---- */
+const GT_FULL_HA = 300;
+function gtCoverTable_(r, margin){ const C = OntarioTools.canopy.classes.slice(1, 7);
+  return `<table class="gttab">${C.map(c => `<tr><td><i class="gtsw" style="background:rgb(${c.rgb.join(",")})"></i>${esc(c.label)}</td><td>${gtPc(r[c.key])}${margin && r.margin && r.margin[c.key] ? ` <small>± ${Math.max(1, Math.round(r.margin[c.key] * 100))}</small>` : ""}</td></tr>`).join("")}
+    <tr><td><b>Trees, all heights over 1 m</b></td><td><b>${gtPc(r.canopy)}</b></td></tr>${r.noLidar > 0.005 ? `<tr><td>No lidar</td><td>${gtPc(r.noLidar)} of the area</td></tr>` : ""}${r.streamsKm ? `<tr><td>Streams</td><td>${r.streamsKm.toFixed(1)} km</td></tr>` : ""}</table>`; }
+function gtCoverNotes_(y, ha, quick){ return gtNote([quick ? "From up to 400 sample squares. The ± figures hold 19 times in 20." : "", y.lidar ? "Trees and buildings: " + gtFlown(y.lidar) : "", ha < 2 ? "Under 2 ha, hard and soft ground is rough: it comes from 10 m satellite cells, so a driveway or patio can be missed." : "Hard and soft ground comes from 10 m satellite cells, so small driveways and patios can be missed.",
+  "Small sheds, steep roofs and wires beside trees can still count as trees.", GT_CHECK].concat(OntarioTools.canopy.credits(y.satellite))); }
+function gtAreaCover(){ if(!gtArea) return; const A = gtArea, P = gtPolys();
+  return gtRun("Reading the land cover", async (job, say) => { const C = OntarioTools.canopy, m = C.area(P, A.name), full = A.ha <= GT_FULL_HA, prog = (d, a) => say(`Part ${d} of ${a}`);
+    say("Getting the streams and lakes first. When the province is busy this can take a minute or two");
+    const r = full ? await C.full(m, { job, say:prog }) : await C.quick(m, { job, say:prog }), y = await C.years(m); if(job.stop) throw new Error("closed");
+    if(full){ if(gtCover) fmap.removeLayer(gtCover); gtCover = OntarioMap.landCover(m).addTo(fmap); gtCoverCr = C.credits(y.satellite); gtKey(); }
+    return `<h3>Land cover, ${esc(A.name.toLowerCase())}</h3>` + gtCoverTable_(r, !full) + (full ? `<div class="btnrow"><button type="button" class="alt" onclick="gtCoverOff()">Take the colours off the map</button></div>` : `<div class="mini">Over ${GT_FULL_HA} ha the app gives the figures only, without the map.</div>`) + gtCoverNotes_(y, A.ha, !full); }); }
+function gtCoverOff(){ if(gtCover){ fmap.removeLayer(gtCover); gtCover = null; gtCoverCr = []; } gtKey(); }
+async function gtMuniLoad(){ const s = $("gtMuni"); if(!s || gtMuni) return; if(isOffline()){ toast("No signal — the list needs a connection", true); return; }
+  s.innerHTML = `<option value="">Getting the list…</option>`;
+  try{ await otReady_(); gtMuni = await OntarioTools.canopy.municipalities(); s.innerHTML = `<option value="">Choose a municipality</option>` + gtMuni.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(x.up)})</option>`).join(""); }
+  catch(e){ gtMuni = null; s.innerHTML = `<option value="">Tap to get the list</option>`; toast("The list of municipalities did not come back — try again", true); } }
+function gtMuniRun(){ const id = $("gtMuni").value; if(!id){ toast("Choose a municipality first", true); gtMuniLoad(); return; } const who = (gtMuni || []).find(x => x.id === id) || { full:"the municipality" };
+  return gtRun("Reading " + who.full, async (job, say) => { const C = OntarioTools.canopy; say("Getting the boundary. This takes one to three minutes"); const m = await C.municipality(id), r = await C.quick(m, { job, say:(d, a) => say(`Square ${d} of ${a}`) }), y = await C.years(m); if(job.stop) throw new Error("closed");
+    return `<h3>Land cover, ${esc(who.full)}</h3>` + gtTable([["Area", Math.round(m.ha).toLocaleString() + " ha"]]) + gtCoverTable_(r, true) + gtCoverNotes_(y, m.ha, true); }); }
 
 /* ============ v303 — OFFICIAL ROAD NAMES ON THE PLAN ============
    Chris (2026-12-05), choosing from the FRI Plot Card: "Road names on the plan". The Plot Card's
@@ -7042,15 +7507,11 @@ function removeImportBatch(id){
               `They are deleted from this phone and from the Sheet. This cannot be undone.`)) return;
 
   const ids = mine.map(t=>t.TREE_ID);
-  const synced = mine.filter(t=>t._sent).map(t=>t.TREE_ID);
   trees = trees.filter(t=>t._imp!==id);
   importBatches = importBatches.filter(x=>x.id!==id);
   persistTrees(); persistBatches(); renderPins(); renderLayerList();
 
-  if(synced.length && connected && !isOffline()){
-    fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:gsBody({_action:"deletebatch", ids:synced})}).catch(()=>{});
-  }
+  queueTreeDeletes(mine);
   toast(`Removed ${ids.length} imported tree(s)`);
 }
 
@@ -9785,11 +10246,14 @@ function refPopupHtml(layerId, fi){
   const L2 = refLayerById(layerId); if(!L2) return "";
   const f = L2.features[fi]; if(!f) return "";
   const keys = Object.keys(f.props);
-  const rows = keys.map(k=>popRow(prettyField(k), f.props[k])).join("");
+  /* v305: a provincial, property or lidar feature says what it is in plain words, and whose map it is */
+  const inf = L2.info || {};
+  const rows = (f.say && f.say.length ? f.say.map(r => popRow(r[0], r[1])) : keys.map(k=>popRow(prettyField(k), f.props[k]))).join("");
   const mapped = Object.keys(L2.xfer||{}).filter(k=>L2.xfer[k]).length;
   return `<div class="tpop">
     <span class="lyr">${esc(L2.name)}</span>${cadMeaningHtml(L2, "lmean")}
     <div class="rpop"><table>${rows || `<tr><td class="k">no attributes</td></tr>`}</table></div>
+    ${[inf.note, [].concat(inf.credit || []).join(" ")].filter(Boolean).map(x => `<div class="mini">${esc(x)}</div>`).join("")}
     <div class="acts">
       <a href="javascript:void(0)" onclick="treeFromRef()">＋ Tree here</a>
       <a class="alt" href="javascript:void(0)" onclick="openXfer('${esc(layerId)}')">${mapped?`Fields (${mapped})`:"Set fields"}</a>
@@ -9899,7 +10363,7 @@ function openXfer(layerId){
   const recs = L2.features.slice(0,60).map(f=>f.props);
   XFER_FIELDS.forEach(fld=>{
     const sel = $("xfer"+fld);
-    sel.innerHTML = `<option value="">— none —</option>` + fieldOptionsWithSamples(recs, keys);
+    sel.innerHTML = `<option value="">— none —</option>` + fieldOptionsWithSamples(recs, fld === "DBH" ? dbhCols_(keys) : keys);
     sel.value = map[fld] || guessXfer(fld, keys) || "";
     sel.onchange = xferPreview;
   });
@@ -9913,6 +10377,7 @@ function guessXfer(fld, keys){
   const pat = { EXT_ID:/^(id|tree_?id|asset|objectid|fid|ext)/i, SPECIES:/spec|comm|botan|name|tree_?type/i,
                 DBH:/dbh|diam|dia\b/i, STEMS:/stem|trunk/i, HEALTH:/health|cond|vigou?r/i,
                 ADDRESS:/addr|street|civic|location/i, NOTES:/note|comment|remark|desc/i }[fld];
+  if(fld === "DBH") return dbhGuess_(keys, pat);            // v305: never an estimate, never a crown width
   return pat ? (keys.find(k=>pat.test(k)) || "") : "";
 }
 
@@ -10246,9 +10711,11 @@ function verifySync(quiet){
   if(!quiet) toast("Checking the Sheet…");
   window[cb]=resp=>{
     try{
+      if(!resp || !resp.ok){ cleanup(); return; }
       const have={}; ((resp&&resp.ids)||[]).forEach(id=>have[String(id).trim()]=1);
       let missing=0;
-      sent.forEach(t=>{ if(!have[t.TREE_ID]){ t._sent=false; missing++; } });
+      noteGone(resp); dropGone(have);
+      sent.forEach(t=>{ if(!have[t.TREE_ID] && !sheetGone[t.TREE_ID] && trees.indexOf(t) >= 0){ t._sent=false; missing++; } });
       if(missing){
         persistTrees(); renderPins();
         toast(`${missing} tree(s) never reached the Sheet — re-queued`,true);
@@ -10275,11 +10742,16 @@ function hideUndo(){ $("undoBar").classList.remove("show"); }
 function undoDelete(){
   if(!lastDeleted){ hideUndo(); return; }
   const { tree, index } = lastDeleted;
-  tree._sent=false;                       // the Sheet row is gone, so it must go back up
+  /* v306: the deletion waits ten seconds before it is sent. Undone inside that, the
+     Sheet never hears of it. Later than that the Sheet row is gone, so the tree must go
+     back up whole: nothing remembered about the old row applies. */
+  if(!cancelTreeDelete(tree.TREE_ID)){
+    tree._sent=false; delete tree._sig; delete tree._base; delete tree._out; delete tree._ok;
+  } else seedBase(tree);
   trees.splice(Math.min(index,trees.length), 0, tree);
   lastDeleted=null; hideUndo();
   persistTrees(); renderPins();
-  sendTree(tree);
+  if(!tree._sent) sendTree(tree);
   toast("Restored " + tree.TREE_ID);
 }
 
@@ -10452,6 +10924,7 @@ function treePopupHtml(i){
       <a class="alt" href="javascript:void(0)" onclick="editFromPopup(${i})">✎ Edit</a>
       <a class="alt" href="javascript:void(0)" onclick="summaryFromPopup(${i})">📄 Summary</a>
       <a class="alt" href="javascript:void(0)" onclick="raFromPopup(${i})">⚠ Risk</a>
+      <a class="alt" href="javascript:void(0)" onclick="gtTree(${i})">⛰ Lidar height</a>
       ${link?`<a class="alt" href="${esc(link)}" target="_blank" rel="noopener">📷 Drive</a>`:""}
     </div>
   </div>`;
@@ -12852,10 +13325,7 @@ function deleteTree(){
   trees.splice(idx,1); persistTrees();
   $("treeSheet").classList.remove("show"); editIndex=null;
   renderPins();
-  if(!wasNew && connected && !isOffline()){
-    fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:gsBody({_action:"delete",TREE_ID:id,by:settings.cruiser||""})}).catch(()=>{});
-  }
+  if(!wasNew) queueTreeDeletes([t], 10000);
   // Undo is ten seconds on this phone; the Deleted tab is the real safety net.
   if(lastDeleted) showUndo(`Deleted ${id} — kept on the Deleted tab`);
   else toast("Discarded " + id);
@@ -13471,8 +13941,8 @@ function idbGetMany(names){ return new Promise(res=>{
     tx.onerror   =()=>{ db.close(); res(out); };
   }).catch(()=>res([]));
 }); }
-function idbSetUploaded(fn){ return new Promise(res=>{ idbOpen().then(db=>{ const tx=db.transaction(PHOTO_STORE,"readwrite"), st=tx.objectStore(PHOTO_STORE), g=st.get(fn);
-  g.onsuccess=()=>{ const r=g.result; if(r){ r.uploaded=true; st.put(r); } }; tx.oncomplete=()=>{db.close();res();}; tx.onerror=()=>{db.close();res();}; }).catch(()=>res()); }); }
+function idbSetUploaded(fn, on){ return new Promise(res=>{ idbOpen().then(db=>{ const tx=db.transaction(PHOTO_STORE,"readwrite"), st=tx.objectStore(PHOTO_STORE), g=st.get(fn);
+  g.onsuccess=()=>{ const r=g.result; if(r){ r.uploaded = on !== false; st.put(r); } }; tx.oncomplete=()=>{db.close();res();}; tx.onerror=()=>{db.close();res();}; }).catch(()=>res()); }); }
 
 /* Photos are encoded to a size band rather than a fixed quality: a plain trunk shot
    and a busy streetscape compress very differently, so one fixed setting gives wildly
@@ -13661,9 +14131,16 @@ function flushPhotos(){
   if(flushingPhotos) return;
   flushingPhotos = true;
   idbMeta().then(meta=>{
-    const queue = meta.filter(r=>!r.uploaded).map(r=>r.filename);
+    /* PHOTO_STORE also holds document pages and a logo, under names with a colon in
+       them. They are not photographs and have their own way up. */
+    const waiting = meta.filter(r=>!r.uploaded && String(r.filename||"").indexOf(":") < 0).map(r=>r.filename);
+    const queue = waiting.filter(fn => !photoTry[fn] || Date.now() >= photoTry[fn].next);
     const step = ()=>{
-      if(!queue.length || isOffline()){ flushingPhotos = false; updateArchCount(); return; }
+      if(!queue.length || isOffline()){
+        flushingPhotos = false; updateArchCount();
+        if(waiting.length) return confirmPhotos(waiting);
+        return;
+      }
       const fn = queue.shift();
       return idbGet(fn).then(rec=>{
         if(!rec || !rec.data) return;
@@ -13673,12 +14150,61 @@ function flushPhotos(){
     return step();
   }).catch(()=>{ flushingPhotos = false; });
 }
+/* v306: A PHOTOGRAPH IS "BACKED UP" WHEN THE SHEET'S PHOTOS LIST SAYS SO. It used to be
+   marked the moment it left the phone, so one refused by a busy Sheet was never sent
+   again. One that has not arrived is tried again on a later sync, waiting longer each
+   time (half a minute, then up to an hour; Sync by hand does not wait) so a photograph the Sheet will not take does not
+   eat a data plan. */
+const photoTry = {};
 function uploadPhoto(r){
-  return fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:gsBody({_action:"photo",filename:r.filename,data:r.data,tree:r.tree,cruiser:r.cruiser,time:r.time,lat:r.lat,lon:r.lon})})
-    .then(()=>{ if(HAS_IDB) return idbSetUploaded(r.filename);
-                pendingMem = pendingMem.filter(x=>x.filename!==r.filename); })
+  const was = photoTry[r.filename] || { n:0 };
+  photoTry[r.filename] = { n:was.n + 1, next:Date.now() + Math.min(3600000, 30000 * Math.pow(4, was.n)) };
+  return postSheet({_action:"photo",filename:r.filename,data:r.data,tree:r.tree,cruiser:r.cruiser,time:r.time,lat:r.lat,lon:r.lon}, 600000)
+    .then(()=>{ if(!HAS_IDB) return confirmPhotos([r.filename]); })
     .catch(()=>{});
+}
+function photoArrived(fn){
+  delete photoTry[fn];
+  pendingMem = pendingMem.filter(x=>x.filename!==fn);
+  return HAS_IDB ? idbSetUploaded(fn) : Promise.resolve();
+}
+/* Resolves to the names the Sheet holds, or null when it did not answer. A Sheet still
+   on an older Code.gs is asked for its whole list instead. */
+function photosOnSheet(names){
+  return new Promise(res=>{
+    const ask = (action, params, pick)=> jsonpGet(action, params, r=>{
+      if(!r || !r.ok) return res(null);
+      if(r.service){ if(action === "photohave") return ask("photolinks", {}, x => (x.links || []).map(p => p && p[0])); return res(null); }
+      res(pick(r));
+    }, 30000);
+    ask("photohave", { names:names.join(",") }, r => r.have || []);
+  });
+}
+async function confirmPhotos(names){
+  for(let i = 0; i < names.length; i += 20){
+    const part = names.slice(i, i + 20), have = await photosOnSheet(part);
+    if(!have) return;
+    const on = {}; have.forEach(n => on[n] = 1);
+    for(const fn of part) if(on[fn]) await photoArrived(fn);
+  }
+  updateArchCount();
+}
+/* Once, after updating to v306: photographs marked backed up by the old rule, whose tree
+   is still on this phone, are checked against the Sheet, and any it does not have goes
+   back in the queue. */
+async function recheckPhotosOnce(){
+  const KEY = "st_photocheck306";
+  if(!HAS_IDB || !STORE || STORE.getItem(KEY) || sheetOld !== false) return;
+  const here = {}; trees.forEach(t => { here[t.TREE_ID] = 1; });
+  const names = (await idbMeta()).filter(r => r.uploaded && here[r.tree]).map(r => r.filename);
+  let back = 0;
+  for(let i = 0; i < names.length; i += 20){
+    const part = names.slice(i, i + 20), have = await photosOnSheet(part);
+    if(!have) return;                                  // asked again next time
+    for(const fn of part) if(have.indexOf(fn) < 0){ await idbSetUploaded(fn, false); back++; }
+  }
+  try{ STORE.setItem(KEY, "1"); }catch(e){}
+  if(back){ toast(`${back} photo(s) had not reached the Sheet — sending them again`); flushPhotos(); }
 }
 function updateArchCount(){
   if(!HAS_IDB){ $("archCount").textContent = pendingMem.length; return; }
@@ -13718,7 +14244,7 @@ function reuploadPhotos(){
     const queue = keys.slice();
     const step = ()=>{
       if(!queue.length || isOffline()){ updateArchCount(); return; }
-      return idbGet(queue.shift()).then(r=> r && r.data ? uploadPhoto(r) : null).then(step, ()=>{});
+      return idbGet(queue.shift()).then(r=> r && r.data && String(r.filename).indexOf(":") < 0 ? uploadPhoto(r) : null).then(step, ()=>{});
     };
     return step();
   }).catch(()=>{});
@@ -13805,13 +14331,62 @@ function payload(t){
  *  A 32-bit string hash, not a cryptographic one — this is a "did anything change"
  *  test between two copies of the same record, not a defence against anybody.
  * ================================================================== */
-function treeSig(t){
-  const src = JSON.stringify(payload(t));
+function treeSig(t){ return rowSig(payload(t)); }
+function rowSig(o){
+  const src = JSON.stringify(o);
   let h = 5381;
   for(let i = 0; i < src.length; i++){ h = ((h * 33) ^ src.charCodeAt(i)) >>> 0; }
   return h.toString(36) + "." + src.length.toString(36);
 }
-function markSent(t){ t._sent = true; t._sig = treeSig(t); }
+function markSent(t){ t._sent = true; t._sig = treeSig(t); t._ok = 1; delete t._base; delete t._out; sheetCopy.set(t, payload(t)); }
+
+/* ================================================================== *
+ *  v306 — WHAT THE SHEET HELD WHEN THIS EDIT BEGAN
+ *
+ *  Two people working on one tree used to mean the second one's whole record replaced
+ *  the first's. To send only what changed, the phone has to know what it started from.
+ *
+ *  sheetCopy holds, in memory, each tree as the Sheet last confirmed it. Trees are
+ *  edited in some twenty places, so nothing at the edit has to remember to take a copy:
+ *  persistTrees(), which every one of them calls, works out the difference and keeps it
+ *  on the tree as _base = { field: the value it started from }. That is what survives a
+ *  restart, and it is small.
+ *
+ *    _ok    the Sheet has confirmed this tree to v306 (or it was loaded from the Sheet).
+ *           Without it the copy is only what an older build believed, and is sent "soft":
+ *           this phone's values all win and the Sheet notes each one they replaced.
+ *    _out   { r: receipt number, s: signature sent, d: changed since it was sent }
+ * ================================================================== */
+const sheetCopy = new WeakMap(), sentCopy = new WeakMap();
+function rowDiff(from, now){
+  const d = {};
+  Object.keys(from).forEach(k => { if(String(from[k]) !== String(now[k] == null ? "" : now[k])) d[k] = from[k]; });
+  return d;
+}
+function seedBase(t){
+  if(!t) return;
+  if(t._sent) sheetCopy.set(t, payload(t));
+  else if(t._base && typeof t._base === "object") sheetCopy.set(t, Object.assign(payload(t), t._base));
+}
+function noteBases(){
+  trees.forEach(t=>{
+    if(t._sent){ if(!sheetCopy.has(t)) sheetCopy.set(t, payload(t)); return; }
+    const b = sheetCopy.get(t), s = t._out && sentCopy.get(t);
+    if(!b && !s) return;
+    const now = payload(t);
+    if(b) t._base = rowDiff(b, now);
+    if(s) t._out.d = rowDiff(s, now);
+  });
+}
+trees.forEach(seedBase);
+
+/* A tree as it goes up: every field, for a Sheet that has no row for it, and beside them
+   the starting value of each one changed here. */
+function outTree(t){
+  const o = payload(t), b = sheetCopy.get(t);
+  if(b){ o._base = rowDiff(b, o); if(!t._ok) o._soft = 1; }
+  return o;
+}
 /* Trees that were already synced before signatures existed are known-clean by
    definition — they carry no unsent edit, because an unsent edit would have cleared
    the flag. Stamping them once is what lets the healing below work on an inventory
@@ -13822,13 +14397,223 @@ function stampExistingSigs(){
   if(n) persistTrees();
   return n;
 }
+/* Every POST that matters, with a limit on it: sends wait their turn, so one that never
+   ends would hold up all the rest. */
+function postSheet(o, ms){
+  const ac = typeof AbortController === "function" ? new AbortController() : null;
+  const stop = ac ? setTimeout(()=>ac.abort(), ms || 120000) : 0;
+  return fetch(SCRIPT_URL, Object.assign({ method:"POST", mode:"no-cors", headers:{ "Content-Type":"text/plain;charset=utf-8" },
+    body:gsBody(o) }, ac ? { signal:ac.signal } : {})).then(r => { clearTimeout(stop); return r; }, e => { clearTimeout(stop); throw e; });
+}
+/* One send at a time. A second edit to a tree sent while the first is still in the air
+   would carry a starting value that is already out of date. */
+let sendLine = Promise.resolve();
+function inLine(job){ const p = sendLine.then(job, job); sendLine = p.catch(()=>{}); return p; }
+
+function newRid(){
+  const a = new Uint8Array(12); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((x, i) => a[i] = Math.random() * 256);
+  return Array.from(a).map(x => ("0" + x.toString(16)).slice(-2)).join("");
+}
+/* null until the Sheet has answered once; true when its Code.gs is from before v178 and
+   knows nothing of receipts. Then the app does what v305 did. */
+let sheetOld = null;
+function getReceipts(rids){
+  return new Promise(res => jsonpGet("receipt", { r:rids.join(",") }, r => {
+    if(!r || !r.ok) return res(null);
+    if(r.service){ sheetOld = true; return res(null); }
+    sheetOld = false; res(r.receipts || {});
+  }, 30000));
+}
+
+/* Worked out from fields two people may each have changed part of: one changed the DBH,
+   the other the condition, and the compensation needs both. */
+const DERIVE_FROM = ["DBH", "HEALTH", "SPECIES", "LOF", "FAILPOTE", "IMPACT", "TARGET", "CONSEQ", "YR_EXEMPT"];
+function rederive(t){
+  const yr = yrReplacement(t), val = yrValue(t), pct = yrConditionPct(t.HEALTH);
+  const want = { RISK:riskFor(t).rating, TPZ_M:tpzFor(t.DBH), REPL_REQ:replacementFor(t.DBH), COND_PCT:pct,
+                 YR_REPL:yr ? yr.raw : "", YR_REPL_R:yr ? yr.rounded : "", YR_VALUE:val };
+  let n = 0;
+  Object.keys(want).forEach(k => {
+    const now = t[k] == null ? "" : t[k], next = want[k] == null ? "" : want[k];
+    if(now === "" || String(now) === String(next)) return;      // never filled in where there was nothing
+    t[k] = next; n++;
+  });
+  return n;
+}
+
+/* What the Sheet says became of each tree in one send. Returns how many it holds. */
+let sendRefused = 0;
+function applyReceipt(rid, rows){
+  const by = {}; (rows || []).forEach(x => { if(Array.isArray(x)) by[String(x[0])] = x; });
+  const clash = [];
+  let n = 0;
+  trees.forEach(t => {
+    if(!t._out || t._out.r !== rid) return;
+    const x = by[String(t.TREE_ID)], out = t._out;
+    if(!x || x[1] !== 1){ delete t._out; sentCopy.delete(t); if(x){ sendRefused++; } return; }
+    n++;
+    const cur = payload(t), sent = sentCopy.get(t) || Object.assign(payload(t), out.d || {});
+    const held = Object.assign({}, sent), now = x[2] || {}, open = editIndex != null && trees[editIndex] === t;
+    let drive = false;
+    Object.keys(now).forEach(k => {
+      if(SYNC_KEYS.indexOf(k) < 0) return;
+      /* Open on the screen: the form was filled from the old values and will save them.
+         Left alone here, so the next send is answered with the Sheet's value again. */
+      if(open) return;
+      held[k] = now[k];
+      if(String(cur[k]) === String(sent[k])){ t[k] = now[k]; if(DERIVE_FROM.indexOf(k) >= 0) drive = true; }
+    });
+    (x[3] || []).forEach(c => clash.push({ id:t.TREE_ID, no:t.TREE_NO || "", field:c[0], was:c[1], kept:c[2] }));
+    sentCopy.delete(t);
+    if(rowSig(cur) === out.s){
+      markSent(t);
+      if(drive && rederive(t)) t._sent = false;       // goes up on the next sync
+    } else {
+      /* Edited again while it was in the air. What was sent is the new starting point. */
+      delete t._out; t._ok = 1; t._sig = rowSig(held); sheetCopy.set(t, held);
+    }
+  });
+  if(clash.length) noteClash(clash);
+  return n;
+}
+/* Sends made earlier whose answer never came back: ask about those before sending again. */
+async function settleOut(list){
+  const rids = [];
+  (list || trees).forEach(t => { if(!t._sent && t._out && rids.indexOf(t._out.r) < 0) rids.push(t._out.r); });
+  if(!rids.length || sheetOld) return 0;
+  let n = 0;
+  for(let i = 0; i < rids.length; i += 20){
+    const part = rids.slice(i, i + 20), got = await getReceipts(part);
+    if(!got) break;
+    part.forEach(r => { if(got[r]) n += applyReceipt(r, got[r]); });
+  }
+  if(n){ persistTrees(); renderPins(); }
+  return n;
+}
+/* One request's worth. Resolves to how many the Sheet confirmed, or -1 when the post
+   itself failed. ALWAYS called through inLine. */
+async function sendPart(list){
+  await settleOut(list);
+  list = list.filter(t => !t._sent && !t._noaccess && trees.indexOf(t) >= 0);
+  if(!list.length) return 0;
+  const rid = newRid(), rows = list.map(outTree);
+  list.forEach((t, i) => { const p = payload(t); sentCopy.set(t, p); t._out = { r:rid, s:rowSig(p) }; });
+  persistTrees();
+  try{ await postSheet({ _action:"treebatch", _rid:rid, trees:rows }); }
+  catch(e){ return -1; }
+  for(const pause of [0, 3000, 6000]){
+    if(pause) await new Promise(r => setTimeout(r, pause));
+    const got = await getReceipts([rid]);
+    if(sheetOld) break;
+    if(got && got[rid]){ const n = applyReceipt(rid, got[rid]); persistTrees(); renderPins(); return n; }
+    if(isOffline()) break;
+  }
+  if(!sheetOld) return 0;                    // still waiting; asked about again on the next sync
+  let n = 0;
+  list.forEach(t => { if(t._out && t._out.r === rid && treeSig(t) === t._out.s){ markSent(t); delete t._ok; n++; } });
+  persistTrees(); renderPins();
+  return n;
+}
 function sendTree(t){
   if(!connected){ toast("Saved on this phone",true); return; }
-  if(isOffline()){ netDot(); return; }
-  fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:gsBody(payload(t))})
-    .then(()=>{ markSent(t); persistTrees(); renderPins(); })
-    .catch(()=>{ netDot(); });
+  if(isOffline() || (auth.required && !auth.token)){ netDot(); return; }
+  inLine(()=>sendPart([t])).then(()=>{ netDot(); afterRefusals(); }, ()=>{ netDot(); });
+}
+function afterRefusals(){
+  if(!sendRefused) return;
+  const n = sendRefused; sendRefused = 0;
+  toast(`The Sheet did not accept ${n} tree(s). They are still on this phone.`, true);
+  accessRefresh();
+}
+
+/* ---- two devices changed the same field -------------------------------------- */
+const CLASHKEY = "st_clashes";
+let clashes = []; try{ clashes = JSON.parse(STORE && STORE.getItem(CLASHKEY)) || []; }catch(e){ clashes = []; }
+function noteClash(list){
+  clashes = clashes.concat(list).slice(-100);
+  try{ STORE && STORE.setItem(CLASHKEY, JSON.stringify(clashes)); }catch(e){}
+  paintClash();
+}
+function paintClash(){
+  const el = $("clashBar"); if(!el) return;
+  const ids = {}; clashes.forEach(c => ids[c.id] = 1);
+  const n = Object.keys(ids).length;
+  $("clashMsg").textContent = n === 1 ? "A tree you changed was also changed on another device." : `${n} trees you changed were also changed on another device.`;
+  el.classList.toggle("show", !!n);
+}
+function showClash(){
+  const show = v => String(v == null ? "" : v).trim() || "(blank)";
+  const lines = clashes.slice(0, 12).map(c => `${c.no ? "Tree " + c.no + " · " : ""}${c.id}\n${FIELD_LABELS[c.field] || c.field}: yours is kept — ${show(c.kept)}\nThe other was: ${show(c.was)}`);
+  alert("Changed on two devices\n\n" + lines.join("\n\n") + (clashes.length > 12 ? `\n\n…and ${clashes.length - 12} more.` : "") +
+        "\n\nThe values replaced are on the Conflicts tab of the Sheet. Edit the tree if the other one was right.");
+  clashes = []; try{ STORE && STORE.removeItem(CLASHKEY); }catch(e){}
+  paintClash();
+}
+
+/* ---- deletions wait for a signal too ------------------------------------------- *
+   A tree deleted with no connection used to be gone from the phone and nowhere else, so
+   it stayed on the Sheet and came back at the next Load trees. */
+const DELKEY = "st_deltrees";
+let treeDeletes = []; try{ treeDeletes = JSON.parse(STORE && STORE.getItem(DELKEY)) || []; }catch(e){ treeDeletes = []; }
+function persistDeletes(){ try{ STORE && STORE.setItem(DELKEY, JSON.stringify(treeDeletes)); }catch(e){ toast("Device storage full", true); } }
+/* Any tree the Sheet may hold: sent, edited since it was sent, or on its way. Returns
+   how many that was. */
+function queueTreeDeletes(list, wait){
+  const due = Date.now() + (wait || 0), by = settings.cruiser || "";
+  let n = 0;
+  list.forEach(t => {
+    if(!(t._sent || t._sig || t._out)) return;
+    if(!treeDeletes.some(d => d.id === t.TREE_ID)) treeDeletes.push({ id:t.TREE_ID, by:by, due:due });
+    n++;
+  });
+  if(!n) return 0;
+  persistDeletes(); netDot();
+  setTimeout(()=>{ flushTreeDeletes(); }, (wait || 0) + 50);
+  return n;
+}
+/* True when the Sheet has not been told yet, and now will not be. */
+function cancelTreeDelete(id){
+  const d = treeDeletes.find(x => x.id === id);
+  if(!d) return false;
+  treeDeletes = treeDeletes.filter(x => x !== d); persistDeletes();
+  return !d.sent;
+}
+function flushTreeDeletes(){
+  if(!connected || isOffline() || (auth.required && !auth.token)) return Promise.resolve();
+  return inLine(async ()=>{
+    const part = treeDeletes.filter(d => Date.now() >= d.due).slice(0, 200);
+    if(!part.length) return;
+    part.forEach(d => { d.sent = 1; }); persistDeletes();
+    const ids = part.map(d => d.id), rid = newRid();
+    try{ await postSheet({ _action:"deletebatch", _rid:rid, ids:ids, by:part[0].by }); }catch(e){ return; }
+    const got = await getReceipts([rid]);
+    let done = {}, no = 0;
+    if(got && got[rid]) got[rid].forEach(x => { done[x[0]] = 1; if(x[1] !== 1) no++; });
+    else if(sheetOld){ const still = await fetchSheetIds(); if(still) ids.forEach(id => { if(!still[id]) done[id] = 1; }); }
+    treeDeletes = treeDeletes.filter(d => !done[d.id]);
+    persistDeletes(); netDot();
+    if(no) toast(`The Sheet kept ${no} tree(s): you no longer have access to their project`, true);
+    if(Object.keys(done).length && treeDeletes.some(d => Date.now() >= d.due)) setTimeout(flushTreeDeletes, 500);
+  }).catch(()=>{});
+}
+
+/* ---- trees somebody else deleted ------------------------------------------------ *
+   The Sheet names what is on its Deleted tab. A tree this phone has already sent and not
+   touched since is let go of; it used to be taken for one that never arrived, and sent
+   back. One edited here and not yet sent stays, and goes up. */
+let sheetGone = {};
+function noteGone(r){ sheetGone = {}; ((r && r.deleted) || []).forEach(id => sheetGone[String(id).trim()] = 1); }
+function dropGone(have){
+  if(editIndex != null || (typeof workIdx !== "undefined" && workIdx != null)) return 0;    // positions in the list are in use
+  const before = trees.length;
+  trees = trees.filter(t => !(t._sent && sheetGone[t.TREE_ID] && !have[t.TREE_ID]));
+  const n = before - trees.length;
+  if(n){
+    selected = selected.filter(t => trees.indexOf(t) >= 0);
+    persistTrees(); renderPins(); updateSubLine();
+    toast(`${n} tree(s) deleted on another device removed from this phone`);
+  }
+  return n;
 }
 /* The old syncNow lived here: a chunked tree upload, followed eight seconds later by
    a verify that asked the wrong question. Both jobs are now steps inside
@@ -13877,6 +14662,7 @@ function fetchSheetIds(){
     window[cb] = r => {
       const have = {};
       ((r && r.ids) || []).forEach(id => have[String(id).trim()] = 1);
+      if(r && r.ok) noteGone(r);
       finish((r && r.ok) ? have : null);
     };
     sc.onerror = ()=>finish(null);
@@ -13894,21 +14680,17 @@ function sendTreeChunks(list, onProgress){
     const CHUNK = 100, parts = [];
     for(let i = 0; i < list.length; i += CHUNK) parts.push(list.slice(i, i + CHUNK));
     let done = 0;
+    const end = () => { persistTrees(); renderPins(); res(done); };
     const step = k => {
-      if(k >= parts.length){ persistTrees(); renderPins(); return res(done); }
-      fetch(SCRIPT_URL, { method:"POST", mode:"no-cors",
-        headers:{ "Content-Type":"text/plain;charset=utf-8" },
-        body: gsBody({ _action:"treebatch", trees: parts[k].map(payload) }) })
-        .then(()=>{
-          parts[k].forEach(markSent);
-          done += parts[k].length;
-          persistTrees();
-          if(onProgress) onProgress(done, list.length);
-          // The Sheet works one chunk at a time behind a lock; firing faster than it
-          // can finish just leaves requests queueing.
-          setTimeout(()=>step(k + 1), 6000);
-        })
-        .catch(()=>{ persistTrees(); renderPins(); res(done); });
+      if(k >= parts.length) return end();
+      inLine(()=>sendPart(parts[k])).then(n=>{
+        if(n < 0) return end();
+        done += n;
+        if(onProgress) onProgress(Math.min((k + 1) * CHUNK, list.length), list.length);
+        /* A Sheet that gives receipts has finished by the time it answers. An older one
+           works a chunk at a time behind a lock; firing faster only makes a queue. */
+        setTimeout(()=>step(k + 1), sheetOld ? 6000 : 50);
+      }, end);
     };
     step(0);
   });
@@ -13932,6 +14714,7 @@ async function syncEverything(opts){
     stampExistingSigs();
 
     // 1 — everything that is not a tree
+    if(opts.loud) Object.keys(photoTry).forEach(k => { photoTry[k].next = 0; });
     flushPhotos(); flushUsers(); flushProjects(); flushSettings();
     flushDomains(); flushInspections(); syncFeats(); flushFeatDeletes(); syncRisk(); flushRiskDel();
     syncAnnots(); flushAnnDeletes();
@@ -13946,18 +14729,21 @@ async function syncEverything(opts){
        longer than doing nothing would have. */
     if(opts.files !== false){ pfAutoSend(); detailAutoSync(); }
 
-    // 2 — what the Sheet holds
+    // 2 — deletions first, and the answers still owed from last time; then what the Sheet holds
     if(opts.loud) setStatus("Checking the Sheet…");
+    await flushTreeDeletes();
+    await inLine(()=>settleOut());
     const have = await fetchSheetIds();
 
     let healed = 0, lost = 0;
     if(have){
+      dropGone(have);
       trees.forEach(t=>{
         const id = String(t.TREE_ID || "").trim(); if(!id) return;
         // 3 — queued, already up there, and unchanged since: the flag was wrong.
-        if(!t._sent && have[id] && t._sig && t._sig === treeSig(t)){ markSent(t); healed++; return; }
+        if(!t._sent && have[id] && t._sig && t._sig === treeSig(t)){ const sure = t._ok; markSent(t); healed++; if(!sure) delete t._ok; return; }
         // 4 — marked sent but not there: it never arrived.
-        if(t._sent && !have[id]){ t._sent = false; lost++; }
+        if(t._sent && !have[id] && !sheetGone[id]){ t._sent = false; lost++; }
       });
       if(healed || lost) persistTrees();
     }
@@ -13970,7 +14756,8 @@ async function syncEverything(opts){
 
     // 6 — confirm, and say one plain thing
     let left = trees.filter(t=>!t._sent && !t._noaccess).length;
-    if(sent){
+    afterRefusals();
+    if(sent && sheetOld){                 // a Sheet with receipts has already said
       await new Promise(r=>setTimeout(r, 6000));
       const after = await fetchSheetIds();
       if(after){
@@ -13989,6 +14776,7 @@ async function syncEverything(opts){
       toast(sent ? `Everything is on the Sheet · ${sent} sent` : "Everything is on the Sheet");
     }
     if(sent) setTimeout(()=>fetchPhotoLinks(true), 15000);
+    setTimeout(()=>{ recheckPhotosOnce().catch(()=>{}); }, 20000);
   } finally {
     syncBusy = false; netDot();
   }
@@ -14329,7 +15117,8 @@ function cmpFlagSection(fl){
 function cmpQueueGhosts(){
   const list = (cmpResult && cmpResult.flags && cmpResult.flags.ghost) || [];
   if(!list.length) return;
-  list.forEach(t => { t._sent = false; });
+  /* Not there at all, so it goes up whole. */
+  list.forEach(t => { t._sent = false; sheetCopy.delete(t); delete t._base; });
   persistTrees(); renderPins();
   toast(`${list.length} tree(s) back in the queue — tap Sync`);
   runCompare();
@@ -14448,6 +15237,7 @@ function cmpDiffRow(d, name){
    synced" every four minutes learns to ignore the one message that matters. */
 function syncPending(){
   return trees.filter(t=>!t._sent && !t._noaccess).length +
+         (typeof treeDeletes !== "undefined" ? treeDeletes.length : 0) +
          (typeof feats !== "undefined" ? feats.filter(f=>!f._sent).length : 0) +
          (typeof featDeletes !== "undefined" ? featDeletes.length : 0) +
          (typeof annots !== "undefined" ? annots.filter(a=>a && !a._sent).length : 0) +
@@ -14558,6 +15348,7 @@ function pullFromSheet(){
       let added=0, kept=0;
       rows.forEach(r=>{
         const id=String(r.TREE_ID||"").trim(); if(!id) return;
+        if(treeDeletes.some(d=>d.id===id)) return;      // deleted here; the Sheet has not been told yet
         const i=trees.findIndex(t=>t.TREE_ID===id);
         const link = r.PHOTO_LINKS==null ? "" : r.PHOTO_LINKS;
         if(i>=0){
@@ -14651,7 +15442,7 @@ async function importPoints(file){
     const recs = feats.slice(0,60).map(f=>f.props);
     ["EXT","SPECIES","DBH","HEALTH","ADDRESS","COMMENTS"].forEach(id=>{
       const sel=$("map"+id);
-      sel.innerHTML = `<option value="">— none —</option>` + fieldOptionsWithSamples(recs, keys);
+      sel.innerHTML = `<option value="">— none —</option>` + fieldOptionsWithSamples(recs, id === "DBH" ? dbhCols_(keys) : keys);
       /* THE EXISTING ID GUESS USED TO MISS THE OBVIOUS ONE. It required a column
          NAMED like an id — id, tree_id, objectid, fid — and the file that started
          all this calls it TreeNUM, so nothing was selected, EXT_ID came out blank
@@ -14661,7 +15452,7 @@ async function importPoints(file){
                       SPECIES:/spec|comm|name|tree_?type/i,
                       DBH:/dbh|diam/i, HEALTH:/health|cond/i, ADDRESS:/addr|street|location/i,
                       COMMENTS:/note|comment|remark|desc/i }[id];
-      const hit = keys.find(k=>guess.test(k));
+      const hit = id === "DBH" ? dbhGuess_(keys, guess) : keys.find(k=>guess.test(k));
       if(hit) sel.value = hit;
     });
     $("impCount").textContent = `${feats.length} points · ${keys.length} columns · sample values shown in each list`;
@@ -20129,6 +20920,14 @@ const IMAGERY = [
     url:"https://ww3.yorkmaps.ca/arcgis/rest/services/WMS/YorkRegion_OrthoImages_WMS/MapServer",
     note:"10 cm, flown spring 2025. The sharpest over York Region." },
 
+  /* v305: the province's own air photo. Its page says both "open data, available to everyone"
+     and "restricted to Ontario Public Service"; Chris chose to use it here (2027-01-01).
+     Level 19 is missing in parts of the north, so there the level 18 tile is shown (lastNative). */
+  { id:"ontario", name:"Province of Ontario", zOff:0, maxNative:19, lastNative:18,
+    credit:"Ontario Ministry of Natural Resources, © King's Printer for Ontario",
+    url:"https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/LIO_Imagery/Ontario_Imagery_Web_Map_Service/MapServer/tile/{z}/{y}/{x}",
+    note:"The province's air photos, most of Ontario. Worth a look where Esri is old or cloudy." },
+
   { id:"york2022", name:"York Region 2022", zOff:-10, maxNative:21, credit:"York Region",
     url:"https://ww2.yorkmaps.ca/arcgis/rest/services/CacheMaps/YR_Imagery2022/MapServer/tile/{z}/{y}/{x}",
     note:"An earlier year, for comparing a tree against." },
@@ -20160,6 +20959,11 @@ function watchImageryErrors(layer){
   imgFails = 0;
   layer.on("tileerror", ()=>{
     if(imageryId==="esri" || imgFellBack) return;
+    /* v305: a missing deepest level is not a service that is down — show the level above it */
+    { const s0 = imagerySource();
+      if(s0.lastNative && layer.options.maxNativeZoom > s0.lastNative && fmap.getZoom() > s0.lastNative){
+        if(++imgFails < 3) return;
+        imgFails = 0; layer.options.maxNativeZoom = s0.lastNative; layer.redraw(); return; } }
     if(++imgFails < 8) return;
     imgFellBack = true;
     const was = imagerySource().name;
@@ -24039,17 +24843,14 @@ function deleteSelection(){
     if(String(word||"").trim().toUpperCase() !== "DELETE"){ toast("Nothing was deleted"); return; }
   }
   const ids = selected.map(t=>t.TREE_ID);
-  const synced = selected.filter(t=>t._sent).map(t=>t.TREE_ID);
+  const went = selected.slice();
   const gone = {}; ids.forEach(id=>{ gone[id]=1; });
   trees = trees.filter(t=>!gone[t.TREE_ID]);
   selected = [];
   persistTrees(); renderPins(); renderOverlays(); renderLabels(); updateSubLine();
   closeSelSheet();
-  if(synced.length && connected && !isOffline()){
-    fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:gsBody({_action:"deletebatch", ids:synced, by:settings.cruiser||""})}).catch(()=>{});
-  }
-  toast(`Deleted ${n} tree(s)` + (synced.length ? ` — ${synced.length} kept on the Deleted tab` : ""));
+  const up = queueTreeDeletes(went);
+  toast(`Deleted ${n} tree(s)` + (up ? ` — ${up} kept on the Deleted tab` : ""));
 }
 
 /* SELECTING BY THE FILTER RATHER THAN BY DRAWING ROUND IT.
@@ -24542,7 +25343,8 @@ function pfLocalItems(){
          used to have to be remembered, and the reason a line pattern set on one
          device arrived on another as a plain dashed line. */
       text: JSON.stringify(layerStyleOf(l, { src:l.src||"", visible:l.visible !== false,
-        xfer:l.xfer||null, features:l.features || [] })) });
+        xfer:l.xfer||null, features:l.features || [],
+        ...(l.info ? { info:l.info, grp:l.grp || "", grpName:l.grpName || "" } : {}) })) });   // v305: the credit travels with the layer
   });
   docSections().forEach(d=>{
     /* docHere is false when the section is known and its pages are not in this
@@ -26138,9 +26940,10 @@ function toolScope(){
 
 /* One JSONP call. The app cannot read a no-cors POST reply, so every tool that needs
    an answer goes through GET. */
+let jsonpSeq = 0;
 function jsonpGet(action, params, cb, ms){
   if(isOffline()){ cb(null); return; }
-  const name = "__tt" + Date.now() + Math.floor(Math.random()*1000);
+  const name = "__tt" + Date.now() + "_" + (++jsonpSeq);        // v306: counted, so two in one millisecond cannot share a name
   const sc = document.createElement("script");
   const done = (r)=>{ try{ delete window[name]; }catch(e){ window[name]=undefined; }
                       if(sc.parentNode) sc.parentNode.removeChild(sc); cb(r); };
@@ -28639,7 +29442,9 @@ function railMapHtml(){
       <span class="tick">${cur ? "✓" : ""}</span><span class="t">${rpEsc(src.name)}<small>${rpEsc(src.note)}</small></span></button>`;
   }).join("");
   h += rpItem("🔎", "Which of these covers this area?", "closeRail();openImagery();testImagery()", "Tries each source over the map you are looking at");
+  h += gtRailHtml();
   h += `<div class="rp-sec">On top of the map</div>`;
+  h += rpItem("🍁", "Provincial, property &amp; conservation layers…", "closeRail();openLio()", "Lots, streams, wetlands, parks, soils, property lines, regulated areas…");
   h += rpSwitch("Roads &amp; place names", legOn("btnRoads"), "toggleRoads()", "Street names over the aerial photo");
   if(workAreas().length) h += rpSwitch("Work areas", workAreasOn, "toggleWorkAreas()", `${workAreas().length} drawn for this project — limits of disturbance`);
   h += sitePlanLoaded()
@@ -28769,6 +29574,7 @@ function railToolsHtml(){
   h += rpItem("⬚", sel ? "Stop selecting" : "Select trees", "closeRail();toggleSelect()", "Draw round a group, then edit or move them together", sel ? "active" : "");
   h += rpItem("📏", meas ? "Stop measuring" : "Measure", "closeRail();toggleMeasure()", "Distance or area — tap points on the map", meas ? "active" : "");
   h += rpItem("❓", idn ? "Stop identifying" : "Identify", "closeRail();toggleIdent()", "Tap the map to name every layer near that spot", idn ? "active" : "");
+  h += rpItem("⛰", "Ground &amp; tree heights (lidar)", "closeRail();openGt()", "Tree height, slope, where water runs, tree points and land cover", gtMode ? "active" : "");
   /* v230: grouped by the job in hand — finding, looking after, protecting — with the
      tree protection drawing tools here too (they were only in the Menu), and the
      client reports together at the end. */
@@ -28989,6 +29795,9 @@ const ROADS_URL  = "https://server.arcgisonline.com/ArcGIS/rest/services/Referen
 const PLACES_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
 // The key map reads far better as a street map than as an aerial at that scale.
 const AERIAL_CREDIT = "Imagery: Esri, Maxar, Earthstar Geographics · Roads and places: Esri";
+/* v305: the photo actually printed is the one credited — it said Esri whatever was chosen. */
+function aerialCredit_(){ const src = imagerySource();
+  return !src || src.id === "esri" || !src.credit ? AERIAL_CREDIT : "Imagery: " + src.credit + " · Roads and places: Esri"; }
 let mapRoads = true;
 try{ mapRoads = (STORE&&STORE.getItem("st_maproads")) !== "0"; }catch(e){}
 
@@ -32909,10 +33718,14 @@ function drawTitleBlock(g,W,H,panelH,shown,z,missing,title,M,sheetNote){
                  ? "" : "   ·   Chris Gynan";
   g.font=`${Math.round(PDF_DPI*0.075)}px sans-serif`; g.fillStyle="#8fb59c"; g.textAlign="left";
   /* v302: provincial layers on the plan carry the province's licence line */
-  const lioCr = refLayers.some(l => l && l.visible !== false && l.grp === "lio") ? "   ·   Ontario layers: Open Government Licence – Ontario" : "";
+  const lioCr = refLayers.some(l => l && l.visible !== false && l.grp === "lio") ? "   ·   Ontario layers: Open Government Licence – Ontario" + lioCredits_(true).map(c => "   ·   " + c).join("") : "";
   const rnCr = sheetRnCredit ? "   ·   " + sheetRnCredit : "";
-  g.fillText(AERIAL_CREDIT + credit + lioCr + rnCr + (missing?"   ·   some imagery unavailable":""),
-             padL, top + panelH - Math.round(PDF_DPI*0.13));
+  const crLine = aerialCredit_() + credit + lioCr + rnCr + (missing?"   ·   some imagery unavailable":"");
+  /* v305: several sources can be credited at once — the line shrinks to fit rather than run under WGS84 */
+  { const room = w - padL + x - Math.round(PDF_DPI*0.75), need = g.measureText(crLine).width;
+    if(room > 0 && need > room) g.font = `${Math.max(Math.round(PDF_DPI*0.04), Math.floor(PDF_DPI*0.075*room/need))}px sans-serif`; }
+  g.fillText(crLine, padL, top + panelH - Math.round(PDF_DPI*0.13));
+  g.font=`${Math.round(PDF_DPI*0.075)}px sans-serif`;
   /* "WGS84 · zoom 19" — Chris: "remove the word XOOM and the number beside it ...
      not sure what that means." Which is the answer: the web-mercator tile zoom is a
      fact about how the imagery was fetched, not about the drawing, and nobody
@@ -34308,10 +35121,13 @@ async function forceUpdate(){
   }
   try{
     if("serviceWorker" in navigator){
+      /* v306: this app's only. The FRI Plot Card shares the address, and clearing
+         everything took away its offline copy. */
+      const mine = new URL("./", location.href).href;
       const regs=await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r=>r.unregister()));
+      await Promise.all(regs.filter(r=>r.scope===mine).map(r=>r.unregister()));
     }
-    if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }
+    if(window.caches){ const keys=await caches.keys(); await Promise.all(keys.filter(k=>k.indexOf("st-treecard-")===0).map(k=>caches.delete(k))); }
     toast(srv ? ("Updating to " + srv + "…") : "Updating…");
     /* A PLAIN RELOAD IS NOT ENOUGH ON A PHONE. reload(true) has been ignored for
        years, and GitHub Pages serves index.html with a ten-minute max-age — so a
@@ -34355,9 +35171,10 @@ document.addEventListener("visibilitychange", ()=>{
     renderPins();
   }
 });
-window.addEventListener("offline", netDot);
+window.addEventListener("offline", ()=>{ netDot(); applyLock(); });
 
 (function start(){
+  applyLock();                     // before anything of the job is drawn
   $("buildStamp").textContent = "Build " + APP_BUILD + " · tap to update";
   /* The cache-busting query forceUpdate reloads with has done its job by now. Taken
      back off so the address bar does not collect one per update, and so a bookmark
@@ -34382,6 +35199,7 @@ window.addEventListener("offline", netDot);
   const abandoned = purgeAbandoned();   // left over from a crash or a force-close
   syncLabelBtn();
   netDot();
+  paintClash();
   updateArchCount();
   initMap();
   fetchSpecies();
@@ -34390,7 +35208,7 @@ window.addEventListener("offline", netDot);
   fetchRisk();
   fetchUsers();
   fetchProjects();
-  setTimeout(authStart, 1500);
+  setTimeout(authStart, auth.token ? 1500 : 0);
   fetchDomains();
   flushInspections();
   flushUsers();
@@ -34413,10 +35231,10 @@ window.addEventListener("offline", netDot);
      followed by "put it back?" reads as two contradictory messages about the same
      tree. */
   if(abandoned && !hadDraft) setTimeout(()=>toast(`${abandoned} unfinished tree(s) discarded`), 900);
-  if(!settings.cruiser) setTimeout(openSettings, 700);
+  if(!settings.cruiser) setTimeout(()=>whenUnlocked(()=>{ if(!settings.cruiser) openSettings(); }), 700);
   else {
     // After the map is up, so the restored tree has something to sit on.
-    setTimeout(offerDraft, 1200);
+    setTimeout(()=>whenUnlocked(offerDraft), 1200);
     setTimeout(()=>verifySync(true), 6000);   // catch anything a previous session only thought it sent
   }
   if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
