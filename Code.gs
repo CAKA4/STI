@@ -53,6 +53,10 @@ const AUTH_PROP      = "LOGIN_REQUIRED";         // script property; "1" = the g
 const AUTH_MAX_TRIES = 5;                        // wrong PINs before the username locks
 const AUTH_LOCK_MIN  = 15;                       // minutes it stays locked
 const AUTH_PIN_LEN   = 4;
+const AUTH_IDLE_DAYS = 90;                       // v178: a sign-in nobody has used for this long ends
+/* v178: each lock in a row lasts longer, so a PIN cannot be worked through by waiting
+   out 15 minutes at a time. The right PIN, or a new PIN from the owner, starts again. */
+const AUTH_LOCK_STEPS = [AUTH_LOCK_MIN, 60, 240, 720];
 /* Actions that answer without a token: the app has to be able to ask whether a login
    is needed, and to log in. "version" stays open so Sheet & photo check can still
    say which build is running when someone is locked out. */
@@ -64,7 +68,7 @@ const AUTH_OPEN = { version: 1, authstatus: 1, login: 1 };
    looks EXACTLY like a working one until something added since it happens to be
    used, and then it fails in whatever way that feature fails — silently, usually.
    Bump this whenever Code.gs changes and the app will say so on its own. */
-const GS_BUILD = "2026-11-24 \u00b7 v168";
+const GS_BUILD = "2027-01-01 \u00b7 v178";
 
 const PHOTO_FOLDER  = "Street Tree Photos";
 const BACKUP_FOLDER = "Street Tree Backups";
@@ -140,7 +144,13 @@ function treeHeader() {
        as a description in a text." Sixteen of the forty-two treated trees in the first
        section carry two of them. APPENDED, like everything else added since the first
        Sheet was built — a column inserted here shifts every one after it. */
-    "TPZ_FENC", "ROOT_EXC", "TREE_REM", "CAN_PRUNE", "ELV_RISK"
+    "TPZ_FENC", "ROOT_EXC", "TREE_REM", "CAN_PRUNE", "ELV_RISK",
+    /* v169 — two more, for the arborist report's headings: stem (trunk) protection and
+       root zone compaction (ground) protection. Appended, like the five before them. */
+    "STEM_PROT", "GRND_PROT",
+    /* v171 — the comment as the AI last left it. A row whose COMMENTS no longer matches
+       it has been edited since, and goes back in the tidy queue. Appended. */
+    "CMNT_TIDY"
   ];
 }
 
@@ -309,8 +319,16 @@ function doPost(e) {
        request — the rest of a batch still lands. */
     PA_SNAP_ = null; PA_TP_ = null; PA_DIRTY_ = false;
     ACC_ = accessFor_(gate.user);
+    /* v178: the app cannot read this reply, so what happened to each tree is also
+       written down under the number the app sent with it — see syncReceipt_. The ids
+       are noted BEFORE paPost_ drops the ones this person may not write. */
+    const rid178 = syncRid_(data._rid);
+    const asked178 = !rid178 ? [] : data._action === "treebatch" && Array.isArray(data.trees)
+      ? data.trees.map(function (d) { return String((d && d.TREE_ID) || "").trim(); })
+      : data._action === "deletebatch" && Array.isArray(data.ids) ? data.ids.map(function (x) { return String(x || "").trim(); }) : [];
     const w164 = paPost_(data, gate);
-    if (w164) return w164;
+    if (w164) { if (asked178.length) syncReceipt_(rid178, gate.user, asked178, []); return w164; }
+    nightlyIfDue_();
 
     if (data._action === "addspecies") { return addSpecies_(data); }
     if (data._action === "adduser")    { return addUser_(data); }
@@ -371,7 +389,10 @@ function doPost(e) {
        is deleted — losing the rows silently is much the worse outcome. */
     if (data._action === "deletebatch" && Array.isArray(data.ids)) {
       const sh = ensureTreeSheet_();
-      if (sh.getLastRow() < 2) return json_({ ok: true, deleted: 0 });
+      const done178 = function () {
+        if (rid178) syncReceipt_(rid178, gate.user, asked178, data.ids.map(function (x) { return [String(x || "").trim(), 1]; }));
+      };
+      if (sh.getLastRow() < 2) { done178(); return json_({ ok: true, deleted: 0 }); }
       const cols = sheetCols_();
       const want = {};
       data.ids.forEach(id => { const k = String(id || "").trim(); if (k) want[k] = 1; });
@@ -380,7 +401,7 @@ function doPost(e) {
       for (let r = 0; r < vals.length; r++) {
         if (want[String(vals[r][0]).trim()]) hit.push(r);
       }
-      if (!hit.length) return json_({ ok: true, deleted: 0 });
+      if (!hit.length) { done178(); return json_({ ok: true, deleted: 0 }); }   // already gone
 
       const when = new Date(), by = String(data.by || "app");
       try {
@@ -394,6 +415,7 @@ function doPost(e) {
       let n = 0;
       for (let i = hit.length - 1; i >= 0; i--) { sh.deleteRow(hit[i] + 2); n++; }
       touchSummary_();
+      done178();
       return json_({ ok: true, deleted: n });
     }
 
@@ -406,7 +428,10 @@ function doPost(e) {
 
     // Offline queues flush in bulk, so accept an array in one request.
     if (data._action === "treebatch" && Array.isArray(data.trees)) {
-      return json_(upsertBatch_(data.trees));
+      const r178 = upsertBatch_(data.trees, gate.user);
+      if (rid178) { SpreadsheetApp.flush(); syncReceipt_(rid178, gate.user, asked178, r178.each); }
+      delete r178.each;
+      return json_(r178);
     }
 
     const sh = ensureTreeSheet_();
@@ -508,25 +533,119 @@ function treeRow_(data, address) {
   });
 }
 
+/* ==================================================================== *
+ *  v178 — ONE TREE, TWO DEVICES
+ *
+ *  A phone used to send the whole tree and the whole row was replaced, so an edit made
+ *  on another device a minute earlier was wiped out, and so was anything typed into a
+ *  column the phone does not know about.
+ *
+ *  A phone now sends, beside the tree, `_base`: for each field changed on it, the value
+ *  it started from. Only those fields are written. Where the Sheet no longer holds the
+ *  starting value, somebody else changed the same field: the phone's value is kept, as
+ *  it is the newer one to arrive, and the one it replaced goes on the Conflicts tab and
+ *  back to the phone. Everything the phone did NOT change stays as the Sheet has it, and
+ *  goes back to the phone as `now`.
+ *
+ *  No `_base` (an older app, or a tree the Sheet has never held): every field the phone
+ *  sent is written, as before. `_soft` marks a phone that is not certain what the Sheet
+ *  held; its values win too, and each one replaced is noted.
+ *
+ *  A COLUMN THE PHONE DID NOT SEND IS NEVER TOUCHED.
+ * ==================================================================== */
+/* Worked out from the others, or stamped on every save: they change along with a real
+   edit, so saying "two people changed this" about them would only be noise. */
+const SYNC_QUIET_ = { DATE: 1, CRUISER: 1, EMAIL: 1, HLTH_CODE: 1, TPZ_M: 1, REPL_REQ: 1, COND_PCT: 1, YR_EXEMPT: 1,
+  YR_REPL: 1, YR_REPL_R: 1, YR_VALUE: 1, CROWN_DIA: 1, CROWN_BAS: 1, HGT_BAS: 1, RISK: 1, ITREE: 1, BOTANICAL: 1,
+  FAMILY: 1, GENUS: 1, CMNT_RAW: 1, CMNT_TIDY: 1, ADDR_DIST: 1, STREET_M: 1, ACCURACY: 1 };
+
+function syncHas_(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+function syncOut_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss");
+  return v === null || v === undefined ? "" : v;
+}
+/* "30", 30 and "30.0" are one value; so are 44.000100 and 44.0001. */
+function syncNorm_(v) {
+  const t = String(syncOut_(v)).trim();
+  return /^-?\d+(\.\d+)?$/.test(t) ? String(Number(t)) : t;
+}
+function syncSame_(a, b) { return syncNorm_(a) === syncNorm_(b); }
+function syncCell_(c, v) {
+  if (v === undefined || v === null) return "";
+  if (NUMERIC_COLS[c]) { const n = parseFloat(v); return isFinite(n) ? n : ""; }
+  return v;
+}
+/* Two phones each adding a photograph is not a disagreement: keep both. */
+function syncPhotos_(sheet, mine, base) {
+  const list = function (x) { return String(syncOut_(x)).split(/[;,]/).map(function (y) { return y.trim(); }).filter(Boolean); };
+  const was = list(base), now = list(mine), out = list(sheet).filter(function (f) { return was.indexOf(f) < 0 || now.indexOf(f) >= 0; });
+  now.forEach(function (f) { if (was.indexOf(f) < 0 && out.indexOf(f) < 0) out.push(f); });
+  return out.join("; ");
+}
+
+function syncMerge_(data, cur, cols, address) {
+  const base = data._base && typeof data._base === "object" ? data._base : null, soft = !!data._soft;
+  const row = cur.slice(), now = {}, conf = [];
+  const at = function (c) { return cols.indexOf(c); };
+  const measured = function (c) { const i = at(c); return i >= 0 && syncNorm_(cur[i]) === "measured"; };
+  cols.forEach(function (c, i) {
+    if (!c || c === "TREE_ID" || c === "SubmittedAt" || c === "PHOTO_LINKS" || c === "HLTH_CODE" || !syncHas_(data, c)) return;
+    let mine = syncCell_(c, data[c]);
+    const was = cur[i];
+    if (c === "ADDRESS" && !String(mine).trim()) {
+      // Blank on the phone is usually "the Sheet looked it up", not "clear it".
+      if (String(syncOut_(was)).trim() && !(syncHas_(base, c) && String(base[c] || "").trim())) { now[c] = syncOut_(was); return; }
+      mine = address || "";
+    }
+    if (syncSame_(was, mine)) return;
+    if (base && !soft && !syncHas_(base, c)) { now[c] = syncOut_(was); return; }
+    const clash = base && (syncHas_(base, c) ? !syncSame_(was, base[c]) : soft && !!String(syncOut_(was)).trim());
+    if (clash && c === "PHOTOS") mine = syncPhotos_(was, mine, syncHas_(base, c) ? base[c] : mine);
+    else if (clash && !SYNC_QUIET_[c] && !(c === "HEIGHT" && !measured("HGT_BAS")) && !(c === "CROWN_RAD" && !measured("CROWN_BAS")))
+      conf.push([c, syncOut_(was), syncOut_(mine)]);
+    row[i] = mine;
+    if (!syncSame_(mine, data[c])) now[c] = syncOut_(mine);
+  });
+  const iH = at("HEALTH"), iC = at("HLTH_CODE"), iS = at("SubmittedAt");
+  if (iC >= 0 && iH >= 0) row[iC] = healthCode_(row[iH]);
+  if (iS >= 0) row[iS] = new Date();
+  return { row: row, now: now, conf: conf };
+}
+
+/* Only the cells that changed, in as few writes as will do it. A write never runs across
+   a column this script does not own: that may hold a formula or a note of Chris's. */
+function syncWrite_(sh, rowNum, cols, cur, row) {
+  const own = { SubmittedAt: 1 };
+  treeHeader().forEach(function (c) { own[c] = 1; });
+  const runs = [];
+  let run = null;
+  row.forEach(function (v, i) {
+    const changed = cols[i] === "SubmittedAt" || !syncSame_(v, cur[i]);
+    if (changed) { if (run) run[1] = i; else { run = [i, i]; runs.push(run); } return; }
+    if (!own[cols[i]] || /^[=+]/.test(String(cur[i]))) run = null;
+  });
+  runs.forEach(function (x) { sh.getRange(rowNum, x[0] + 1, 1, x[1] - x[0] + 1).setValues([row.slice(x[0], x[1] + 1)]); });
+}
+
 /* Bulk upsert. The per-tree path re-reads every existing id, which is fine for one
    tree and quadratic for hundreds — a 700-tree import would run past the 6-minute
-   execution limit. This reads the id column once, updates in place where needed, and
+   execution limit. This reads the sheet once, updates in place where needed, and
    appends everything new in a single write. */
-function upsertBatch_(list) {
+function upsertBatch_(list, who) {
   const sh = ensureTreeSheet_();
   const cols = sheetCols_();
-  const liIdx = cols.indexOf("PHOTO_LINKS");
+  const liIdx = cols.indexOf("PHOTO_LINKS"), hIdx = cols.indexOf("HEALTH"), pIdx = cols.indexOf("PHOTOS");
 
-  const pos = {};
+  const pos = {}, curs = {};
   if (sh.getLastRow() > 1) {
-    const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
-    for (let r = 0; r < ids.length; r++) {
-      const k = String(ids[r][0]).trim();
-      if (k) pos[k] = r + 2;
+    const vals = sh.getRange(2, 1, sh.getLastRow() - 1, cols.length).getValues();
+    for (let r = 0; r < vals.length; r++) {
+      const k = String(vals[r][0]).trim();
+      if (k) { pos[k] = r + 2; curs[k] = vals[r]; }
     }
   }
 
-  const append = [], pending = {};
+  const append = [], pending = {}, each = [], clashes = [];
   let added = 0, updated = 0, geocoded = 0, skipped = 0, dupInBatch = 0;
   const start = Date.now();
 
@@ -537,17 +656,36 @@ function upsertBatch_(list) {
     // Geocoding is the slow part; give it a budget and let the rest be back-filled
     // later by Tree Tools > Fill missing addresses.
     let address = String(d.ADDRESS || "").trim();
-    if (!address && GEOCODE_ON_SUBMIT && geocoded < 40 && Date.now() - start < 180000) {
+    const iA = cols.indexOf("ADDRESS");
+    const held = pos[id] && iA >= 0 && String(curs[id][iA] || "").trim();
+    if (!address && !held && GEOCODE_ON_SUBMIT && geocoded < 40 && Date.now() - start < 180000) {
       address = reverseGeocode_(d.LAT, d.LON) || "";
       if (address) geocoded++;
     }
 
-    const row = treeRow_(d, address);
     if (pos[id]) {
-      sh.getRange(pos[id], 1, 1, row.length).setValues([row]);
-      colourHealth_(sh, pos[id], cols, d.HEALTH);
+      const cur = curs[id], m = syncMerge_(d, cur, cols, address);
+      if (liIdx >= 0 && pIdx >= 0) {
+        const urls = photoLinksFor_(m.row[pIdx]);
+        /* The cell may show "Photo 1 · Photo 2" over the links; leave it unless the
+           photographs changed, or one has reached Drive since. */
+        const n = function (x) { return String(x || "").split(/;| · /).filter(function (y) { return y.trim(); }).length; };
+        if (!syncSame_(m.row[pIdx], cur[pIdx]) || n(urls) !== n(cur[liIdx])) m.row[liIdx] = urls;
+      }
+      syncWrite_(sh, pos[id], cols, cur, m.row);
+      if (liIdx >= 0 && !syncSame_(m.row[liIdx], cur[liIdx]) && list.length <= 5) {
+        try { sh.getRange(pos[id], liIdx + 1, 1, 1).setRichTextValue(photoRichText_(m.row[pIdx])); } catch (_) {}
+      }
+      if (hIdx >= 0 && !syncSame_(m.row[hIdx], cur[hIdx])) colourHealth_(sh, pos[id], cols, m.row[hIdx]);
+      curs[id] = m.row;
+      m.conf.forEach(c => clashes.push([id, m.row[cols.indexOf("PROJECT")] || ""].concat(c)));
+      each.push([id, 1, m.now, m.conf]);
       updated++;
-    } else if (pending[id] !== undefined) {
+      return;
+    }
+    const row = treeRow_(d, address);
+    const now = address && !String(d.ADDRESS || "").trim() ? { ADDRESS: address } : {};
+    if (pending[id] !== undefined) {
       /* THE SAME TREE TWICE IN ONE BATCH. `pos` is read from the sheet once, before
          anything is written, so a second copy of an id already queued for append did
          not see the first and appended again — two rows for one tree, from one
@@ -561,53 +699,160 @@ function upsertBatch_(list) {
       append.push(row);
       added++;
     }
+    each.push([id, 1, now, []]);
   });
 
   if (append.length) {
     const first = sh.getLastRow() + 1;
     sh.getRange(first, 1, append.length, append[0].length).setValues(append);
     for (let i = 0; i < append.length; i++) {
-      colourHealth_(sh, first + i, cols, list.length ? append[i][cols.indexOf("HEALTH")] : "");
-    }
-  }
-
-  touchSummary_();
-  return { ok: true, added: added, updated: updated, geocoded: geocoded,
-           skipped: skipped, dupInBatch: dupInBatch };
-}
-
-function upsertTree_(sh, data) {
-  const id = String(data.TREE_ID || "").trim();
-  if (!id) throw new Error("TREE_ID is required");
-
-  // Reverse geocode only when the crew left the address blank.
-  let address = String(data.ADDRESS || "").trim();
-  if (!address && GEOCODE_ON_SUBMIT) {
-    address = reverseGeocode_(data.LAT, data.LON) || "";
-  }
-
-  const row = treeRow_(data, address);
-  const cols = sheetCols_();
-  const liIdx = cols.indexOf("PHOTO_LINKS");
-
-  let updated = false, rowNum = -1;
-  if (sh.getLastRow() > 1) {
-    const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
-    for (let r = 0; r < ids.length; r++) {
-      if (String(ids[r][0]).trim() === id) {
-        sh.getRange(r + 2, 1, 1, row.length).setValues([row]);
-        updated = true; rowNum = r + 2; break;
+      colourHealth_(sh, first + i, cols, append[i][hIdx]);
+      if (liIdx >= 0 && append[i][liIdx] && list.length <= 5) {
+        try { sh.getRange(first + i, liIdx + 1, 1, 1).setRichTextValue(photoRichText_(append[i][pIdx])); } catch (_) {}
       }
     }
   }
-  if (!updated) { sh.appendRow(row); rowNum = sh.getLastRow(); }
+  syncConflicts_(clashes, who);
 
-  if (liIdx >= 0 && rowNum > 0) {
-    try { sh.getRange(rowNum, liIdx + 1, 1, 1).setRichTextValue(photoRichText_(data.PHOTOS)); } catch (_) {}
+  touchSummary_();
+  return { ok: true, added: added, updated: updated, geocoded: geocoded,
+           skipped: skipped, dupInBatch: dupInBatch, each: each };
+}
+
+/* One tree, as app versions before v306 send it. The same merge as a batch of one. */
+function upsertTree_(sh, data) {
+  const id = String(data.TREE_ID || "").trim();
+  if (!id) throw new Error("TREE_ID is required");
+  const r = upsertBatch_([data]);
+  const now = r.each[0] ? r.each[0][2] : {};
+  return { updated: r.updated > 0, id: id, address: now.ADDRESS || String(data.ADDRESS || "").trim() };
+}
+
+/* What was replaced when two devices changed one field, for a person to read. */
+const CONFLICT_TAB_ = "Conflicts", SYNC_LOG_ = "SyncLog";
+function syncConflicts_(list, who) {
+  if (!list.length) return;
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sh = ss.getSheetByName(CONFLICT_TAB_);
+    if (!sh) {
+      sh = ss.insertSheet(CONFLICT_TAB_);
+      sh.appendRow(["When", "TREE_ID", "Project", "Field", "Value replaced", "Value kept", "Sent by"]);
+      sh.setFrozenRows(1); sh.getRange(1, 1, 1, 7).setFontWeight("bold");
+    }
+    const txt = function (v) { const t = String(v === null || v === undefined ? "" : v); return /^[=+]/.test(t) ? "'" + t : t; };
+    const when = new Date(), by = who && who.name ? String(who.name) : "";
+    sh.getRange(sh.getLastRow() + 1, 1, list.length, 7)
+      .setValues(list.map(function (c) { return [when, c[0], c[1], c[2], txt(c[3]), txt(c[4]), by]; }));
+  } catch (e) {}
+}
+
+/* ---- receipts ------------------------------------------------------------
+   The app posts without being able to read the answer, so "sent" used to mean only
+   "left the phone". Each send now carries a random number, and what became of each tree
+   is written against it on the hidden SyncLog tab. The app asks for that number back,
+   and marks nothing sent until it has the answer. Written LAST: no receipt means the
+   work may not have been finished, and the app sends again. */
+const SYNC_KEEP_ = 3000;
+function syncRid_(r) { const t = String(r || ""); return /^[a-z0-9]{12,40}$/.test(t) ? t : ""; }
+function syncReceipt_(rid, who, asked, each) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sh = ss.getSheetByName(SYNC_LOG_);
+    if (!sh) {
+      sh = ss.insertSheet(SYNC_LOG_);
+      sh.appendRow(["When", "Receipt", "By", "Detail (for the app; safe to ignore)"]);
+      sh.setFrozenRows(1);
+      try { sh.hideSheet(); } catch (e) {}
+    }
+    const got = {};
+    each.forEach(function (x) { got[x[0]] = x; });
+    const all = asked.filter(Boolean).map(function (id) { return got[id] || [id, 0]; });
+    const txt = JSON.stringify(all), rows = [], when = new Date(), by = who && who.name ? String(who.name) : "";
+    // A cell holds 50,000 characters. The leading ~ keeps a piece from reading as a formula.
+    for (let i = 0; i < txt.length; i += 40000) rows.push([when, rid, by, "~" + txt.slice(i, i + 40000)]);
+    sh.getRange(sh.getLastRow() + 1, 1, rows.length, 4).setValues(rows);
+    const extra = sh.getLastRow() - 1 - SYNC_KEEP_;
+    if (extra > 500) sh.deleteRows(2, extra);
+  } catch (e) {}
+}
+function syncReceipts_(want) {
+  const out = {}, ask = {};
+  String(want || "").split(",").slice(0, 40).forEach(function (r) { r = syncRid_(r.trim()); if (r) ask[r] = 1; });
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SYNC_LOG_);
+  if (sh && sh.getLastRow() > 1) {
+    const ids = sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues(), txt = {};
+    ids.forEach(function (r, i) {
+      if (ask[r[0]]) txt[r[0]] = (txt[r[0]] || "") + String(sh.getRange(i + 2, 4).getValue()).slice(1);
+    });
+    Object.keys(txt).forEach(function (k) { try { out[k] = JSON.parse(txt[k]); } catch (e) {} });
   }
-  colourHealth_(sh, rowNum, cols, data.HEALTH);
+  return { ok: true, receipts: out };
+}
+/* Trees on the Deleted tab and not in TREES, so a phone still holding one lets go of it
+   instead of sending it back. */
+function deletedIds_(live) {
+  try {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Deleted");
+    if (!sh || sh.getLastRow() < 2) return [];
+    const iP = sheetCols_().indexOf("PROJECT"), n = sh.getLastRow() - 1;
+    const ids = sh.getRange(2, 3, n, 1).getValues(), ps = iP >= 0 ? sh.getRange(2, iP + 3, n, 1).getValues() : [];
+    const out = {};
+    ids.forEach(function (r, i) {
+      const id = String(r[0] || "").trim();
+      if (id && !live[id] && paCan_(ps[i] ? ps[i][0] : "")) out[id] = 1;
+    });
+    return Object.keys(out);
+  } catch (e) { return []; }
+}
+/* Which of these photographs the Photos tab holds, with a link. Names only. */
+function photoHave_(names) {
+  const want = String(names || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 60);
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PHOTOS_INDEX), got = {};
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues()
+    .forEach(function (r) { if (String(r[6] || "").trim()) got[String(r[0] || "").trim()] = 1; });
+  return { ok: true, have: want.filter(function (n) { return got[n]; }) };
+}
 
-  return { updated: updated, id: id, address: address };
+/* ---- a backup a day, the last thirty kept ---------------------------------
+   Taken by the first thing any device sends each day, BEFORE that is written, so it is
+   the Sheet as the day before left it. That needs no timer and no extra permission.
+   A day when no device sends anything gets no copy, as nothing came in. To have one
+   by the clock as well, add a daily trigger for nightlyBackup in the Apps Script
+   editor: whichever comes first makes the day's copy. */
+const NIGHTLY_KEEP = 30;
+function nightlyBackup() { return nightlyIfDue_(); }
+function nightlyIfDue_() {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const day = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd").slice(0, 10);
+    if (props.getProperty("NIGHTLY_DAY") === day) return false;
+    if (Date.now() - Number(props.getProperty("NIGHTLY_TRY") || 0) < 3600000) return false;
+    props.setProperty("NIGHTLY_TRY", String(Date.now()));
+    try {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const it = DriveApp.getFoldersByName(BACKUP_FOLDER);
+      const folder = it.hasNext() ? it.next() : DriveApp.createFolder(BACKUP_FOLDER);
+      DriveApp.getFileById(ss.getId()).makeCopy(ss.getName() + "_nightly_" + day, folder);
+      props.setProperty("NIGHTLY_DAY", day);
+      nightlyPrune_(folder);
+      return true;
+    } catch (err) {
+      ensureAuditSheet_().appendRow([new Date(), "Nightly backup failed", "", "", "", "script", String(err).slice(0, 200), ""]);
+    }
+  } catch (e) {}
+  return false;
+}
+/* Only its own copies, by exact name, and to the Drive trash. A backup made before an
+   archive, a recalculation or by hand is never touched. */
+function nightlyPrune_(folder) {
+  const mine = [], it = folder.getFiles();
+  while (it.hasNext()) {
+    const f = it.next(), m = /_nightly_(\d{4}-\d{2}-\d{2})$/.exec(f.getName());
+    if (m) mine.push([m[1], f]);
+  }
+  mine.sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; });
+  mine.slice(NIGHTLY_KEEP).forEach(function (x) { x[1].setTrashed(true); });
 }
 
 // Tint the health cell so a bad tree is visible at a glance in the Sheet.
@@ -2235,6 +2480,34 @@ function geminiTidyBatch_(items, key) {
   return out.map(function (x) { return String(x == null ? "" : x).trim(); });
 }
 
+/* v171 — ONE PROJECT AT A TIME. "Doing by project can also help keep the time and
+   token use down." The menu lists the projects that have anything to tidy, with how
+   many, and starts on the one used last; A runs every project. */
+function tidyProjectCounts_(st) {
+  const iP = st.cols.indexOf("PROJECT");
+  const by = {};
+  st.todo.forEach(function (r) {
+    const p = iP >= 0 ? String(st.rows[r][iP] || "").trim() : "";
+    const k = p || "(no project)";
+    if (!by[k]) by[k] = { name: k, value: p, n: 0, edits: 0 };
+    by[k].n++;
+    if (tidyEdited_(st.rows[r], st.iR, st.iT)) by[k].edits++;
+  });
+  return Object.keys(by).map(function (k) { return by[k]; })
+    .sort(function (a, b) { return b.n - a.n || (a.name < b.name ? -1 : 1); });
+}
+/* What was typed into the prompt: a number from the list, A for all, or blank for
+   the default. Returns the entry, ALL, or null when it cannot be read. */
+function tidyPickProject_(list, typed, deflt) {
+  const t = String(typed == null ? "" : typed).trim();
+  if (!t) return deflt;
+  if (/^(a|all)$/i.test(t)) return "ALL";
+  const n = Number(t);
+  if (Number.isInteger(n) && n >= 1 && n <= list.length) return list[n - 1];
+  const byName = list.filter(function (p) { return p.name.toLowerCase() === t.toLowerCase(); });
+  return byName.length ? byName[0] : null;
+}
+
 function tidyCommentsMenu_() {
   const ui = SpreadsheetApp.getUi();
   if (!geminiKey_()) {
@@ -2244,25 +2517,45 @@ function tidyCommentsMenu_() {
   const sh = ensureTreeSheet_();
   if (sh.getLastRow() < 2) { ui.alert("No trees recorded yet."); return; }
 
-  const cols = sheetCols_();
-  const iC = cols.indexOf("COMMENTS"), iR = cols.indexOf("CMNT_RAW"), iId = cols.indexOf("TREE_ID");
+  const all = tidyPending_("", "");
+  const cols = all.cols, iC = all.iC, iR = all.iR, iT = all.iT;
   if (iC < 0 || iR < 0) { ui.alert("This sheet has no COMMENTS / CMNT_RAW columns yet."); return; }
-
-  const n = sh.getLastRow() - 1;
-  const vals = sh.getRange(2, 1, n, cols.length).getValues();
-
-  // Only rows with a comment that has not been tidied yet, so a re-run costs nothing.
-  const todo = [];
-  for (let r = 0; r < n; r++) {
-    const c = String(vals[r][iC] || "").trim();
-    const raw = String(vals[r][iR] || "").trim();
-    if (c && !raw) todo.push(r);
+  if (!all.todo.length) {
+    ui.alert("Every comment has already been tidied, and none has been edited since.\n\n" +
+             "Put the original wording back if you want to run it again.");
+    return;
   }
-  if (!todo.length) { ui.alert("Every comment has already been tidied.\n\nRestore original comments if you want to run it again."); return; }
+  const n = all.rows.length;
+  const vals = all.rows;
+
+  const list = tidyProjectCounts_(all);
+  const props = PropertiesService.getUserProperties();
+  const last = String(props.getProperty("TIDY_PROJECT") || "");
+  const deflt = list.filter(function (p) { return p.name === last; })[0] || list[0];
+  let pick = list[0];
+  if (list.length > 1) {
+    const lines = list.map(function (p, i) {
+      return (i + 1) + ".  " + p.name + " \u2014 " + p.n + (p.edits ? " (" + p.edits + " edited since tidied)" : "");
+    });
+    const ans = ui.prompt("Tidy dictated comments \u2014 which project?",
+      lines.join("\n") + "\n\nType the number, or A for all projects (" + all.todo.length + ").\n" +
+      "Leave it blank for " + deflt.name + ".", ui.ButtonSet.OK_CANCEL);
+    if (ans.getSelectedButton() !== ui.Button.OK) return;
+    pick = tidyPickProject_(list, ans.getResponseText(), deflt);
+    if (!pick) { ui.alert("\u201c" + ans.getResponseText() + "\u201d is not on the list. Nothing was changed."); return; }
+  }
+  const iP = cols.indexOf("PROJECT");
+  const todo = pick === "ALL" ? all.todo.slice() : all.todo.filter(function (r) {
+    return (iP >= 0 ? String(vals[r][iP] || "").trim() : "") === pick.value;
+  });
+  const scopeName = pick === "ALL" ? "all projects" : pick.name;
+  const edits = todo.filter(function (r) { return tidyEdited_(vals[r], iR, iT); }).length;
+  if (pick !== "ALL") { try { props.setProperty("TIDY_PROJECT", pick.name); } catch (e) {} }
 
   const batches = Math.ceil(todo.length / GEMINI_BATCH);
-  const r = ui.alert("Tidy dictated comments",
-    todo.length + " comment(s) to tidy, in about " + batches + " request(s).\n\n" +
+  const r = ui.alert("Tidy dictated comments \u2014 " + scopeName,
+    todo.length + " comment(s) to tidy" + (edits ? " (" + edits + " edited since they were last tidied)" : "") +
+    ", in about " + batches + " request(s).\n\n" +
     "The original dictation is kept in CMNT_RAW and can be restored.\n\n" +
     "Long jobs stop at about 4.5 minutes and save what they have done — just run it " +
     "again to continue.\n\nContinue?", ui.ButtonSet.OK_CANCEL);
@@ -2296,8 +2589,7 @@ function tidyCommentsMenu_() {
 
     idx.forEach(function (rowIdx, k) {
       const was = String(vals[rowIdx][iC] == null ? "" : vals[rowIdx][iC]);
-      vals[rowIdx][iR] = vals[rowIdx][iC];     // keep the dictation first
-      vals[rowIdx][iC] = fixed[k];
+      tidyMark_(vals[rowIdx], iC, iR, iT, fixed[k]);    // the first dictation is kept
       done++;
       // Processed and EDITED are different numbers. See the note in tidyOneBatch_.
       if (String(fixed[k]).trim() !== was.trim()) edited++;
@@ -2308,7 +2600,7 @@ function tidyCommentsMenu_() {
     if (b < todo.length) Utilities.sleep(GEMINI_GAP_MS);
   }
 
-  ensureAuditSheet_().appendRow([new Date(), "Tidy comments (Gemini)", "", done, edited,
+  ensureAuditSheet_().appendRow([new Date(), "Tidy comments (Gemini)", scopeName, done, edited,
                                  Session.getActiveUser().getEmail() || "unknown",
                                  geminiModel_() + (failed ? " · " + failed + " failed" : ""), ""]);
 
@@ -2318,7 +2610,7 @@ function tidyCommentsMenu_() {
      change is the normal, correct outcome; none of them needing a change over a
      whole run is worth checking. */
   const unchanged = done - edited;
-  ui.alert("Comments tidied.\n\nModel: " + geminiModel_() +
+  ui.alert("Comments tidied \u2014 " + scopeName + ".\n\nModel: " + geminiModel_() +
            "\nProcessed: " + done +
            "\nActually edited: " + edited +
            "\nAlready correct, left as written: " + unchanged +
@@ -2340,14 +2632,14 @@ function restoreCommentsMenu_() {
   const ui = SpreadsheetApp.getUi();
   const sh = ensureTreeSheet_();
   const cols = sheetCols_();
-  const iC = cols.indexOf("COMMENTS"), iR = cols.indexOf("CMNT_RAW");
+  const iC = cols.indexOf("COMMENTS"), iR = cols.indexOf("CMNT_RAW"), iT = cols.indexOf("CMNT_TIDY");
   if (iC < 0 || iR < 0 || sh.getLastRow() < 2) { ui.alert("Nothing to restore."); return; }
   const n = sh.getLastRow() - 1;
   const vals = sh.getRange(2, 1, n, cols.length).getValues();
   let n2 = 0;
   vals.forEach(function (row) {
     const raw = String(row[iR] || "").trim();
-    if (raw) { row[iC] = row[iR]; row[iR] = ""; n2++; }
+    if (raw) { row[iC] = row[iR]; row[iR] = ""; if (iT >= 0) row[iT] = ""; n2++; }
   });
   if (!n2) { ui.alert("No tidied comments to restore."); return; }
   if (ui.alert("Restore " + n2 + " original dictated comment(s), discarding the tidied versions?",
@@ -2888,6 +3180,12 @@ function layerGet_(id) {
   const out = { ok: false };
   try {
     const f = DriveApp.getFileById(String(id || ""));
+    /* v178: only what is in the layers folder. Any file id used to do, so anyone signed
+       in could have read any file in the owner's Drive whose id they knew. */
+    const home = layerFolder_().getId(), up = f.getParents();
+    let inside = false;
+    while (up.hasNext()) if (up.next().getId() === home) inside = true;
+    if (!inside) throw new Error("that file is not in the layers folder");
     const size = f.getSize();
     if (size > 6*1024*1024) throw new Error("that file is " + Math.round(size/1048576) +
       " MB — too big to send this way. Split it, or reduce the PDF.");
@@ -3499,14 +3797,14 @@ function geminiReportBatch_(items, key) {
 function reportRows_(project, cruiser) {
   const sh = ensureTreeSheet_();
   const cols = sheetCols_();
-  const iC = cols.indexOf("COMMENTS"), iR = cols.indexOf("CMNT_RAW");
-  if (sh.getLastRow() < 2) return { sh: sh, cols: cols, rows: [], todo: [], iC: iC, iR: iR };
+  const iC = cols.indexOf("COMMENTS"), iR = cols.indexOf("CMNT_RAW"), iT = cols.indexOf("CMNT_TIDY");
+  if (sh.getLastRow() < 2) return { sh: sh, cols: cols, rows: [], todo: [], iC: iC, iR: iR, iT: iT };
   const n = sh.getLastRow() - 1;
   const vals = sh.getRange(2, 1, n, cols.length).getValues();
   const inScope = scopeFilter_(cols, project, cruiser);
   const todo = [];
   if (iC >= 0) for (let r = 0; r < n; r++) if (inScope(vals[r]) && String(vals[r][iC] || "").trim()) todo.push(r);
-  return { sh: sh, cols: cols, rows: vals, todo: todo, iC: iC, iR: iR };
+  return { sh: sh, cols: cols, rows: vals, todo: todo, iC: iC, iR: iR, iT: iT };
 }
 /* One batch after row `after` (-1 to start), then return; the app waits and asks for
    the next, exactly as the tidy does. */
@@ -3535,6 +3833,7 @@ function reportOneBatch_(project, cruiser, after) {
     const was = String(st.rows[rowIdx][st.iC] == null ? "" : st.rows[rowIdx][st.iC]);
     if (!String(st.rows[rowIdx][st.iR] || "").trim()) st.rows[rowIdx][st.iR] = was;   // the first wording, once
     st.rows[rowIdx][st.iC] = fixed[k];
+    if (st.iT >= 0) st.rows[rowIdx][st.iT] = fixed[k];   // v171: so the tidy does not send it again
     if (String(fixed[k]).trim() !== was.trim()) edited++;
   });
   st.sh.getRange(2, 1, st.rows.length, st.cols.length).setValues(st.rows);
@@ -3594,22 +3893,74 @@ function reportCommentsMenu_() {
     "\n\nThe original dictation is in CMNT_RAW.");
 }
 
+/* v171 — WHICH COMMENTS STILL NEED THE AI.
+
+   Chris: "I don't want it to do all trees each time if already done unless they were
+   edited." Two cases, and nothing else:
+     - never tidied: CMNT_RAW is blank (the rule since v160);
+     - tidied, then EDITED: CMNT_TIDY holds the words as the AI left them and COMMENTS
+       no longer matches. Spacing is ignored, so a re-save that only moves a space is
+       not an edit.
+   A row tidied before v171 is given its CMNT_TIDY once, by tidyBaseline_ below. A row
+   with CMNT_RAW but still no CMNT_TIDY is left alone, as before. */
+function cmntSame_(a, b) {
+  const f = function (x) { return String(x == null ? "" : x).replace(/\s+/g, " ").trim(); };
+  return f(a) === f(b);
+}
+function tidyNeeded_(row, iC, iR, iT) {
+  if (!String(row[iC] == null ? "" : row[iC]).trim()) return false;
+  if (iR < 0 || !String(row[iR] == null ? "" : row[iR]).trim()) return true;
+  const last = iT >= 0 ? String(row[iT] == null ? "" : row[iT]).trim() : "";
+  return !!last && !cmntSame_(last, row[iC]);
+}
+function tidyEdited_(row, iR, iT) {
+  return iR >= 0 && !!String(row[iR] == null ? "" : row[iR]).trim() && iT >= 0 && !!String(row[iT] == null ? "" : row[iT]).trim();
+}
+/* The first dictation stays in CMNT_RAW for good — an edit and a second tidy never
+   replace it — and CMNT_TIDY takes the new wording, so the row is quiet again. */
+function tidyMark_(row, iC, iR, iT, fixed) {
+  if (!String(row[iR] == null ? "" : row[iR]).trim()) row[iR] = row[iC];
+  row[iC] = fixed;
+  if (iT >= 0) row[iT] = fixed;
+}
+
+/* ONCE, the first time v171 looks: every comment tidied before CMNT_TIDY existed is
+   taken as it stands now. Without this, those rows (all of a finished job) could never
+   be told apart from an edit, and an edit to any of them would never be tidied. Edits
+   made before today are not caught; every edit from here on is. */
+function tidyBaseline_(sh, vals, iC, iR, iT) {
+  if (iT < 0 || iR < 0 || !vals.length) return 0;
+  let props = null;
+  try { props = PropertiesService.getScriptProperties(); if (props.getProperty("CMNT_TIDY_BASE")) return 0; } catch (e) { return 0; }
+  let n = 0;
+  const col = vals.map(function (row) {
+    if (String(row[iR] == null ? "" : row[iR]).trim() && !String(row[iT] == null ? "" : row[iT]).trim() &&
+        String(row[iC] == null ? "" : row[iC]).trim()) { row[iT] = row[iC]; n++; }
+    return [row[iT]];
+  });
+  if (n) sh.getRange(2, iT + 1, col.length, 1).setValues(col);
+  try { props.setProperty("CMNT_TIDY_BASE", new Date().toISOString() + " · " + n); } catch (e) {}
+  return n;
+}
+
 function tidyPending_(project, cruiser) {
   const sh = ensureTreeSheet_();
   const cols = sheetCols_();
-  if (sh.getLastRow() < 2) return { sh: sh, cols: cols, rows: [], todo: [], iC: cols.indexOf("COMMENTS"), iR: cols.indexOf("CMNT_RAW") };
-  const iC = cols.indexOf("COMMENTS"), iR = cols.indexOf("CMNT_RAW");
+  const iC = cols.indexOf("COMMENTS"), iR = cols.indexOf("CMNT_RAW"), iT = cols.indexOf("CMNT_TIDY");
+  if (sh.getLastRow() < 2) return { sh: sh, cols: cols, rows: [], todo: [], edits: 0, iC: iC, iR: iR, iT: iT };
   const n = sh.getLastRow() - 1;
   const vals = sh.getRange(2, 1, n, cols.length).getValues();
+  tidyBaseline_(sh, vals, iC, iR, iT);
   const inScope = scopeFilter_(cols, project, cruiser);
   const todo = [];
+  let edits = 0;
   if (iC >= 0 && iR >= 0) {
     for (let r = 0; r < n; r++) {
       if (!inScope(vals[r])) continue;
-      if (String(vals[r][iC] || "").trim() && !String(vals[r][iR] || "").trim()) todo.push(r);
+      if (tidyNeeded_(vals[r], iC, iR, iT)) { todo.push(r); if (tidyEdited_(vals[r], iR, iT)) edits++; }
     }
   }
-  return { sh: sh, cols: cols, rows: vals, todo: todo, iC: iC, iR: iR, noRawCol: iR < 0 };
+  return { sh: sh, cols: cols, rows: vals, todo: todo, edits: edits, iC: iC, iR: iR, iT: iT, noRawCol: iR < 0 };
 }
 
 /* One batch, then return. The app waits 6.5 s and asks again, which is the same
@@ -3646,8 +3997,7 @@ function tidyOneBatch_(project, cruiser) {
   var edited = 0;
   idx.forEach(function (rowIdx, k) {
     var was = String(st.rows[rowIdx][st.iC] == null ? "" : st.rows[rowIdx][st.iC]);
-    st.rows[rowIdx][st.iR] = st.rows[rowIdx][st.iC];    // keep the dictation
-    st.rows[rowIdx][st.iC] = fixed[k];
+    tidyMark_(st.rows[rowIdx], st.iC, st.iR, st.iT, fixed[k]);    // keeps the first dictation
     if (String(fixed[k]).trim() !== was.trim()) edited++;
   });
   st.sh.getRange(2, 1, st.rows.length, st.cols.length).setValues(st.rows);
@@ -3715,17 +4065,26 @@ function bundleForApp_(project, cruiser) {
   put(filteredWorkbookBlob_(data, tag), "All data (.xlsx) — every column, this project only");
   put(treesCsvBlob_(proj, cru), "All data (.csv) — the same columns");
   const shp = shapefileBlobs_(data, tag);
-  if (shp) put(Utilities.zip(shp, "Shapefile_" + tag + crsFileTag_(data.crs) + "_" + stamp + ".zip"), "Tree points (.zip)");
+  /* v175: named for what is in it. Chris: "I think we should call that zipped file street
+     trees instead of shapefile." */
+  if (shp) put(Utilities.zip(shp, zipName_("StreetTrees", tag, data.crs, stamp)), "Street trees, points (.zip)");
   /* The protection zones and the canopy as DRAWN POLYGONS, not just a radius in a
      column — a zone that exists only as a number cannot be intersected with a
      grading limit, which is most of what a zone is for. */
   const tpzShp = bufferShapeBlobs_(data, tag, "tpz");
-  if (tpzShp) put(Utilities.zip(tpzShp, "TreeProtectionZones_" + tag + crsFileTag_(data.crs) + "_" + stamp + ".zip"),
+  if (tpzShp) put(Utilities.zip(tpzShp, zipName_("TPZ", tag, data.crs, stamp)),
                   "Tree protection zones, polygons (.zip)");
   const canShp = bufferShapeBlobs_(data, tag, "canopy");
-  if (canShp) put(Utilities.zip(canShp, "Canopy_" + tag + crsFileTag_(data.crs) + "_" + stamp + ".zip"),
+  if (canShp) put(Utilities.zip(canShp, zipName_("Canopy", tag, data.crs, stamp)),
                   "Canopy, polygons (.zip)");
   put(geojsonBlob_(data, tag), "GeoJSON");
+  /* v173: the protection works and plantings, a layer each — in the package already,
+     now here too, so they can be downloaded without an email. */
+  try {
+    const works = featShapefileBlobs_(proj, tag, data.crs);
+    if (works) put(Utilities.zip(works, zipName_("ProtectionWorks", tag, data.crs, stamp)),
+                   "Protection works & plantings, a layer each (.zip)");
+  } catch (e) {}
   put(attachTableBlob_(data, tag), "Photo attachment table (.csv)");
 
   const p = zipPhotos_(stamp, photoNamesFor_(data), tag);
@@ -5331,6 +5690,46 @@ function fencePts_(v) {
   } catch (e) { return []; }
 }
 
+/* v173 — ONE LAYER PER KIND OF PROTECTION WORK, IN THE PACKAGE TOO. Chris: "In the
+   deliverable package … the root sensitive excavation was not shown as a layer. I think
+   it might have been built into the fencing layer." It was: the app's own download was
+   split in v295, but the package is built here, from the Fences tab, and still wrote
+   one Fences layer. The same split as the app (featLayerOf): the fence (every barrier
+   type), root-sensitive excavation, root zone compaction protection, any type of the
+   user's own under its own name; a line drawn back to its start (ends within 0.5 m) is
+   an AREA and goes to a polygon layer of the same kind, with its area. */
+function featLayerOfGs_(type) {
+  const t = String(type || "").trim();
+  if (/root[- ]sensitive|excavat|hydro ?dig/i.test(t)) return "Root_sensitive_excavation";
+  if (/compaction|ground protection|root zone protect/i.test(t)) return "Root_zone_compaction_protection";
+  if (!t || /fence|hoard|barrier|silt|paige|snow/i.test(t)) return "Tree_protection_fence";
+  const own = t.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").substring(0, 40);
+  return own || "Tree_protection_fence";
+}
+function featClosedGs_(pts) {                       // pts: [[lat, lon], …]
+  if (!pts || pts.length < 4) return false;
+  const a = pts[0], b = pts[pts.length - 1];
+  const kx = 111320 * Math.cos(+a[0] * Math.PI / 180), ky = 110540;
+  return Math.hypot((+a[1] - +b[1]) * kx, (+a[0] - +b[0]) * ky) < 0.5;
+}
+function featAreaM2Gs_(pts) {                       // pts: [[lat, lon], …]
+  if (!pts || pts.length < 3) return 0;
+  const la0 = +pts[0][0], kx = 111320 * Math.cos(la0 * Math.PI / 180), ky = 110540;
+  let a = 0;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++)
+    a += (+pts[j][1] * kx) * (+pts[i][0] * ky) - (+pts[i][1] * kx) * (+pts[j][0] * ky);
+  return Math.abs(a / 2);
+}
+/* A shapefile ring is closed and runs clockwise. pts: [[y, x], …] as the writer takes them. */
+function featRingGs_(pts) {
+  const r = pts.slice();
+  const f = r[0], l = r[r.length - 1];
+  if (+f[0] !== +l[0] || +f[1] !== +l[1]) r.push([f[0], f[1]]);
+  let s = 0;
+  for (let i = 1; i < r.length; i++) s += (+r[i][1] - +r[i - 1][1]) * (+r[i][0] + +r[i - 1][0]);
+  return s > 0 ? r : r.reverse();
+}
+
 function featGeoJsonBlob_(project, tag) {
   const F = featRows_("fence", project), P = featRows_("planting", project);
   const feats = [];
@@ -5347,10 +5746,17 @@ function featGeoJsonBlob_(project, tag) {
   F.rows.forEach(function (r) {
     const pts = fencePts_(r[F.cols.indexOf("POINTS")]);
     if (pts.length < 2) return;
+    /* v173: each line says which layer it is, and a closed one is a Polygon */
+    const closed = featClosedGs_(pts);
+    const ring = pts.map(function (p) { return [+p[1], +p[0]]; });
+    if (closed && (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1])) ring.push(ring[0].slice());
+    const tI = F.cols.indexOf("TYPE");
     feats.push({ type: "Feature",
-                 geometry: { type: "LineString",
-                             coordinates: pts.map(function (p) { return [+p[1], +p[0]]; }) },
-                 properties: Object.assign({ KIND: "fence" }, props(F.cols, r, ["POINTS"])) });
+                 geometry: closed ? { type: "Polygon", coordinates: [ring] }
+                                  : { type: "LineString", coordinates: ring },
+                 properties: Object.assign({ KIND: "fence",
+                   LAYER: featLayerOfGs_(tI >= 0 ? r[tI] : "") + (closed ? "_areas" : ""),
+                   AREA_M2: closed ? Math.round(featAreaM2Gs_(pts) * 10) / 10 : null }, props(F.cols, r, ["POINTS"])) });
   });
   P.rows.forEach(function (r) {
     const la = parseFloat(r[P.cols.indexOf("LAT")]), lo = parseFloat(r[P.cols.indexOf("LON")]);
@@ -5508,17 +5914,31 @@ function featShapefileBlobs_(project, tag, crs) {
     });
   };
 
+  /* v173: a layer per kind of work, and closed lines as polygon layers — see featLayerOfGs_ */
   const F = featRows_("fence", project);
-  const fr = [];
+  const byLayer = {}, order = [];
+  const tI = F.cols.indexOf("TYPE");
+  const areaFlds = FEAT_FENCE_FLDS_.concat([["AREA_M2", "N", 11, 1]]);
   F.rows.forEach(function (r) {
-    const pts = fencePts_(r[F.cols.indexOf("POINTS")])
-                  .map(function (p) { return xy(p[0], p[1]); })
-                  .filter(function (p) { return p; });
+    const ll = fencePts_(r[F.cols.indexOf("POINTS")]);
+    const pts = ll.map(function (p) { return xy(p[0], p[1]); }).filter(function (p) { return p; });
     if (pts.length < 2) return;                 // never a one-point polyline
-    fr.push({ pts: pts, vals: pick(F.cols, r, FEAT_FENCE_FLDS_.map(function(f){return f[0];})) });
+    const closed = featClosedGs_(ll) && pts.length >= 3;
+    const nm = featLayerOfGs_(tI >= 0 ? r[tI] : "") + (closed ? "_areas" : "");
+    if (!byLayer[nm]) { byLayer[nm] = { poly: closed, recs: [] }; order.push(nm); }
+    const vals = pick(F.cols, r, FEAT_FENCE_FLDS_.map(function (f) { return f[0]; }));
+    if (closed) vals.push(Math.round(featAreaM2Gs_(ll) * 10) / 10);
+    byLayer[nm].recs.push({ pts: closed ? featRingGs_(pts) : pts, vals: vals });
   });
-  const fb = featShapeBlobs_("Fences_" + tag, 3, fr, FEAT_FENCE_FLDS_, prj);
-  if (fb) out.push.apply(out, fb);
+  const rank = function (n) {
+    const i = ["Tree_protection_fence", "Root_sensitive_excavation", "Root_zone_compaction_protection"].indexOf(n.replace(/_areas$/, ""));
+    return (i < 0 ? 50 : i) * 2 + (/_areas$/.test(n) ? 1 : 0);
+  };
+  order.sort(function (a, b) { return rank(a) - rank(b) || (a < b ? -1 : 1); }).forEach(function (nm) {
+    const L = byLayer[nm];
+    const fb = featShapeBlobs_(nm, L.poly ? 5 : 3, L.recs, L.poly ? areaFlds : FEAT_FENCE_FLDS_, prj);
+    if (fb) out.push.apply(out, fb);
+  });
 
   const P = featRows_("planting", project);
   const pr = [];
@@ -5533,7 +5953,7 @@ function featShapefileBlobs_(project, tag, crs) {
        disagree with every other export. */
     pr.push({ pts: [p], vals: pick(P.cols, r, FEAT_PLANT_FLDS_.map(function(f){return f[0];})) });
   });
-  const pb = featShapeBlobs_("Plantings_" + tag, 1, pr, FEAT_PLANT_FLDS_, prj);
+  const pb = featShapeBlobs_("Plantings", 1, pr, FEAT_PLANT_FLDS_, prj);
   if (pb) out.push.apply(out, pb);
 
   return out.length ? out : null;
@@ -5661,7 +6081,7 @@ function bufferShapeBlobs_(data, tag, kind) {
   });
 
   if (!recs.length) return null;
-  const base = (canopy ? "Canopy_" : "TreeProtectionZones_") + tag;
+  const base = canopy ? "Canopy" : "TreeProtectionZones";   // v176: no project tag inside the zip
   return featShapeBlobs_(base, 5, recs, flds,
                          (crs && crs.kind === "tm") ? crs.wkt : WGS84_PRJ_GS);
 }
@@ -5764,7 +6184,9 @@ function shapefileBlobs_(data, tag) {
   dbf.push(0x1A);
 
   const prj = useTM ? crs.wkt : WGS84_PRJ_GS;
-  const base = "StreetTrees_" + tag + crsFileTag_(crs);
+  /* v176: the files INSIDE a zip carry no project or date — the zip around them already
+     does, and twice over made paths Windows could not unzip ("file names too long"). */
+  const base = "StreetTrees" + crsFileTag_(crs);
   return [
     Utilities.newBlob(shp, "application/octet-stream", base + ".shp"),
     Utilities.newBlob(shx, "application/octet-stream", base + ".shx"),
@@ -5883,14 +6305,16 @@ const REPORT_COLS_ = [
   ["Canopy Radius (m)",             "CROWN_RAD", 169, ""],
   ["Condition Rating",              "HEALTH",    151, ""],
   ["Tree Value",                    "TREE_VAL",  166, '"$"#,##0'],
-  ["Tree Preservation Zone (m)",    "TPZ_M",     269, "0.0"],
+  ["Tree Protection Zone (m)",      "TPZ_M",     269, "0.0"],   // v174: the term the plan and the Town's sign use
   ["Location",                      "LOCATION",  141, ""],
   ["Potential Construction Impact", "IMPACT_POT",301, ""],
   ["Proposed Action",               "PROP_ACT",  324, ""],
   ["Potential long term impact",    "LT_IMPACT", 414, ""],
   ["Notes",                         "COMMENTS",  711, ""],
   ["TPP Page",                      "SHEET_NO",   96, ""],
-  ["Page",                          "",           85, ""],
+  /* v175: the yellow "Page" column is gone. Chris: "you'll see that there's a field for
+     TPP page and then another field just beside it that says page. Can you only include
+     the one that says TPP page?" */
   ["X",                             "X",         127, ""],
   ["Y",                             "Y",         124, ""]
 ];
@@ -5947,6 +6371,14 @@ function crsLabelGs_(crs) {
    NAD83 transformation to the geographic one. That cost three rounds of "the
    shapefiles are still off". The name now carries the answer before the file is
    opened. A projected file is named as it always was. */
+/* v176: Chris — "if I try to unzip them … you can't because the file names are too long."
+   A zip's name is short: what it holds, the project, and a compact date-time
+   (yyMMdd-HHmm). Windows' 260-character path limit counts the Downloads folder, the
+   email's folder, the zip's folder and the file inside, so every part has to be lean. */
+function zipName_(kind, tag, crs, stamp) {
+  const st = String(stamp || "").replace(/^\d\d(\d\d)-(\d\d)-(\d\d)_(\d{4})$/, "$1$2$3-$4");
+  return [kind, tag].filter(String).join("_") + (crs === undefined ? "" : crsFileTag_(crs)) + (st ? "_" + st : "") + ".zip";
+}
 function crsFileTag_(crs) {
   return (crs && crs.kind === "tm") ? "" : "_WGS84-latlong-NOT-UTM";
 }
@@ -6294,15 +6726,20 @@ function isRemovalRowGs_(cols, r) { return planCatsGs_(cols, r).indexOf("removal
 function planCatsGs_(cols, r) {
   const v  = String(cellOf_(cols, r, "PROP_ACT") || "");
   const on = function (f) { return treatOnGs_(cellOf_(cols, r, f)); };
+  /* v172: RECOMMENDED TREATMENT COUNTS TOO, as it does in the app. Chris: "in pruning,
+     there's only one tree listed" — the plan marked two. T10's health pruning was set
+     as its recommended treatment, which the app reads and this did not. */
+  const rec = String(cellOf_(cols, r, "RECOTREA") || "").trim();
   const out = [];
-  if ((/^Remove\b/i.test(v.trim()) && !RE_NOT_TREE_GS_.test(v.trim())) || on("TREE_REM")) out.push("removal");
+  if ((/^Remove\b/i.test(v.trim()) && !RE_NOT_TREE_GS_.test(v.trim())) || on("TREE_REM") || /^Removal\b/i.test(rec)) out.push("removal");
   RE_ROOTEXC_GS_.lastIndex = 0;
   const rootHit = RE_ROOTEXC_GS_.test(v);
   RE_ROOTEXC_GS_.lastIndex = 0;
   if (rootHit || on("ROOT_EXC")) out.push("rootexc");
   const canopy = v.replace(RE_ROOTEXC_GS_, " ");
   RE_ROOTEXC_GS_.lastIndex = 0;
-  if (RE_PRUNE_GS_.test(canopy) || on("CAN_PRUNE") || on("ELV_RISK")) out.push("pruning");
+  if (RE_PRUNE_GS_.test(canopy) || on("CAN_PRUNE") || on("ELV_RISK") ||
+      (/prun/i.test(rec) && !/^Removal\b/i.test(rec))) out.push("pruning");
   if (RE_PROTECT_GS_.test(v) || on("TPZ_FENC")) out.push("protect");
   return out;
 }
@@ -6389,6 +6826,11 @@ function rhReplacement_(cols, r, natives) {
 
   const benefit = /^public$/i.test(loc) || RH_PLANTED_SETTING_.test(site);
   const poor    = !RH_FAIR_TO_GOOD_.test(cond);
+  /* v177: the Invasive column says what the SPECIES is — Chris: T100, a sound public
+     Manitoba maple, is "invasive", as his report says. Whether it is EXEMPT from
+     replacement is still rule 3 (poor or no community benefit), and only the count
+     follows that, so no replacement number changes. */
+  const invasiveSp = rhMatch_(RH_INVASIVE_ALWAYS_, sp, bot) || rhMatch_(RH_INVASIVE_IF_, sp, bot);
   const invasive = rhMatch_(RH_INVASIVE_ALWAYS_, sp, bot) ||
                    (rhMatch_(RH_INVASIVE_IF_, sp, bot) && (poor || !benefit));
 
@@ -6407,7 +6849,7 @@ function rhReplacement_(cols, r, natives) {
   return { species: sp || "(not recorded)",
            band: band ? band[1] : "(no DBH)",
            exotic: unknown ? "—" : (exotic ? "Y" : "N"),
-           invasive: invasive ? "Y" : "N",
+           invasive: invasiveSp ? "Y" : "N", exempt: invasive,
            benefit: benefit ? "Y" : "N",
            n: n, unknown: unknown };
 }
@@ -6540,6 +6982,126 @@ function writePlanSheet_(ss, tabName, title, cols, rows, sheetRows) {
   return sh;
 }
 
+/* The report table's columns for these rows: all of them once any tree carries a
+   TPP sheet number, otherwise without "TPP Page" and "Page". */
+function reportColsFor_(cols, rows) {
+  const has = (rows || []).some(function (r) { return String(cellOf_(cols, r, "SHEET_NO") || "").trim() !== ""; });
+  return has ? REPORT_COLS_.slice()
+             : REPORT_COLS_.filter(function (c) { return c[0] !== "TPP Page"; });
+}
+
+/* ---- THE VALUATION WORKSHEET (v170) ---------------------------------------- *
+ *
+ *  Chris: "the valuation provided in the report table should be shown so it can be
+ *  confirmed." The Tree Value column is a figure per tree and the report quotes
+ *  totals from it — the inventory, municipal and private, and the trees to be
+ *  removed. Here each tree is worked through in the open: its replacement cost,
+ *  trunk size, condition, species and location factors, and the value as a live
+ *  formula, beside the figure the report table printed and a check that they agree.
+ *  The parameters sit at the top, and the totals the report quotes are SUMIFs over
+ *  the table — change a factor in the workbook and every figure follows, which is
+ *  what "confirmed" needs.
+ * -------------------------------------------------------------------------- */
+const VAL_COLS_ = [
+  ["Tree #", 70], ["Species", 200], ["Location", 95], ["To be removed", 95], ["Type", 105],
+  ["DBH (cm)", 75], ["Condition", 130], ["Replacement cost ($)", 115], ["Caliper (cm)", 80],
+  ["Condition factor", 90], ["Species factor", 80], ["Location factor", 80],
+  ["Tree value ($)", 110], ["In the report table ($)", 120], ["Agrees", 70]
+];
+function writeValuationSheet_(ss, cols, rows, cats) {
+  const A = apprSettings_();
+  const sh = ss.insertSheet("VALUATION");
+  const nc = VAL_COLS_.length;
+  const money = '"$"#,##0';
+  sh.getRange(1, 1, 1, nc).merge()
+    .setValue("Tree valuation — how each figure in the Tree Value column was worked out")
+    .setFontFamily(REPORT_FONT_).setFontSize(18).setHorizontalAlignment("left");
+
+  /* the parameters, as cells the formulas read */
+  const P = [
+    ["Replacement cost, deciduous tree ($)", A.hard],
+    ["Replacement cost, coniferous tree ($)", A.con],
+    ["Caliper of the replacement tree (cm)", A.cal],
+    ["Species factor", A.sp],
+    ["Location factor", A.loc]
+  ];
+  sh.getRange(3, 1).setValue("PARAMETERS").setFontWeight("bold");
+  sh.getRange(4, 1, P.length, 2).setValues(P);
+  const pHard = "$B$4", pCon = "$B$5", pCal = "$B$6", pSp = "$B$7", pLoc = "$B$8";
+  sh.getRange(10, 1).setValue("Value = replacement cost × (DBH ÷ caliper)² × condition × species × location " +
+    "(the trunk formula: unit cost per cm² of the replacement tree × the subject tree's trunk area). " +
+    "Shrubs are not appraised.").setFontStyle("italic");
+
+  /* the table */
+  const top = 20, first = top + 1, nr = rows.length, last = first + nr - 1;
+  sh.getRange(top, 1, 1, nc).setValues([VAL_COLS_.map(function (c) { return c[0]; })])
+    .setBackground(REPORT_BLACK_).setFontColor(REPORT_WHITE_).setFontWeight("bold").setWrap(true)
+    .setHorizontalAlignment("center").setVerticalAlignment("middle");
+  const vals = [], forms = [];
+  rows.forEach(function (r, i) {
+    const k = first + i;
+    const sp = cellOf_(cols, r, "SPECIES"), bot = cellOf_(cols, r, "BOTANICAL"), it = cellOf_(cols, r, "ITREE");
+    const shrub = isShrubGs_(sp);
+    const con = yrIsConiferGs_(sp, bot, it);
+    const health = String(cellOf_(cols, r, "HEALTH") || "").trim();
+    const f = apprFactorGs_(health, A.f);
+    const n = parseInt(cellOf_(cols, r, "TREE_NO"), 10);
+    const dbh = parseFloat(cellOf_(cols, r, "DBH"));
+    const printed = parseFloat(cellOf_(cols, r, "TREE_VAL"));
+    vals.push([(n > 0) ? n : (i + 1), sp || "", String(cellOf_(cols, r, "LOCATION") || "").toUpperCase(),
+      (cats && cats[i] && cats[i].indexOf("removal") >= 0) ? "Y" : "N",
+      shrub ? "Shrub" : (con ? "Coniferous" : "Deciduous"),
+      isFinite(dbh) ? dbh : "", health, "", "", f === null ? "" : f, "", "", "",
+      isFinite(printed) ? printed : "", ""]);
+    forms.push([
+      "=IF(E" + k + "=\"Shrub\",\"\",IF(E" + k + "=\"Coniferous\"," + pCon + "," + pHard + "))",
+      "=IF(E" + k + "=\"Shrub\",\"\"," + pCal + ")",
+      "=IF(E" + k + "=\"Shrub\",\"\"," + pSp + ")",
+      "=IF(E" + k + "=\"Shrub\",\"\"," + pLoc + ")",
+      "=IF(E" + k + "=\"Shrub\",0,IF(OR(F" + k + "=\"\",J" + k + "=\"\"),\"\",ROUND(H" + k + "*(F" + k + "/I" + k + ")^2*J" + k + "*K" + k + "*L" + k + ",2)))"
+    ]);
+  });
+  if (nr) {
+    sh.getRange(first, 1, nr, nc).setValues(vals);
+    sh.getRange(first, 8, nr, 2).setFormulas(forms.map(function (x) { return [x[0], x[1]]; }));
+    sh.getRange(first, 11, nr, 3).setFormulas(forms.map(function (x) { return [x[2], x[3], x[4]]; }));
+    sh.getRange(first, 15, nr, 1).setFormulas(rows.map(function (r, i) {
+      const k = first + i;
+      return ["=IF(AND(M" + k + "=\"\",N" + k + "=\"\"),\"\",IF(ABS(N(M" + k + ")-N(N" + k + "))<0.5,\"✓\",\"differs\"))"];
+    }));
+    sh.getRange(first, 8, nr, 1).setNumberFormat(money);
+    sh.getRange(first, 13, nr, 2).setNumberFormat(money);
+    sh.getRange(top, 1, nr + 1, nc).setBorder(true, true, true, true, true, true)
+      .setFontFamily(REPORT_FONT_);
+  }
+
+  /* the totals the report quotes, as SUMIFs over the table */
+  const M = "$M$" + first + ":$M$" + last, C = "$C$" + first + ":$C$" + last, D = "$D$" + first + ":$D$" + last,
+        T = "$A$" + first + ":$A$" + last;
+  const S = [
+    ["TOTALS (the figures section 4.0 of the report quotes)", "Trees", "Value"],
+    ["All trees in the inventory", "=COUNT(" + T + ")", "=SUM(" + M + ")"],
+    ["Municipal (PUBLIC)", "=COUNTIF(" + C + ",\"PUBLIC\")", "=SUMIFS(" + M + "," + C + ",\"PUBLIC\")"],
+    ["Private (PRIVATE)", "=COUNTIF(" + C + ",\"PRIVATE\")", "=SUMIFS(" + M + "," + C + ",\"PRIVATE\")"],
+    ["Trees to be removed", "=COUNTIF(" + D + ",\"Y\")", "=SUMIFS(" + M + "," + D + ",\"Y\")"],
+    ["  of which municipal", "=COUNTIFS(" + D + ",\"Y\"," + C + ",\"PUBLIC\")", "=SUMIFS(" + M + "," + D + ",\"Y\"," + C + ",\"PUBLIC\")"],
+    ["  of which private", "=COUNTIFS(" + D + ",\"Y\"," + C + ",\"PRIVATE\")", "=SUMIFS(" + M + "," + D + ",\"Y\"," + C + ",\"PRIVATE\")"]
+  ];
+  sh.getRange(12, 1, 1, 3).setValues([S[0]]).setFontWeight("bold");
+  sh.getRange(13, 1, S.length - 1, 1).setValues(S.slice(1).map(function (x) { return [x[0]]; }));
+  sh.getRange(13, 2, S.length - 1, 2).setFormulas(S.slice(1).map(function (x) { return [x[1], x[2]]; }));
+  sh.getRange(13, 3, S.length - 1, 1).setNumberFormat(money);
+  sh.getRange(12, 1, S.length, 3).setBorder(true, true, true, true, true, true);
+
+  sh.getRange(1, 1, Math.max(last, 19), nc).setFontFamily(REPORT_FONT_);
+  sh.setColumnWidth(1, 300);
+  VAL_COLS_.forEach(function (c, i) { if (i > 0) sh.setColumnWidth(i + 1, c[1]); });
+  sh.setFrozenRows(top);
+  if (sh.getMaxColumns() > nc) sh.deleteColumns(nc + 1, sh.getMaxColumns() - nc);
+  if (sh.getMaxRows() > Math.max(last, 19)) sh.deleteRows(Math.max(last, 19) + 1, sh.getMaxRows() - Math.max(last, 19));
+  return sh;
+}
+
 function reportTableBlob_(data, tag) {
   const rows = reportOrder_(data);
   if (!rows.length) return null;
@@ -6550,11 +7112,22 @@ function reportTableBlob_(data, tag) {
   try {
     const sh = tmp.getActiveSheet();
     sh.setName("REPORT TABLE");
-    const nc = REPORT_COLS_.length, nr = rows.length;
+    /* v170 — Chris: "Column O and P relate to TPP PAGE. Perhaps this should be left
+       out if exported before the plan has been finalized, or at least updated if the
+       sheet is exported after the plan has been created." TPP Page is stamped on each
+       tree when the document is assembled (stampSheetNos, in the app), so a table
+       exported before that has nothing true to put there. Until a tree carries a
+       sheet number, both columns are left off; once the plan is built they come back,
+       TPP Page filled in. (v175: the yellow Page column was dropped at his request.) */
+    const RC = reportColsFor_(data.cols, rows);
+    const hasPlan = RC.length === REPORT_COLS_.length;
+    const bannerCols = hasPlan ? REPORT_BANNER_COLS_ : RC.length - 2;
+    const pageCol = 0;                       // v175: no yellow Page column any more
+    const nc = RC.length, nr = rows.length;
 
     /* ---- the values ---- */
     const body = rows.map(function (r, i) {
-      return REPORT_COLS_.map(function (c) {
+      return RC.map(function (c) {
         if (!c[1]) return "";                                  // filled in by hand later
         if (c[1] === "TREE_NO") {
           /* A tree recorded before TREE_NO existed has none. It still needs a
@@ -6577,6 +7150,14 @@ function reportTableBlob_(data, tag) {
             return "Removed";
           return iv;
         }
+        /* v174: a shrub reads as a name in the client's table — "Honeysuckle sp. (shrub)" —
+           while the record keeps the SHRUB prefix the app uses to know it is one. */
+        if (c[1] === "SPECIES") {
+          const sp = String(cellOf_(data.cols, r, "SPECIES") || "");
+          const m = /^\s*(shrub|hedge)\s+(.+)$/i.exec(sp);
+          if (m) { let n = m[2].trim(); n = n.charAt(0).toUpperCase() + n.slice(1); if (/\bsp$/i.test(n)) n += "."; return n + " (" + m[1].toLowerCase() + ")"; }
+          return sp;
+        }
         if (c[1] === "TPZ_M") {
           /* A shrub has no protection zone and the table says so with a dash. A
              blank reads as "not done yet" and gets queried; a dash says somebody
@@ -6588,16 +7169,16 @@ function reportTableBlob_(data, tag) {
       });
     });
 
-    sh.getRange(2, 1, 1, nc).setValues([REPORT_COLS_.map(function (c) { return c[0]; })]);
+    sh.getRange(2, 1, 1, nc).setValues([RC.map(function (c) { return c[0]; })]);
     sh.getRange(3, 1, nr, nc).setValues(body);
 
     /* ---- the banner ---- */
-    sh.getRange(1, 1, 1, REPORT_BANNER_COLS_).merge()
+    sh.getRange(1, 1, 1, bannerCols).merge()
       .setValue("TREE INVENTORY")
       .setBackground(REPORT_BLACK_).setFontColor(REPORT_WHITE_)
       .setFontSize(30).setFontWeight("bold")
       .setHorizontalAlignment("center").setVerticalAlignment("middle").setWrap(true);
-    sh.getRange(1, REPORT_PAGE_COL_).setBackground(REPORT_YELLOW_);
+    if (pageCol) sh.getRange(1, pageCol).setBackground(REPORT_YELLOW_);
 
     /* THE COORDINATE SYSTEM, WRITTEN ON THE FILE, over the two columns it describes.
        Two numbers headed X and Y say nothing about what they are: the first real
@@ -6605,7 +7186,7 @@ function reportTableBlob_(data, tag) {
        metres, and nothing on it told them apart. The banner says which frame, the
        note on the headings says what to do with it. */
     const L = crsLabelGs_(crs);
-    const iX = REPORT_COLS_.map(function (c) { return c[0]; }).indexOf("X") + 1;
+    const iX = RC.map(function (c) { return c[0]; }).indexOf("X") + 1;
     if (iX > 0) {
       sh.getRange(1, iX, 1, 2).merge()
         .setValue(L.label + (L.epsg ? "  ·  " + L.epsg : ""))
@@ -6621,7 +7202,7 @@ function reportTableBlob_(data, tag) {
     const head = sh.getRange(2, 1, 1, nc);
     head.setFontSize(16).setFontWeight("bold")
         .setHorizontalAlignment("center").setVerticalAlignment("middle").setWrap(true);
-    sh.getRange(2, REPORT_PAGE_COL_).setBackground(REPORT_YELLOW_);
+    if (pageCol) sh.getRange(2, pageCol).setBackground(REPORT_YELLOW_);
 
     const all = sh.getRange(3, 1, nr, nc);
     all.setFontSize(16).setHorizontalAlignment("center").setVerticalAlignment("middle").setWrap(true);
@@ -6632,7 +7213,7 @@ function reportTableBlob_(data, tag) {
     sh.getRange(1, 1, nr + 2, nc).setFontFamily(REPORT_FONT_)
       .setBorder(true, true, true, true, true, true);
 
-    REPORT_COLS_.forEach(function (c, i) {
+    RC.forEach(function (c, i) {
       sh.setColumnWidth(i + 1, c[2]);
       if (c[3]) sh.getRange(3, i + 1, nr, 1).setNumberFormat(c[3]);
     });
@@ -6641,7 +7222,7 @@ function reportTableBlob_(data, tag) {
 
     /* Notes is the one column read as prose rather than scanned, so it is left
        aligned — a paragraph centred in a 700 px column is unreadable. */
-    const iNotes = REPORT_COLS_.map(function (c) { return c[0]; }).indexOf("Notes") + 1;
+    const iNotes = RC.map(function (c) { return c[0]; }).indexOf("Notes") + 1;
     sh.getRange(2, iNotes, nr + 1, 1).setHorizontalAlignment("left");
 
     /* AND IN PLAIN SIGHT, TWO ROWS BELOW THE TABLE. A cell note is easy to miss and
@@ -6687,6 +7268,8 @@ function reportTableBlob_(data, tag) {
     /* ---- and what has to be planted back, under the Town's procedure ---- */
     const removals = rows.filter(function (r, i) { return cats[i].indexOf("removal") >= 0; });
     if (removals.length) writeReplacementSheet_(tmp, data.cols, removals);
+    /* ---- and how every figure in the Tree Value column was reached (v170) ---- */
+    writeValuationSheet_(tmp, data.cols, rows, cats);
 
     SpreadsheetApp.flush();
     const url = "https://docs.google.com/spreadsheets/d/" + tmp.getId() + "/export?format=xlsx";
@@ -6790,16 +7373,16 @@ function buildAndSendPackage_(toEmail, withPhotos, project, cruiser) {
   attachments.push((proj || cru || (ACC_ && !ACC_.owner)) ? filteredWorkbookBlob_(data, tag) : workbookBlob_());
   attachments.push(treesCsvBlob_(proj, cru));
   const shp = shapefileBlobs_(data, tag);
-  if (shp) attachments.push(Utilities.zip(shp, "Shapefile_" + tag + crsFileTag_(data.crs) + "_" + stamp + ".zip"));
+  if (shp) attachments.push(Utilities.zip(shp, zipName_("StreetTrees", tag, data.crs, stamp)));   // v175/v176
 
   /* THE PROTECTION ZONES AND THE CANOPY, DRAWN. Both radii were already in the
      point layer, but as numbers a technician had to buffer by hand once per job,
      getting the units right each time. A drawn zone can be intersected with a
      grading limit or a building envelope, which is the whole point of having one. */
   const tpzShp = bufferShapeBlobs_(data, tag, "tpz");
-  if (tpzShp) attachments.push(Utilities.zip(tpzShp, "TreeProtectionZones_" + tag + crsFileTag_(data.crs) + "_" + stamp + ".zip"));
+  if (tpzShp) attachments.push(Utilities.zip(tpzShp, zipName_("TPZ", tag, data.crs, stamp)));
   const canShp = bufferShapeBlobs_(data, tag, "canopy");
-  if (canShp) attachments.push(Utilities.zip(canShp, "Canopy_" + tag + crsFileTag_(data.crs) + "_" + stamp + ".zip"));
+  if (canShp) attachments.push(Utilities.zip(canShp, zipName_("Canopy", tag, data.crs, stamp)));
 
   attachments.push(geojsonBlob_(data, tag));
   attachments.push(attachTableBlob_(data, tag));
@@ -6814,7 +7397,7 @@ function buildAndSendPackage_(toEmail, withPhotos, project, cruiser) {
   const featGj = featGeoJsonBlob_(proj, tag);
   if (featGj) attachments.push(featGj);
   const featShp = featShapefileBlobs_(proj, tag, data.crs);
-  if (featShp) attachments.push(Utilities.zip(featShp, "FencesAndPlantings_" + tag + "_" + stamp + ".zip"));
+  if (featShp) attachments.push(Utilities.zip(featShp, zipName_("ProtectionWorks", tag, data.crs, stamp)));
 
   let photoNote = "Photos were not included in this run.";
   let zips = [];
@@ -6844,10 +7427,12 @@ function buildAndSendPackage_(toEmail, withPhotos, project, cruiser) {
         "     caption and the table row stop agreeing. Renumber the project before\n" +
         "     issuing it.\n"
       : "",
-    rpt ? "  · REPORT TABLE (.xlsx) — the eighteen columns of the Arborist Report's\n" +
-          "    inventory table, in report order, under their report names, formatted\n" +
-          "    for the document. Sorted by tree number. The Page column is left blank\n" +
-          "    in yellow for pagination."
+    rpt ? "  · REPORT TABLE (.xlsx) — the Arborist Report's inventory table, in\n" +
+          "    report order, under their report names, formatted for the document.\n" +
+          "    Sorted by tree number. TPP Page appears once the plan has been assembled\n" +
+          "    (the plan sheet each tree is on); before that it is left off. A\n" +
+          "    VALUATION worksheet shows how every tree value\n" +
+          "    was worked out, with the totals the report quotes."
         : "  · no report table could be built for this selection",
     (proj || cru) ? "  · ALL DATA (.xlsx) — every column the Sheet holds, in Sheet order, this\n" +
                     "    selection only. This is the database, not the report table: it has\n" +
@@ -6882,9 +7467,11 @@ function buildAndSendPackage_(toEmail, withPhotos, project, cruiser) {
         "  reproject them — see the grey block under the last row, and the note on the X heading.\n" +
         "  The Sheet's \"Read me — coordinates\" tab says the same thing for every project."),
     (featGj || featShp)
-      ? "  · the tree protection fences and proposed plantings, as GeoJSON and as\n" +
-        "    shapefiles (Fences is a polyline, Plantings a point — a shapefile holds\n" +
-        "    one geometry type, so they cannot share a file)"
+      ? "  · the tree protection works and proposed plantings, as GeoJSON and as\n" +
+        "    shapefiles, a layer each: the protection fence, root-sensitive excavation,\n" +
+        "    root zone compaction protection (and any other type drawn); a line drawn\n" +
+        "    back to its start is an area, in a polygon layer of the same name ending\n" +
+        "    _areas; plantings are points"
       : "  · no fences or plantings recorded for this selection", "",
     photoNote, "",
     "Photo file names match the PHOTOS column, and PHOTO_LINKS holds the Drive link",
@@ -6892,7 +7479,7 @@ function buildAndSendPackage_(toEmail, withPhotos, project, cruiser) {
   ].join("\n");
 
   MailApp.sendEmail({ to: to,
-    subject: "Street tree inventory export — " + (proj || "all projects") + (cru ? " — " + cru : "") + " — " + stamp,
+    subject: "Street tree export — " + (proj || "all projects") + (cru ? " — " + cru : "") + " — " + stamp,   // v176: shorter
     body: body, attachments: attachments });
   return { ok: true, trees: data.rows.length, zips: zips.length, to: to, project: proj, cruiser: cru };
 }
@@ -7189,7 +7776,7 @@ function doGet(e) {
                                                  name: gate.user ? gate.user.name : "", build: GS_BUILD,
                                                  role: gate.user ? gate.user.role || "" : "",
                                                  access: paSummary_(gate.user) });
-    if (p.action === "logout")     return out(authLogout_(p.token));
+    if (p.action === "logout")     return out(authLogout_(p.old || p.token));
     if (p.action === "species") return out({ ok: true, species: listSpecies_(),
                                              itree: itreeMap_(), botanical: botanicalMap_() });
     if (p.action === "history") return out({ ok: true, history: historyFor_(p.tree || "") });
@@ -7203,7 +7790,7 @@ function doGet(e) {
        tidyPending_ for why they are not single long calls. */
     if (p.action === "tidystatus") {
       const st = tidyPending_(p.project, p.cruiser);
-      return out({ ok: true, pending: st.todo.length, hasKey: !!geminiKey_(),
+      return out({ ok: true, pending: st.todo.length, edits: st.edits || 0, hasKey: !!geminiKey_(),
                    model: geminiModel_(), noRawCol: !!st.noRawCol });
     }
     /* v164: maintenance that edits trees runs on one project this person can see;
@@ -7262,18 +7849,23 @@ function doGet(e) {
       catch (e) { return out({ ok: false, error: String(e).slice(0, 160) }); }
     }
 
+    if (p.action === "receipt")    return out(syncReceipts_(p.r));
+    if (p.action === "photohave")  return out(photoHave_(p.names));
+
     // Just the TREE_IDs. The app posts in no-cors mode and cannot read the reply, so
     // this is the only way it can prove a tree really landed rather than assuming it.
     if (p.action === "ids") {
       const sh = ensureTreeSheet_();
-      if (sh.getLastRow() < 2) return out({ ok: true, ids: [] });
+      if (sh.getLastRow() < 2) return out({ ok: true, ids: [], deleted: deletedIds_({}) });
       const cols = sheetCols_(), iP = cols.indexOf("PROJECT");
       const only = String(p.project || "").trim().toLowerCase();
       const rows = sh.getRange(2, 1, sh.getLastRow() - 1, cols.length).getValues();
       const ids = rows.filter(r => !only || (iP >= 0 && String(r[iP] || "").trim().toLowerCase() === only))
                       .filter(r => paCan_(iP >= 0 ? r[iP] : ""))
                       .map(r => String(r[0] || "").trim()).filter(Boolean);
-      return out({ ok: true, ids: ids, count: ids.length });
+      const live = {};
+      rows.forEach(r => { live[String(r[0] || "").trim()] = 1; });
+      return out({ ok: true, ids: ids, count: ids.length, deleted: deletedIds_(live) });
     }
 
     // filename -> Drive URL, read straight from the Photos index (no Drive calls, so
@@ -7331,7 +7923,7 @@ function doGet(e) {
        `service`, and keep `build` here so the version shows even on this path. */
     return out({ ok: true, service: "street-tree-inventory", build: GS_BUILD,
                  unknownAction: String(p.action || ""),
-                 actions: ["species", "users", "projects", "domains", "trees", "ids",
+                 actions: ["species", "users", "projects", "domains", "trees", "ids", "receipt", "photohave",
                            "photolinks", "photo", "photocheck", "version", "stats",
                            "bundle", "idmarks", "layerlist", "layerget", "pflist", "pfget",
                            "detaillist", "detailget"] });
@@ -8164,10 +8756,14 @@ function authUserForToken_(token) {
   try { const hit = cache.get(ck); if (hit) return JSON.parse(hit); } catch (e) {}
   const sh = ensureSessionsSheet_();
   if (sh.getLastRow() < 2) return null;
-  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues();
+  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues();
   for (let r = 0; r < vals.length; r++) {
     if (String(vals[r][0] || "") !== t) continue;
     const name = String(vals[r][1] || "").trim();
+    /* v178: unused for 90 days, it has ended. The row is left for the next sign-in to
+       clear; taking it out here could shift the row another request is about to write. */
+    const last = new Date(vals[r][4] || vals[r][3] || 0).getTime();
+    if (last > 0 && Date.now() - last > AUTH_IDLE_DAYS * 86400000) return null;
     const u = authFindUser_(name);
     if (!u || !authIsActive_(u.vals)) return null;
     const out = { name: u.vals[0], email: String(u.vals[1] || ""), device: String(vals[r][2] || ""),
@@ -8200,7 +8796,24 @@ function authForgetTokens_(name) {
 }
 
 /* ---- sign in / out ------------------------------------------------------- */
+/* v178: one attempt at a time. Twenty guesses sent together used to all read "no wrong
+   tries yet" and all be answered. */
 function authLogin_(name, pin, device, app) {
+  const lock = LockService.getScriptLock();
+  let held = false;
+  try { held = lock.tryLock(25000); } catch (e) {}
+  if (!held) return { ok: false, error: "busy", required: authRequired_() };
+  try { return authLoginNow_(name, pin, device, app); }
+  finally { try { SpreadsheetApp.flush(); } catch (e) {} try { lock.releaseLock(); } catch (e) {} }
+}
+/* How many locks in a row, per name. A month without one starts the count again. */
+function authLocks_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("AUTH_LOCKS") || "{}") || {}; } catch (e) { return {}; } }
+function authLocksSet_(name, n) {
+  const all = authLocks_(), k = String(name || "").trim().toLowerCase();
+  if (n) all[k] = [n, Date.now()]; else { if (!(k in all)) return; delete all[k]; }
+  try { PropertiesService.getScriptProperties().setProperty("AUTH_LOCKS", JSON.stringify(all)); } catch (e) {}
+}
+function authLoginNow_(name, pin, device, app) {
   const nm = String(name || "").trim(), pn = String(pin || "").trim(), dv = String(device || "").slice(0, 40);
   const refused = { ok: false, error: "refused", required: authRequired_() };
   if (!nm || !/^\d{4,8}$/.test(pn)) { accessLog_(nm, "refused", dv, "no name or pin"); return refused; }
@@ -8219,10 +8832,14 @@ function authLogin_(name, pin, device, app) {
   if (authHash_(pn, salt) !== hash) {
     const tries = (Number(v[AU_TRIES - 1]) || 0) + 1;
     if (tries >= AUTH_MAX_TRIES) {
-      const until = new Date(Date.now() + AUTH_LOCK_MIN * 60000);
+      const was = authLocks_()[String(v[0]).trim().toLowerCase()];
+      const inRow = was && Date.now() - was[1] < 30 * 86400000 ? was[0] : 0;
+      const mins = AUTH_LOCK_STEPS[Math.min(inRow, AUTH_LOCK_STEPS.length - 1)];
+      authLocksSet_(v[0], inRow + 1);
+      const until = new Date(Date.now() + mins * 60000);
       u.sh.getRange(u.row, AU_TRIES, 1, 2).setValues([[0, until]]);
-      accessLog_(nm, "locked", dv, AUTH_MAX_TRIES + " wrong PINs");
-      return { ok: false, error: "locked", until: until.toISOString(), minutes: AUTH_LOCK_MIN };
+      accessLog_(nm, "locked", dv, AUTH_MAX_TRIES + " wrong PINs, " + mins + " min");
+      return { ok: false, error: "locked", until: until.toISOString(), minutes: mins };
     }
     u.sh.getRange(u.row, AU_TRIES).setValue(tries);
     accessLog_(nm, "refused", dv, "wrong PIN (" + tries + ")");
@@ -8230,13 +8847,29 @@ function authLogin_(name, pin, device, app) {
   }
   // Right PIN: clear the counter and the lock, issue the token, note the device.
   u.sh.getRange(u.row, AU_TRIES, 1, 2).setValues([[0, ""]]);
+  authLocksSet_(v[0], 0);
+  authClearIdle_();
   u.sh.getRange(u.row, 5).setValue(new Date());
   if (dv) u.sh.getRange(u.row, 3).setValue(dv.toUpperCase().slice(0, 1));
   const token = authNewToken_();
   ensureSessionsSheet_().appendRow([token, v[0], dv, new Date(), new Date(), String(app || "")]);
   accessLog_(nm, "signed in", dv, String(app || ""));
+  const me = { name: String(v[0]), role: paRoleOf_(v) };
+  ACC_ = accessFor_(me);               // the app is told what this person may see with the answer
   return { ok: true, token: token, name: String(v[0]), email: String(v[1] || ""), required: authRequired_(),
-           role: paRoleOf_(v) };
+           role: paRoleOf_(v), access: paSummary_(me) };
+}
+/* Sign-ins past their 90 days come off the tab. Under the login lock. */
+function authClearIdle_() {
+  try {
+    const sh = ensureSessionsSheet_();
+    if (sh.getLastRow() < 2) return;
+    const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues();
+    for (let r = vals.length - 1; r >= 0; r--) {
+      const last = new Date(vals[r][4] || vals[r][3] || 0).getTime();
+      if (last > 0 && Date.now() - last > AUTH_IDLE_DAYS * 86400000) { accessLog_(vals[r][1], "sign-in lapsed", vals[r][2], AUTH_IDLE_DAYS + " days unused"); sh.deleteRow(r + 2); }
+    }
+  } catch (e) {}
 }
 
 function authLogout_(token) {
@@ -8260,6 +8893,7 @@ function authSetPin_(u, pin) {
   const salt = authNewSalt_();
   u.sh.getRange(u.row, AU_HASH, 1, 6).setValues([[authHash_(pin, salt), salt, 0, "", "yes", pin]]);
   u.sh.getRange(u.row, AU_HANDOUT).setNumberFormat("@").setValue(pin);
+  try { authLocksSet_(u.sh.getRange(u.row, 1).getValue(), 0); } catch (e) {}   // v178: a new PIN starts the count again
 }
 
 function authSetupPinsMenu_() {
