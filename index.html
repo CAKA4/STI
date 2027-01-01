@@ -33,7 +33,8 @@
   /* Stops a stray pinch scaling the interface. The map does its own pinch zoom
      through Leaflet, which uses touch events rather than the page zoom. */
   html{ -webkit-text-size-adjust:100%; touch-action:manipulation }
-  .appbar, .map-rail, .bottombar, .statusline, .legend, .repobar, .undobar{ touch-action:manipulation }
+  .appbar, .map-rail, .bottombar, .statusline, .legend, .repobar, .undobar, .qbar,
+  .sheet button, .rpanel button, .full button, .sheet label, .sheet select, .sheet summary{ touch-action:manipulation }
   html,body{margin:0;padding:0;height:100%;overflow:hidden}
   /* v219: iOS 26 bug (WebKit 301108). In a home-screen app with the translucent status
      bar and viewport-fit=cover, the page comes up SHORTER than the screen by the status
@@ -726,6 +727,14 @@
             transform:translate(-50%,-50%); width:max-content !important; height:auto !important;
             box-shadow:0 1px 4px rgba(0,0,0,.35) }
 
+  .askbox{ display:none; position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.6); align-items:center; justify-content:center; padding:20px }
+  .askbox.show{ display:flex }
+  .askin{ background:#fff; color:#16271a; border-radius:16px; padding:20px; width:100%; max-width:380px; box-shadow:0 10px 40px rgba(0,0,0,.5) }
+  .askin h3{ margin:0 0 8px; font-size:20px; line-height:1.25 }
+  .askin p{ margin:0 0 16px; font-size:16px; line-height:1.45 }
+  .askin button{ display:block; width:100%; min-height:52px; margin-top:10px; border-radius:12px; font:700 17px/1.2 var(--sans); touch-action:manipulation }
+  .askin .keep{ background:#1f7a43; color:#fff; border:2px solid #1f7a43 }
+  .askin .drop{ background:#fff; color:#a3261d; border:2px solid #d9a5a0 }
   .undobar{ display:none; position:fixed; left:12px; right:12px; bottom:calc(78px + env(safe-area-inset-bottom));
     z-index:1900; background:#2a2320; border:1px solid #6d5535; border-radius:11px; padding:11px 13px;
     align-items:center; gap:10px; box-shadow:0 4px 18px rgba(0,0,0,.55) }
@@ -745,6 +754,11 @@
   .leaflet-control-scale-line{ background:rgba(10,20,14,.72) !important; color:#fff !important;
     border:1.5px solid rgba(255,255,255,.85) !important; border-top:none !important;
     font:600 11px/1.5 var(--mono) !important; padding:1px 6px !important; text-shadow:0 0 3px #000 }
+  /* v308: the pop-up's close button is big enough for a thumb, and the buttons down the
+     right of a phone's map step aside while a pop-up is open so they cannot cover it. */
+  .leaflet-container a.leaflet-popup-close-button{ width:42px; height:42px; font:700 26px/40px var(--sans); color:#33483a; z-index:2 }
+  .tpop b.id{ padding-right:34px }
+  @media (max-width:700px){ body.popopen .map-rail{ visibility:hidden } }
   .leaflet-popup-content{ margin:9px 11px; font-family:var(--mono); font-size:12px; color:#16271a; min-width:190px }
   .tpop b.id{ font-size:13px; display:block; margin-bottom:3px }
   .tpop .sp{ font-family:var(--sans); font-size:13.5px; font-weight:600; margin-bottom:5px; display:block }
@@ -1456,7 +1470,7 @@
 
     <div class="btnrow">
       <button class="primary" onclick="saveTree()">Save tree</button>
-      <button onclick="closeSheet()">Cancel</button>
+      <button onclick="cancelTree()">Cancel</button>
     </div>
     <details class="tmore"><summary>⋯ More</summary>
       <div class="btnrow"><button class="danger" onclick="deleteTree()">Delete this tree</button></div>
@@ -1762,14 +1776,16 @@
   <div class="sheet-inner">
     <div class="grab"></div>
     <h2>Sign in</h2>
-    <div class="hint" id="loginHint">The Sheet asks who you are before it sends or receives anything. Pick your name and enter the 4-digit PIN the owner gave you.</div>
-    <div class="fld">
+    <div class="hint" id="loginHint">Enter your name and the 4-digit PIN the owner gave you.</div>
+    <div class="fld" id="loginPickRow">
       <label>Your name</label>
       <select id="loginName" onchange="loginNamePick()"></select>
     </div>
     <div class="fld" id="loginOtherRow" style="display:none">
-      <label>Name, exactly as the owner has it</label>
-      <input id="loginOther" type="text" autocomplete="username" placeholder="Type your name">
+      <label>Your first and last name</label>
+      <input id="loginOther" type="text" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="done"
+             placeholder="For example: Sam Field" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();if(pin.length===4)loginSubmit();}">
+      <div class="mini">Type your full name, the way the owner has it on the crew list.</div>
     </div>
     <div class="pinbox" id="pinDots"><i></i><i></i><i></i><i></i></div>
     <div class="keypad">
@@ -2628,7 +2644,7 @@
     <h2>Assemble the document</h2>
     <div class="hint">Tick what goes in, order it with the arrows, and the contents page is built from the real page numbers.</div>
 
-    <div class="fld"><label>Document title</label><input id="docTitle" type="text" placeholder="1 Cynthia Crescent, Richmond Hill"></div>
+    <div class="fld"><label>Document title</label><input id="docTitle" type="text" placeholder="100 Example Street, Anytown"></div>
     <div class="row2">
       <div class="fld"><label>Sheet prefix</label><input id="docPrefix" type="text" value="TPP"></div>
       <div class="fld"><label>Value column</label>
@@ -2728,13 +2744,13 @@
     <div class="hint">Typed once and kept on this phone. Only the top two boxes normally change between jobs — the rest carry forward to the next plan.</div>
 
     <div class="fld"><label>Prepared for — client block</label>
-      <textarea id="tpp_preparedFor" rows="4" placeholder="LAND SERVICES GROUP&#10;Contact: Amin Sarang&#10;Email: amin@landservicesgroup.ca&#10;Phone: 647-528-7711"></textarea></div>
+      <textarea id="tpp_preparedFor" rows="4" placeholder="CLIENT COMPANY NAME&#10;Contact: First Last&#10;Email: name@example.com&#10;Phone: 555-555-0100"></textarea></div>
 
     <div class="fld"><label>Title block</label>
-      <textarea id="tpp_title" rows="4" placeholder="TREE INVENTORY,&#10;PRESERVATION,&#10;&amp; LANDSCAPING PLAN&#10;1 CYNTHIA CRESCENT&#10;CITY OF RICHMOND HILL"></textarea></div>
+      <textarea id="tpp_title" rows="4" placeholder="TREE INVENTORY,&#10;PRESERVATION,&#10;&amp; LANDSCAPING PLAN&#10;100 EXAMPLE STREET&#10;TOWN OF ANYTOWN"></textarea></div>
 
     <div class="fld"><label>Base data credits</label>
-      <textarea id="tpp_credits" rows="3" placeholder="Aerial photo: 2023 York Region. Site Plan provided by Land Services Group. Grading &amp; Servicing Plan by SitePlantech Inc."></textarea></div>
+      <textarea id="tpp_credits" rows="3" placeholder="Aerial photo: 2023 York Region. Site Plan provided by (company). Grading &amp; Servicing Plan by (company)."></textarea></div>
 
     <div class="fld"><label>Prepared by</label>
       <textarea id="tpp_preparedBy" rows="3"></textarea></div>
@@ -2959,7 +2975,7 @@
     </div>
     <div class="fld">
       <label>Site, as it should read on the title page</label>
-      <input id="sbSite" type="text" placeholder="1 Cynthia Crescent, Richmond Hill, Ontario" oninput="schedBPreview()">
+      <input id="sbSite" type="text" placeholder="100 Example Street, Anytown, Ontario" oninput="schedBPreview()">
     </div>
 
     <div class="fld" style="margin-top:14px">
@@ -3565,6 +3581,14 @@
 </div>
 <div class="undobar" id="clashBar" style="bottom:calc(140px + env(safe-area-inset-bottom))"><span class="msg" id="clashMsg"></span><button onclick="showClash()">See</button></div>
 <div class="undobar" id="undoBar"><span class="msg" id="undoMsg"></span><button onclick="undoDelete()">Undo</button></div>
+<div class="askbox" id="askBox" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askText">
+  <div class="askin">
+    <h3 id="askTitle"></h3>
+    <p id="askText"></p>
+    <button type="button" class="keep" id="askKeep" onclick="askClose(false)">Keep working</button>
+    <button type="button" class="drop" id="askDrop" onclick="askClose(true)">Throw it away</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -3577,7 +3601,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2027-01-01 · v307";
+const APP_BUILD  = "2027-01-01 · v308";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -3775,12 +3799,14 @@ function loginNames(){
   sel.innerHTML = `<option value="">— choose your name —</option>` +
     names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("") +
     `<option value="__other__">My name is not here…</option>`;
-  sel.value = cur && names.indexOf(cur) >= 0 ? cur : "";
+  /* v308: a new phone knows no names yet, so there is nothing to pick from: one box to type in */
+  $("loginPickRow").style.display = names.length ? "" : "none";
+  sel.value = !names.length ? "__other__" : cur && names.indexOf(cur) >= 0 ? cur : "";
   loginNamePick();
 }
 function loginNamePick(){
   $("loginOtherRow").style.display = $("loginName").value === "__other__" ? "block" : "none";
-  if($("loginName").value === "__other__") setTimeout(()=>$("loginOther").focus(), 60);
+  if($("loginName").value === "__other__" && $("loginPickRow").style.display !== "none") setTimeout(()=>$("loginOther").focus(), 60);
 }
 function openLogin(msg){
   if(awayNow) return;
@@ -3800,9 +3826,10 @@ function loginLater(){
 function loginSubmit(){
   if(loginBusy) return;
   let name = $("loginName").value;
+  const typed = name === "__other__";
   if(name === "__other__") name = $("loginOther").value;
   name = String(name || "").trim();
-  if(!name){ $("loginMsg").textContent = "Choose your name first."; return; }
+  if(!name){ $("loginMsg").textContent = $("loginName").value === "__other__" ? "Type your first and last name first." : "Choose your name first."; return; }
   if(pin.length !== 4){ $("loginMsg").textContent = "Enter your 4-digit PIN."; return; }
   if(isOffline()){ $("loginMsg").textContent = "No connection. Signing in needs one."; applyLock(); return; }
   loginBusy = true; $("loginGo").disabled = true; $("loginMsg").textContent = "Checking…";
@@ -3825,6 +3852,7 @@ function loginSubmit(){
       $("loginMsg").textContent = "";
       refreshSignedRow(); sendByes();
       toast("Signed in as " + auth.name);
+      afterSignIn();
       setTimeout(()=>syncEverything({ loud:false }), 400);
       return;
     }
@@ -3836,6 +3864,7 @@ function loginSubmit(){
     else if(e === "inactive") $("loginMsg").textContent = "This name has been switched off — ask the owner.";
     else if(e === "refused")  $("loginMsg").textContent = r.triesLeft != null
                                 ? `Wrong name or PIN — ${r.triesLeft} tr${r.triesLeft === 1 ? "y" : "ies"} left before it locks.`
+                                : typed ? "That name and PIN do not go together. Check that you typed your first and last name, and try the PIN again."
                                 : "Wrong name or PIN.";
     else                      $("loginMsg").textContent = "The Sheet refused: " + (e || "unknown");
   }, 30000);
@@ -4642,6 +4671,10 @@ async function initMap(){
                  catch(e){ setStatus("Map needs a connection the first time"); return; } }
   fmap = L.map("fmap",{zoomControl:false,attributionControl:false,preferCanvas:true}).setView([44.00,-79.46],16);
   setBase(0);
+  /* v308: a pop-up is moved clear of the top bar and, on a wide screen, of the map buttons */
+  L.Popup.mergeOptions({ autoPanPaddingTopLeft:[16, 76], autoPanPaddingBottomRight:[window.innerWidth > 700 ? 84 : 16, 24] });
+  fmap.on("popupopen",  () => document.body.classList.add("popopen"));
+  fmap.on("popupclose", () => document.body.classList.remove("popopen"));
   L.control.zoom({position:"bottomright"}).addTo(fmap);
   watchRail();
   watchRailState();
@@ -5570,6 +5603,14 @@ function labelPointOf(f){
 }
 
 /* ---------- crosshair placement ---------- */
+function stopPlace(){
+  placeMode = false;
+  $("crosshair").style.display = "none";
+  $("btnPlace").classList.remove("on");
+  $("btnPlace").textContent = "✛ Place";
+  $("btnPlace").onclick = togglePlace;
+  setStatus(`${trees.length} trees on device`);
+}
 function togglePlace(){
   if(!placeMode && measureOn()) endMeasure();
   placeMode=!placeMode;
@@ -11436,7 +11477,7 @@ function applyAccess(a){
   let renamed = 0;
   access.renames.forEach(r => { if(Array.isArray(r) && r.length >= 2) renamed += relabelLocal(r[0], r[1]) ? 1 : 0; });
   let dropped = 0, held = 0, freed = 0;
-  const lost = {};
+  const lost = {}, openT = editIndex != null ? trees[editIndex] : null, repoT = repoIdx != null ? trees[repoIdx] : null;
   for(let i = trees.length - 1; i >= 0; i--){
     const t = trees[i], p = projectOf(t);
     if(!noAccess(p)){ if(t._noaccess){ delete t._noaccess; freed++; } continue; }
@@ -11444,6 +11485,9 @@ function applyAccess(a){
     if(t._sent){ trees.splice(i, 1); dropped++; }
     else { if(!t._noaccess){ t._noaccess = true; } held++; }
   }
+  /* v308: the form can now be open while this runs, and it points at a place in the list */
+  if(openT && trees.indexOf(openT) >= 0) editIndex = trees.indexOf(openT);
+  if(repoT && trees.indexOf(repoT) >= 0) repoIdx = trees.indexOf(repoT);
   /* sent notes and fences of those projects go too; unsent ones stay for the owner to sort out */
   try{ for(let i = annots.length - 1; i >= 0; i--) if(annots[i] && annots[i]._sent && noAccess(annots[i].project)){ annots.splice(i, 1); dropped += 0; } }catch(e){}
   try{ for(let i = feats.length - 1; i >= 0; i--) if(feats[i] && feats[i]._sent && noAccess(feats[i].project)) feats.splice(i, 1); }catch(e){}
@@ -12776,6 +12820,8 @@ function wireChangeTracking(){
     el.addEventListener("input",  scheduleDraft);
     el.addEventListener("change", scheduleDraft);
   });
+  /* v308: typed anywhere on the form, the address included, is work to ask about */
+  ["input","change"].forEach(ev => $("treeSheet").addEventListener(ev, ()=>{ treeTouched = true; }));
 }
 function markSpeciesChanged(){
   pendingFields._species = false;
@@ -13092,11 +13138,71 @@ function openTree(i){
   // it is on screen while you work, rather than waiting for the Sheet to fill it after
   // sync - the address is how you confirm you are standing at the right tree.
   if(!String(t.ADDRESS||"").trim() && num(t.LAT)!=null) queueGeocode(i);
+  markTreeBase();
   $("treeSheet").classList.add("show");
   // Always start at the top: the sheet keeps its scroll position between trees,
   // which on a new tree would drop you into the middle of the form.
   const inner = $("treeSheet").querySelector(".sheet-inner");
   if(inner) inner.scrollTop = 0;
+}
+
+/* v308: HAS ANYTHING BEEN ENTERED? Compared with the form as it opened, leaving out what
+   the app fills in by itself (the address and what is looked up with it). */
+let treeBase = null;
+const AUTO_FILLED = { fADDRESS:1, fSTREET:1, fPARK:1, fLAT:1, fLON:1 };
+let treeTouched = false;
+function treeNow(){
+  const f = {};
+  draftIds().forEach(id=>{ const el=$(id); if(el && !AUTO_FILLED[id]) f[id] = String(el.value == null ? "" : el.value); });
+  const t = trees[editIndex] || {};
+  return JSON.stringify([f, $("spVal").textContent, t._draftHealth || "", currentPhotos.join(";")]);
+}
+function markTreeBase(){
+  const t = trees[editIndex] || {};
+  treeTouched = false;
+  treeBase = { form:treeNow(), pos:{} };
+  ["LAT","LON","SOURCE","ACCURACY","ADDRESS","STREET","PARK","_addrAuto","_addrSrc","ADDR_DIST"].forEach(k=>treeBase.pos[k] = t[k]);
+}
+function treeMoved(){
+  const t = trees[editIndex];
+  return !!(treeBase && t && (t.LAT !== treeBase.pos.LAT || t.LON !== treeBase.pos.LON));
+}
+function treeDirty(){
+  if(editIndex == null || !treeBase) return false;
+  return treeTouched || treeMoved() || treeNow() !== treeBase.form;
+}
+/* Cancel asks first when there is work to lose, and only then. */
+function cancelTree(){
+  if(!treeDirty()){ closeSheet(); return; }
+  const isNew = !!(trees[editIndex] || {})._new;
+  keepOpenTree();
+  askBox({ title: isNew ? "This tree is not saved" : "Your changes are not saved",
+           text: isNew ? "If you throw it away, everything you entered for this tree is gone."
+                       : "If you throw them away, the tree goes back to how it was before you opened it.",
+           keep:"Keep working", drop: isNew ? "Throw this tree away" : "Throw my changes away",
+           onDrop:()=>{
+             /* moving the pin writes to the tree at once, so it is put back here */
+             if(!isNew && treeMoved()){
+               const t = trees[editIndex], p = treeBase.pos;
+               Object.keys(p).forEach(k=>{ if(p[k] === undefined) delete t[k]; else t[k] = p[k]; });
+               persistTrees(); renderPins();
+             }
+             closeSheet();
+           } });
+}
+/* One question, two big buttons that say what they do. */
+let askDrop = null;
+function askBox(o){
+  $("askTitle").textContent = o.title; $("askText").textContent = o.text || "";
+  $("askKeep").textContent = o.keep; $("askDrop").textContent = o.drop;
+  askDrop = o.onDrop || null;
+  $("askBox").classList.add("show");
+  try{ $("askKeep").focus(); }catch(e){}
+}
+function askClose(drop){
+  const f = askDrop; askDrop = null;
+  $("askBox").classList.remove("show");
+  if(drop && f) f();
 }
 
 function closeSheet(){
@@ -13197,6 +13303,7 @@ function restoreDraft(d){
   renderThumbs();
   refreshCrown(); refreshTPZ(); refreshRisk();
   if(typeof refreshTPPLine === "function") refreshTPPLine();
+  treeTouched = true;
   toast("Put back where you left off — check it, then save");
 }
 
@@ -14494,7 +14601,7 @@ async function settleOut(list){
    itself failed. ALWAYS called through inLine. */
 async function sendPart(list){
   await settleOut(list);
-  list = list.filter(t => !t._sent && !t._noaccess && trees.indexOf(t) >= 0);
+  list = list.filter(t => !t._sent && !t._noaccess && !t._new && trees.indexOf(t) >= 0);   // v308: _new = still on the form, not saved
   if(!list.length) return 0;
   const rid = newRid(), rows = list.map(outTree);
   list.forEach((t, i) => { const p = payload(t); sentCopy.set(t, p); t._out = { r:rid, s:rowSig(p) }; });
@@ -14757,14 +14864,14 @@ async function syncEverything(opts){
     // 5 — send what is genuinely queued
     /* v307: with no list from the Sheet, a tree that went up before and has not changed since
        waits for the next sync: it may be one that was deleted. */
-    const queue = trees.filter(t=>!t._sent && !t._noaccess &&
+    const queue = trees.filter(t=>!t._sent && !t._noaccess && !t._new &&
       (have ? !goneCopy(t, have) : !(t._sig && t._sig === treeSig(t))));
     const sent = await sendTreeChunks(queue, (d, n)=>{
       if(n > 100) setStatus(`Sending ${d} of ${n}…`);
     });
 
     // 6 — confirm, and say one plain thing
-    let left = trees.filter(t=>!t._sent && !t._noaccess).length;
+    let left = trees.filter(t=>!t._sent && !t._noaccess && !t._new).length;
     afterRefusals();
     if(sent && sheetOld){                 // a Sheet with receipts has already said
       await new Promise(r=>setTimeout(r, 6000));
@@ -14773,7 +14880,7 @@ async function syncEverything(opts){
         let miss = 0;
         trees.forEach(t=>{ if(t._sent && !after[String(t.TREE_ID||"").trim()]){ t._sent = false; miss++; } });
         if(miss) persistTrees();
-        left = trees.filter(t=>!t._sent && !t._noaccess).length;
+        left = trees.filter(t=>!t._sent && !t._noaccess && !t._new).length;
       }
     }
     renderPins(); netDot(); updateSubLine();
@@ -15245,7 +15352,7 @@ function cmpDiffRow(d, name){
    said unless there is something to say, because a crew member being told "all
    synced" every four minutes learns to ignore the one message that matters. */
 function syncPending(){
-  return trees.filter(t=>!t._sent && !t._noaccess).length +
+  return trees.filter(t=>!t._sent && !t._noaccess && !t._new).length +
          (typeof treeDeletes !== "undefined" ? treeDeletes.length : 0) +
          (typeof feats !== "undefined" ? feats.filter(f=>!f._sent).length : 0) +
          (typeof featDeletes !== "undefined" ? featDeletes.length : 0) +
@@ -22052,7 +22159,7 @@ function reportTrees(){
     const shown = dup.slice(0,10).join(", ") + (dup.length>10 ? ", …" : "");
     alert(`${dup.length} tree number(s) are used by more than one tree in this project:\n\n${shown}\n\n` +
       `The table, the tags and the photograph captions will not agree until this is sorted out.\n\n` +
-      `Menu → Renumber this project renumbers every tree 1 to ${list.length} north to south.`);
+      `Menu → Settings & help → Renumber what is showing renumbers every tree 1 to ${list.length} north to south.`);
   }
   const missing = list.filter(t=>!(parseInt(t.TREE_NO,10)>0));
   if(missing.length && confirm(
@@ -29696,6 +29803,7 @@ function railProjectsHtml(){
     : rpItem("＋", "New project", "projAdding=true;renderRail();setTimeout(function(){var e=$('newProjName');if(e)e.focus();},60)",
              "Give it a name and start recording into it");
   projList = projectNames();
+  if(!projList.length && projWait) h += `<div class="rp-sec">Switch to a project</div><div class="rp-note" role="status">Looking for your projects…</div>`;
   if(!projList.length) return h;          /* a first project to name, and nothing else to read */
   h += `<div class="rp-sec">Switch to a project</div>`;
   projList.forEach((n, i) => {
@@ -29717,10 +29825,32 @@ function railProjectsHtml(){
   else if(renameable().length) h += rpItem("✎", "Rename a project…", "closeRail();openRename()", "Projects you started");
   return h;
 }
+/* v308: THE FIRST SIGN-IN. Everything the crew shares was asked for when the app opened,
+   before anybody had signed in, so the Sheet refused it and a new phone showed no
+   projects until the app was closed and opened again. Asked for again here, and the
+   project list opens by itself when nobody has chosen one yet. */
+let projWait = false;
+function askProjects(){
+  if(projWait || !connected || isOffline() || (auth.required && !auth.token)) return;
+  projWait = true;
+  fetchProjects(() => {
+    projWait = false;
+    const typed = $("newProjName") && $("newProjName").value.trim();
+    if(projectNames().length && !typed) projAdding = false;
+    else if(!projectNames().length) projAdding = true;
+    if(railOpen === "projects" && !typed) renderRail();
+  });
+}
+function afterSignIn(){
+  [fetchUsers, fetchDomains, fetchSpecies, fetchFeats, fetchAnnots, fetchRisk].forEach(f => { try{ f(); }catch(e){} });
+  askProjects();
+  if(!settings.project) setTimeout(() => { if(!settings.project && !sheetTop() && railOpen !== "projects") openProjects(); }, 300);
+}
 function openProjects(){
   try{ closeMenu(); }catch(e){}
   if(railOpen === "projects"){ renderRail(); return; }
-  projAdding = !projectNames().length;          // nothing to switch to: go straight to naming one
+  if(!projectNames().length) askProjects();      // v308: it may only be that nobody has asked since signing in
+  projAdding = !projWait && !projectNames().length;          // nothing to switch to: go straight to naming one
   openRail("projects");
   if(projAdding) setTimeout(() => { const e = $("newProjName"); if(e) e.focus(); }, 120);
 }
@@ -33960,18 +34090,18 @@ try{ guideTrack = (STORE && STORE.getItem("st_guidetrack")) || ""; }catch(e){}
 function guideTrees(){ try{ return visibleTrees(); }catch(e){ return trees || []; } }
 function guideOpenTool(fn){ try{ closeMenu(); }catch(e){} setTimeout(() => { try{ fn(); }catch(e){ toast("That tool could not open: " + e.message, true); } }, 60); }
 function guideShowGroup(k){ openGroup = ""; toggleGroup(k); const g = $("g_" + k); if(g && g.scrollIntoView) try{ g.scrollIntoView({ block:"start", behavior:"smooth" }); }catch(e){} }
-function guideRecordHint(){ guideOpenTool(() => toast("Stand at the tree and tap ＋ Tree here (GPS) — or tap ✛ Place, then tap the tree on the map. Fill in the form and Save.")); }
+function guideRecordHint(){ guideOpenTool(() => toast("Stand at the tree and tap ＋ Tree here (GPS) — or tap ✛ Place, move the map until the cross is on the tree, and tap ✓ Drop here. Fill in the form and tap Save.")); }
 const GUIDE_INV = [
   { t:"Set up the project",
     h:"Give the project a name and put your name in as the cruiser, so every tree you record is filed under this job and credited to you. Tree numbers (the ID prefix and counter) are set here too.",
     s:() => { const st = settings || {}; return (st.project && st.cruiser) ? { ok:1, txt:`${st.project} · ${st.cruiser}` } : { todo:1, txt: st.project ? "Add your name as the cruiser" : "No project name yet" }; },
     go:() => guideOpenTool(openSettings) },
   { t:"Bring in the base map and any existing layers",
-    h:"The aerial photo is already on — 🛰 on the map cycles aerial, street map and topo. Optional: bring in parcels, an old tree layer or a site plan so you can see them in the field (📚 Layers).",
+    h:"The aerial photo is already on. To change it to a street map or topo, tap 🗺 Map at the right of the map. Optional: bring in parcels, an old tree layer or a site plan so you can see them in the field (📚 Layers).",
     s:() => { const n = (refLayers || []).filter(L2 => !L2.cadId).length; return n ? { ok:1, txt:`${n} reference layer${n === 1 ? "" : "s"} loaded` } : { txt:"Optional — aerial only for now" }; },
     go:() => guideOpenTool(openLayers) },
   { t:"Record the trees in the field",
-    h:"Stand at a tree and tap ＋ Tree here (GPS), or tap ✛ Place and then the tree on the map. Fill in species, DBH and condition and add photos with the camera button. Tap any dot later to edit it.",
+    h:"Stand at a tree and tap ＋ Tree here (GPS), or tap ✛ Place, move the map until the cross is on the tree, and tap ✓ Drop here. Fill in species, DBH and condition and add photos with the camera button. Tap any dot later to edit it.",
     s:() => { const n = guideTrees().length; return n ? { ok:1, txt:`${n} tree${n === 1 ? "" : "s"} recorded` } : { todo:1, txt:"No trees yet" }; },
     go:() => guideRecordHint() },
   { t:"Sync to the Sheet",
@@ -33985,7 +34115,7 @@ const GUIDE_INV = [
       return m ? { todo:1, txt:`${m} missing a species or DBH` } : { ok:1, txt:"Every tree has a species and DBH" }; },
     go:() => guideOpenTool(openQuery) },
   { t:"Make the map",
-    h:"Set what the dots show (🎯 Colour trees by), the labels (🏷, hold to change them) and the legend (🎨). Zoom to the area you want on the page, then make the Map PDF — what you see is what prints.",
+    h:"Tap 📚 Layers at the right of the map to set what the dots show (Colour trees by), the labels (Labels, and Label settings) and the legend (Legend settings). Zoom to the area you want on the page, then make the Map PDF — what you see is what prints.",
     s:() => ({ txt:"Set the view, then make the PDF" }),
     go:() => guideOpenTool(exportMapPDF) },
   { t:"Export the table and photos",
@@ -34203,6 +34333,91 @@ function goBack(){
   if(stackFromMenu) openMenu();
 }
 
+/* ================= THE PHONE'S OWN BACK BUTTON (v308) =================== *
+
+   Back on an Android phone, and a swipe from the edge, left the app whatever was open.
+   Now each thing opened over the map counts as one step, and Back closes the last one.
+   On the bare map it still leaves, as it does in any app.
+
+   The browser only understands pages, so one entry is added to its history for each
+   thing open, and taken off again when that thing is closed by its own button. */
+const BACK_BARS = [
+  ["drawBar", () => cancelDraw(), 1], ["peditBar", () => peditCancel(), 1], ["annBar", () => cancelAnnot(), 1],
+  ["gfBar", () => gfBack(), 0], ["waBar", () => waCancel(), 1], ["qdBar", () => qdCancel(), 1],
+  ["cadBar", () => { if(cadNudge) cadNudgeCancel(); else cadBarClose(); }, 0],
+  ["gtBar", () => gtCancel(), 0], ["measBar", () => endMeasure(), 0], ["selBar", () => toggleSelect(), 0],
+  ["repoBar", () => cancelReposition(), 0] ];
+const isShown = id => { const e = $(id); return !!(e && e.classList.contains("show")); };
+function backLevels(){
+  if(document.body.classList.contains("locked")) return 0;
+  let n = 0;
+  ["askBox","lightbox","speciesFull"].forEach(id => { if(isShown(id)) n++; });
+  n += document.querySelectorAll(".sheet.show").length;
+  if(sheetStack.length && stackFromMenu && !isShown("menuSheet")) n++;      // the Menu is waiting underneath
+  if(railOpen) n++;
+  BACK_BARS.forEach(b => { if(isShown(b[0])) n++; });
+  if(isShown("repoBar")) n++;                                               // the tree form is waiting underneath
+  if(placeMode) n++;
+  if(document.body.classList.contains("popopen")) n++;
+  return n;
+}
+/* Closes the one thing in front. */
+function backOne(){
+  if(isShown("askBox")) return askClose(false);
+  if(isShown("lightbox")) return closeLightbox(null, true);
+  if(isShown("speciesFull")) return closeSpecies();
+  const top = sheetTop();
+  if(top && isShown(top)){
+    if(top === "treeSheet") return cancelTree();
+    if(top === "lineSheet") return cancelLineImport();
+    if(top === "loginSheet") return loginLater();
+    if(NO_BACK[top]){ $(top).classList.remove("show"); return; }
+    return goBack();
+  }
+  if(isShown("menuSheet")) return closeMenu();
+  if(railOpen) return closeRail();
+  for(const b of BACK_BARS) if(isShown(b[0])){
+    if(!b[2]) return b[1]();
+    return askBox({ title:"Stop drawing?", text:"What you have drawn so far is not saved.", keep:"Keep drawing", drop:"Stop and throw it away", onDrop:b[1] });
+  }
+  if(placeMode) return stopPlace();
+  if(document.body.classList.contains("popopen") && fmap) fmap.closePopup();
+}
+let backDepth = 0, backMoving = false, backTimer = null;
+const depthOf = st => (st && st.tc) || 0;
+function backSync(){
+  clearTimeout(backTimer);
+  backTimer = setTimeout(() => {
+    if(backMoving) return;
+    const want = backLevels();
+    try{
+      while(backDepth < want) history.pushState({ tc: ++backDepth }, "");
+      if(backDepth > want){
+        backMoving = true;
+        setTimeout(() => { if(backMoving){ backMoving = false; backDepth = depthOf(history.state); } }, 1500);   // never stuck
+        history.go(want - backDepth);
+      }
+    }catch(e){}
+  }, 80);
+}
+function installPhoneBack(){
+  if(!window.history || !history.pushState || typeof MutationObserver !== "function") return;
+  backDepth = depthOf(history.state);          // steps left over from before a reload
+  window.addEventListener("popstate", e => {
+    const was = backDepth; backDepth = depthOf(e.state);
+    if(backMoving){ backMoving = false; backSync(); return; }
+    if(!document.body.classList.contains("locked"))
+      for(let i = backDepth; i < was; i++) backOne();
+    backSync();
+  });
+  const obs = new MutationObserver(backSync);
+  const watch = el => { if(el) obs.observe(el, { attributes:true, attributeFilter:["class"] }); };
+  document.querySelectorAll(".sheet").forEach(watch);
+  ["askBox","lightbox","speciesFull","railPanel","btnPlace"].concat(BACK_BARS.map(b => b[0])).forEach(id => watch($(id)));
+  watch(document.body);
+  backSync();
+}
+
 function installBackButtons(){
   const sheets = Array.prototype.slice.call(document.querySelectorAll(".sheet"));
   sheets.forEach(el=>{
@@ -34339,8 +34554,10 @@ function flushProjects(){
       .catch(()=>{});
   });
 }
-function fetchProjects(){
-  if(!connected || isOffline()) return;
+function fetchProjects(done){
+  let told = false; const fin = ok => { if(!told){ told = true; if(typeof done === "function") done(ok); } };
+  if(!connected || isOffline()){ fin(false); return; }
+  if(typeof done === "function") setTimeout(() => fin(false), 30000);
   const cb="__prj"+Date.now(), sep=SCRIPT_URL.indexOf("?")>=0?"&":"?";
   const sc=document.createElement("script");
   const cleanup=()=>{ try{ delete window[cb]; }catch(e){ window[cb]=undefined; } if(sc.parentNode) sc.parentNode.removeChild(sc); };
@@ -34356,9 +34573,9 @@ function fetchProjects(){
       if(changed){ projects.sort((a,b)=>a.name.localeCompare(b.name)); persistProjects();
                    if($("settingsSheet").classList.contains("show")) projectSelect(); }
     }catch(e){}
-    cleanup();
+    cleanup(); fin(!!(resp && resp.projects));
   };
-  sc.onerror=cleanup;
+  sc.onerror=()=>{ cleanup(); fin(false); };
   sc.src = SCRIPT_URL + sep + authQ() + "action=projects&callback=" + cb;
   document.body.appendChild(sc);
 }
@@ -34934,18 +35151,18 @@ function showHelp(){
     <i>＋ Tree here</i> drops a tree at your GPS position, averaged over the last few seconds of fixes.
     <i>✛ Place</i> shows a crosshair — pan the map until it sits on the tree, then tap again to drop it.</p>
     <p><b>Finding yourself</b><br><i>⌖ Locate</i> at the bottom of the map jumps to your position. Tap it again while you are already there and it turns blue and follows you as you walk; panning the map, or dropping a tree, hands control back. If there is no fix yet it asks for one rather than just refusing.</p>
-    <p><b>Choosing what to show</b><br><i>Menu → Showing</i> lists every project and every recorder actually on this phone, with counts, and filters the map to any combination. It only offers what would show a tree — if a project is not on the phone yet, pull it down first with <i>Load trees from Sheet</i>. The filter also governs what the statistics count and what the exports and the map sheet contain.</p>
-    <p><b>One phase of a job</b><br>The same <i>Showing</i> sheet carries a <b>date range</b>. A job that runs over months is reported a phase at a time — the two hundred trees updated this week, not the seven hundred in the Sheet — so set <i>From</i> and <i>To</i> and everything narrows together: the map, the statistics, Schedule A, the compensation tables, the map sheets and the assembled document. <b>Today</b> and <b>Last 7 days</b> are one tap; <i>Any date</i> puts it back. The count under the dates tells you how many trees you have caught before you commit, and the <i>Showing</i> button names the range afterwards, because a filter that is on but unsaid is how a report gets built on a third of the trees without anyone meaning it. A tree with no date recorded belongs to no phase and is left out. Dates entered the wrong way round are read as a range rather than as nothing.</p>
-    <p><b>Projects</b><br>Every tree is stamped with the project chosen in settings. The list is shared through the Sheet, so everyone picks the same spelling — add a new one with <i>＋ Add a new project</i> and it appears for the whole crew. The map, statistics and exports show only the current project by default; <i>Menu → Showing</i> switches between one project and all of them.</p>
+    <p><b>Choosing what to show</b><br><i>Project → More filters</i> lists every project and every recorder actually on this phone, with counts, and filters the map to any combination. It only offers what would show a tree — if a project is not on the phone yet, pull it down first with <i>Load trees from Sheet</i>. The filter also governs what the statistics count and what the exports and the map sheet contain.</p>
+    <p><b>One phase of a job</b><br>The same <i>More filters</i> screen carries a <b>date range</b>. A job that runs over months is reported a phase at a time — the two hundred trees updated this week, not the seven hundred in the Sheet — so set <i>From</i> and <i>To</i> and everything narrows together: the map, the statistics, Schedule A, the compensation tables, the map sheets and the assembled document. <b>Today</b> and <b>Last 7 days</b> are one tap; <i>Any date</i> puts it back. The count under the dates tells you how many trees you have caught before you commit, and the <i>Project</i> button names the range afterwards, because a filter that is on but unsaid is how a report gets built on a third of the trees without anyone meaning it. A tree with no date recorded belongs to no phase and is left out. Dates entered the wrong way round are read as a range rather than as nothing.</p>
+    <p><b>Projects</b><br>Every tree is stamped with the project chosen in settings. The list is shared through the Sheet, so everyone picks the same spelling — add a new one with <i>＋ Add a new project</i> and it appears for the whole crew. The map, statistics and exports show only the current project by default; <i>Project → More filters</i> switches between one project and all of them.</p>
     <div class="stath" style="margin:16px 0 8px">WORKING FROM EXISTING DATA</div>
-    <p><b>Starting from an existing tree layer</b><br>You do not have to record a street from nothing. <b>Menu → Import tree points</b> takes a zipped shapefile (.zip), .geojson or .gpx of tree locations — a previous inventory, a planting list, or just bare points with no attributes at all. The points become editable trees in this app, and whatever data they carry is transferred across: you match each incoming column to a field once, with two real sample values shown beside each column name so you can tell which is which. Anything left as “— none —” is simply blank for you to fill in the field.</p>
-    <p>Their original ID is kept in <b>EXT_ID</b> and travels through to the export, so the old numbering survives even though each tree also gets a new ID. Imported trees start red in the form and gain a halo once you have visited them, so a street shows you how much is left. Re-importing the same file will not duplicate anything, and <b>Menu → Layers</b> can take a whole import back out again if it was the wrong file.</p>
+    <p><b>Starting from an existing tree layer</b><br>You do not have to record a street from nothing. <b>Menu → Bring data in → Import tree points</b> takes a zipped shapefile (.zip), .geojson or .gpx of tree locations — a previous inventory, a planting list, or just bare points with no attributes at all. The points become editable trees in this app, and whatever data they carry is transferred across: you match each incoming column to a field once, with two real sample values shown beside each column name so you can tell which is which. Anything left as “— none —” is simply blank for you to fill in the field.</p>
+    <p>Their original ID is kept in <b>EXT_ID</b> and travels through to the export, so the old numbering survives even though each tree also gets a new ID. Imported trees start red in the form and gain a halo once you have visited them, so a street shows you how much is left. Re-importing the same file will not duplicate anything, and <b>Menu → Map &amp; layers → Layers &amp; reference files</b> can take a whole import back out again if it was the wrong file.</p>
     <p><b>Matching fields on import</b><br>When you match an incoming layer's columns to the tree fields, each option shows two real sample values beside the column name — so <i>NAME1 · sugar maple / norway maple</i> tells you what it holds without opening the file. Columns that are entirely empty are marked as such.</p>
     <p><b>Building from an existing layer</b><br>Tap any feature on a reference layer to see its attributes, then <b>＋ Tree here</b> to create a tree at that spot. Use <b>Set fields</b> (or the ⇥ button in Layers) to choose once which of the layer's attributes fill species, DBH, stems, health, address, notes and the existing ID — after that every tap carries them across. Species and health text is matched to the app's own lists, and a live preview shows exactly what will be copied before you commit.</p>
-    <p><b>GPX track logs</b><br><b>Menu → Layers → Add layer / GPX track</b> takes a .gpx straight off a handheld GPS or a phone logger. Waypoints come in as points, and a <b>track log</b> — where you actually walked — comes in as a line, one per segment, so a break where the GPS lost its fix is not drawn as a straight line across the site. Each track carries its <b>length in metres</b>, the number of fixes, and the start and end times. Planned routes come in too.</p>
-    <p><b>Sending a layer back out</b><br>The <b>⬇</b> button on any layer row in <i>Menu → Layers</i> exports it as a <b>shapefile</b> (a .zip with the .shp, .shx, .dbf, .prj and .cpg) or as <b>GeoJSON</b>, both carrying every attribute the layer holds. A shapefile can only hold one geometry type, so a mixed layer — waypoints and tracks in the same GPX — comes out as separate shapefiles inside the one zip. This works on any reference layer, not only GPX, so a parcel fabric or a plan you brought in can go back to the office in either format.</p>
-    <p><b>Removing an import</b><br>Menu → Layers lists both reference layers and every batch of tree points you have imported, with the file name, count and date. Removing a batch deletes exactly those trees from the phone and the Sheet — useful when a file goes in by mistake. It warns if any of them have been edited since.</p>
-    <p><b>Parcel and road layers — where accurate addresses come from</b><br>Load your parcel fabric and street centrelines the same way, as zipped shapefiles, under <b>Menu → Layers → Add reference layer</b>. When each one loads you are asked what it is for, and which column holds the value:</p>
+    <p><b>GPX track logs</b><br><b>Menu → Map &amp; layers → Layers &amp; reference files → Add layer / GPX track</b> takes a .gpx straight off a handheld GPS or a phone logger. Waypoints come in as points, and a <b>track log</b> — where you actually walked — comes in as a line, one per segment, so a break where the GPS lost its fix is not drawn as a straight line across the site. Each track carries its <b>length in metres</b>, the number of fixes, and the start and end times. Planned routes come in too.</p>
+    <p><b>Sending a layer back out</b><br>The <b>⬇</b> button on any layer row in <i>Menu → Map &amp; layers → Layers &amp; reference files</i> exports it as a <b>shapefile</b> (a .zip with the .shp, .shx, .dbf, .prj and .cpg) or as <b>GeoJSON</b>, both carrying every attribute the layer holds. A shapefile can only hold one geometry type, so a mixed layer — waypoints and tracks in the same GPX — comes out as separate shapefiles inside the one zip. This works on any reference layer, not only GPX, so a parcel fabric or a plan you brought in can go back to the office in either format.</p>
+    <p><b>Removing an import</b><br>Menu → Map &amp; layers → Layers &amp; reference files lists both reference layers and every batch of tree points you have imported, with the file name, count and date. Removing a batch deletes exactly those trees from the phone and the Sheet — useful when a file goes in by mistake. It warns if any of them have been edited since.</p>
+    <p><b>Parcel and road layers — where accurate addresses come from</b><br>Load your parcel fabric and street centrelines the same way, as zipped shapefiles, under <b>Menu → Map &amp; layers → Layers &amp; reference files</b>. When each one loads you are asked what it is for, and which column holds the value:</p>
     <p><b>Any other layer you find useful</b><br>Load as many as you like: aerial-derived boundaries, hydro corridors, sidewalks, ward boundaries, last year's plantings. Points, lines and polygons all draw. A layer left as <i>Backdrop only</i> is never edited and never exported — it is there to help you work. Each gets its own colour, an on/off switch, a zoom-to button, and its own label settings, so you can label parcels with their roll number while trees show species and DBH.</p>
     <div class="stath" style="margin:16px 0 8px">FILLING THE FORM</div>
     <p><b>Amber dots and yellow</b><br>On a new or imported tree every field starts with an amber dot beside its name — nothing has been dealt with yet. Touching a field clears its dot, whether you change the value or keep the default, so the form reads as a checklist and you can see at a glance what is still outstanding. A value you actually change turns yellow, so you can see what you edited before saving. The count beside <i>Accept defaults</i> tells you how many dots are left, and that button clears them all in one tap when the baseline is correct. A new tree also starts with sensible values already in place — target occupancy, consequences, potential impact, recommended action and long-term impact, and on a tree protection job the location, proposed action and future prognosis as well. Location is worked out from where the tree actually stands: inside a parcel it takes that parcel's property, and a tree in no parcel is in the road allowance, which has no polygon of its own. The risk rating then resolves as soon as you set the likelihood of failure — that one is never assumed, because it is a structural judgement. All of them keep their dot until you touch them, so an untouched rating reads as untouched. On an existing tree only genuinely empty fields start with a dot; anything already holding recorded data sits plain, and turns yellow only if you actually change it.</p>
@@ -34953,7 +35170,7 @@ function showHelp(){
     <p><b>Defaults</b><br>A new tree starts at the healthy baseline — Good, Boulevard, No problem, Low, None observed, No Treatment — so you only change what actually differs. Setting health to Removed, Dead, Stump or Stump carving resets the defect ratings and clears the comments, since they no longer describe anything; DBH is kept because size still matters. <i>Same as last tree</i> copies species, size, condition and defects forward, leaving location, photo and comments blank.</p>
     <p><b>A species that is not on the list</b><br>Type the name into the species search. If it does not match an existing entry exactly, the last option offered is <b>＋ Add “…” as a new species</b>. It is added to the picker, sent to the Species tab on the Sheet, and so reaches every other phone. Fill in its i-Tree code and botanical name on the Species tab afterwards.</p>
     <p><b>Fast entry</b><br>Your most-used values sit in a "Most used" group at the top of each list — DBH, pest, impediment and treatment in their drop-downs, species at the top of the search screen. The full lists follow underneath.</p>
-    <p><b>Tree tools, from the phone</b><br><i>Menu → Sync &amp; the Sheet → Tree tools</i> runs the jobs that live on the Sheet without needing access to it: tidy the dictated comments, fill in missing addresses, recalculate crown, height, TPZ and risk, and prepare everything for download. Each works a batch at a time with a running count, and can be stopped. <b>Prepare everything for download</b> builds the workbook, the trees as CSV, a shapefile, GeoJSON, the photo table and the zipped photos into Drive and hands back tappable links — the comments in them are the tidied ones. A <b>Set-up &amp; maintenance</b> section holds the rest: fill species taxonomy, fill i-Tree codes, re-apply codes to the trees, rebuild the summary and photo links, and back up the workbook. Those either fill blanks or rebuild a derived tab, so none of them can lose anything. Archiving, clearing data, restoring original comments, seeding the species list and setting the AI key stay in the Sheet — they destroy or move data, or hold a secret — where only the owner can reach them.</p>
+    <p><b>Tree tools, from the phone</b><br><i>Menu → Review &amp; tidy → Tree tools</i> runs the jobs that live on the Sheet without needing access to it: tidy the dictated comments, fill in missing addresses, recalculate crown, height, TPZ and risk, and prepare everything for download. Each works a batch at a time with a running count, and can be stopped. <b>Prepare everything for download</b> builds the workbook, the trees as CSV, a shapefile, GeoJSON, the photo table and the zipped photos into Drive and hands back tappable links — the comments in them are the tidied ones. A <b>Set-up &amp; maintenance</b> section holds the rest: fill species taxonomy, fill i-Tree codes, re-apply codes to the trees, rebuild the summary and photo links, and back up the workbook. Those either fill blanks or rebuild a derived tab, so none of them can lose anything. Archiving, clearing data, restoring original comments, seeding the species list and setting the AI key stay in the Sheet — they destroy or move data, or hold a secret — where only the owner can reach them.</p>
     <p><b>Tidying dictated comments</b><br>Dictated notes arrive with homophones and missing punctuation. The tidy is run either from the phone or, in the Sheet, from <i>Tree Tools → Tidy dictated comments with Gemini</i>. It works in batches — a 700-tree job is about 18 requests and three or four minutes, not 700 requests and an hour. It fixes spelling, punctuation and misheard arboricultural terms, and is instructed not to add or remove any observation. The original dictation is kept in <b>CMNT_RAW</b> and <i>Put the original wording back</i> (Sheet → Tree Tools → Dictated comments) restores it.</p>
     <p><b>Only what needs it, one project at a time</b><br>A comment is sent to the AI if it has never been tidied, or if it was changed after it was tidied — the Sheet keeps the tidied wording in <b>CMNT_TIDY</b> and compares. Everything else is left alone, so running the tidy again costs nothing. On the phone it works on the project you are in; in the Sheet it lists the projects with anything to tidy and asks which (A for all). The first dictation stays in CMNT_RAW even after a second tidy, so <i>Put the original wording back</i> goes all the way back to it, past any later edits. Comments tidied before v286 are taken as they stand the first time the tidy runs after the Sheet script is updated; edits from then on are picked up.</p>
     <p><b>Report style, and ✨ on one comment</b><br><i>Tree tools → 📝 Rewrite comments in report style</i> (or the same item in the Sheet's Dictated comments menu) goes further than the tidy: complete sentences, third person, defects before site conflicts — under the same rule, nothing added and nothing removed. It goes through every comment in the project, a batch at a time, and keeps the first wording in CMNT_RAW. On the tree form, <b>✨ Improve</b> beside Comments asks for a suggestion for that one comment: <i>Report style</i> or <i>Tidy only</i>, shown under the box. <i>Use this</i> puts it in the box (nothing is saved until you Save); <i>Keep mine</i> leaves yours. Both need a connection, the AI key on the Sheet and Sheet script v167. Read the suggestion before you use it — the AI is told not to add findings, but it is your report.</p>
@@ -34962,19 +35179,19 @@ function showHelp(){
     <p><b>Height</b><br>Height is calculated from DBH using the same equation the Town of Aurora ArcPad build used, so new records stay comparable with the old ones. It caps at 26 m above 54 cm DBH, as the original did. Typing your own value marks it measured.</p>
     <p><b>i-Tree type</b><br>Every species carries an i-Tree Streets type code — BDL for broadleaf deciduous large, CES for conifer evergreen small, and so on. It shows under the species picker, exports as ITREE, and appears in the statistics. The codes live in an editable column on the Species tab — correct one there and every phone picks it up. Columnar and dwarf cultivars drop a size class, since the code describes mature size.</p>
     <div class="stath" style="margin:16px 0 8px">ADDRESSES AND POSITION</div>
-    <p><b>Accurate addresses</b><br>Load your parcel fabric under Menu → Layers and tell it which column holds the address. After that every tree takes the address of the parcel it sits in, or — for a tree in the road allowance — the nearest parcel frontage. That is exact, instant and works with no signal, unlike an online lookup which can only snap to whatever it knows about nearby. Street centreline and park layers fill the Street and Park fields the same way. Without those layers the app falls back to Photon and then OpenStreetMap.</p>
+    <p><b>Accurate addresses</b><br>Load your parcel fabric under Menu → Map &amp; layers → Layers &amp; reference files and tell it which column holds the address. After that every tree takes the address of the parcel it sits in, or — for a tree in the road allowance — the nearest parcel frontage. That is exact, instant and works with no signal, unlike an online lookup which can only snap to whatever it knows about nearby. Street centreline and park layers fill the Street and Park fields the same way. Without those layers the app falls back to Photon and then OpenStreetMap.</p>
     <p>A tree with no address looks one up the moment you drop it, and also when you open an imported tree that arrived without one — so it is on screen while you work. With no signal it is skipped and the Sheet fills it in on sync. After a day worked offline, run Tree Tools → Fill missing addresses in the Sheet a few times to catch the rest.</p>
     <p><b>Moving a tree</b><br>Any reposition re-looks-up the address, however small — a tree on a property line can change frontage with a metre of movement. An address the app found is replaced silently; one you typed by hand is only replaced if you say so. With no signal the old address is cleared rather than kept, so the Sheet fills in the correct one on sync instead of leaving the wrong one in place.</p>
     <div class="stath" style="margin:16px 0 8px">ON THE MAP</div>
     <p><b>Looking one up</b><br>Tap any pin for a popup with its attributes and small photo thumbnails — tap a thumbnail to see it full size. <i>Edit ›</i> opens the form; <i>Drive</i> opens the full-size photo. Pin colour is the health class; an amber ring means it has not reached the Sheet yet.</p>
     <p><b>Red halo</b><br>A tree with a red halo has been opened, checked and saved by someone in the field. Imported trees have no halo until you visit them, so on a street loaded from an existing layer you can see at a glance how much is left. The statistics panel counts them as "field checked".</p>
-    <p><b>Labels</b><br>The tag button turns labels on and off without losing the attributes you picked. Hold it, or use Menu → Label settings, to change which fields show.</p>
-    <p><b>Photo quality</b><br>Set in Menu → Settings. <i>Standard</i> is 150–260 KB and up to 1600 px, <i>High</i> (the default) 350–600 KB and up to 2048 px, <i>Maximum</i> 0.8–1.4 MB and up to 2600 px. Higher settings mean fewer photos per gigabyte of Drive, and the setting line tells you roughly how many. Whatever you pick, the encoder will reduce the pixel size before it will push JPEG quality below a floor — a slightly smaller sharp photo reads better than a large mushy one.</p>
+    <p><b>Labels</b><br>Tap <b>📚 Layers</b> on the map and use the <b>Labels</b> switch to turn labels on and off without losing the attributes you picked. <b>Label settings</b>, in the same panel, changes which fields show.</p>
+    <p><b>Photo quality</b><br>Set in Menu → Settings &amp; help → Cruiser, project &amp; ID settings. <i>Standard</i> is 150–260 KB and up to 1600 px, <i>High</i> (the default) 350–600 KB and up to 2048 px, <i>Maximum</i> 0.8–1.4 MB and up to 2600 px. Higher settings mean fewer photos per gigabyte of Drive, and the setting line tells you roughly how many. Whatever you pick, the encoder will reduce the pixel size before it will push JPEG quality below a floor — a slightly smaller sharp photo reads better than a large mushy one.</p>
     <p><b>Naming a layer for the legend</b><br>The <b>✎</b> button on any layer in <i>Layers &amp; reference files</i> sets what that layer is called, and <b>the name is the legend wording</b> — one string on the layer list, the legend on screen and the legend on the plan sheet, so they cannot disagree. A layer arrives called whatever the file was called; <i>Prop_SWM_Pond_rev3</i> is not what should print on a drawing going to a municipality.<br><br>The same screen sets the <b>colour</b> (twelve to pick from, or type a hex code), the <b>line weight</b>, whether it draws <b>dashed</b> — on the map and on the plan, and dashed in the key too, or the key does not identify it — and the <b>legend symbol</b>, which is otherwise taken from what the layer actually holds: a line layer gets a line, an area layer a hatch box, a point layer a dot. <b>In the legend</b> can be turned off for base information that belongs on the drawing but not in the key.</p>
 
-    <p><b>Leaving trees out of the plan and the tables</b><br>In <i>Showing</i>, under <b>Leave trees out</b>, add a rule: <i>Condition rating is Removed</i>, then another for <i>Stump</i>, and as many more as the job needs. A tree matching <b>any</b> of them is off the map, out of the labels, out of the numbering and out of every table. Rules are not limited to the condition — any field the attribute search offers will do, with the same operators, so <i>Common name contains Ash</i> or <i>Tag number is blank</i> work just as well. Each rule shows how many trees it takes out before you commit to it.<br><br>It sits with the project, the recorder and the phase because everything downstream reads one answer to <i>which trees is this report about</i> — the map, Schedule A, Table 1, the compensation table, the photographs and the plan sheet cannot disagree. The Showing button names what is being left out, because a filter that hides trees and does not admit it is how a report gets built on the wrong set.<br><br><b>Renumbering knows about it.</b> Number the showing trees 1 to N with some hidden, and those hidden trees would still be sitting on numbers inside 1 to N — two trees on one number, which is the problem renumbering exists to solve. So a tree left out <i>only</i> by these rules is renumbered too, immediately after the rest: the plan and the table read 1 to N with no gaps, every number stays unique, and an excluded tree keeps a number for the record. A tree left out for any other reason — another recorder, another phase — is not touched, and still stops a renumber that would collide with it.</p>
+    <p><b>Leaving trees out of the plan and the tables</b><br>In <i>Project → More filters</i>, under <b>Leave trees out</b>, add a rule: <i>Condition rating is Removed</i>, then another for <i>Stump</i>, and as many more as the job needs. A tree matching <b>any</b> of them is off the map, out of the labels, out of the numbering and out of every table. Rules are not limited to the condition — any field the attribute search offers will do, with the same operators, so <i>Common name contains Ash</i> or <i>Tag number is blank</i> work just as well. Each rule shows how many trees it takes out before you commit to it.<br><br>It sits with the project, the recorder and the phase because everything downstream reads one answer to <i>which trees is this report about</i> — the map, Schedule A, Table 1, the compensation table, the photographs and the plan sheet cannot disagree. The Project button names what is being left out, because a filter that hides trees and does not admit it is how a report gets built on the wrong set.<br><br><b>Renumbering knows about it.</b> Number the showing trees 1 to N with some hidden, and those hidden trees would still be sitting on numbers inside 1 to N — two trees on one number, which is the problem renumbering exists to solve. So a tree left out <i>only</i> by these rules is renumbered too, immediately after the rest: the plan and the table read 1 to N with no gaps, every number stays unique, and an excluded tree keeps a number for the record. A tree left out for any other reason — another recorder, another phase — is not touched, and still stops a renumber that would collide with it.</p>
 
-    <p><b>Tree protection treatments</b><br>Five ticks on the tree form — <i>TPZ fencing</i>, <i>Root-sensitive excavation</i>, <i>Tree removal</i>, <i>Canopy clearance pruning</i>, <i>Elevated tree risk</i> — because a tree commonly gets more than one and a sentence describing them cannot be counted. Each is its own column, so <i>Find trees by attribute</i> filters on them, the bulk edit sets them on a whole selection, and they go out in the CSV, the shapefile and the Excel. A tick is stored as <i>Yes</i>; an unticked box is left <b>blank rather than "No"</b>, so a tree nobody has been through yet looks unanswered instead of looking like a considered no.<br><br><i>Menu → Deliverables &amp; downloads → Tree protection treatments</i> gives the table: how many trees carry each treatment, <b>how many carry more than one</b>, which combinations occur, and then the trees themselves with a tick under each column. The two totals are printed separately on purpose — a job with 42 treated trees can easily carry 58 treatments, and the second read as the first is a scope priced half again too high.</p>
+    <p><b>Tree protection treatments</b><br>Five ticks on the tree form — <i>TPZ fencing</i>, <i>Root-sensitive excavation</i>, <i>Tree removal</i>, <i>Canopy clearance pruning</i>, <i>Elevated tree risk</i> — because a tree commonly gets more than one and a sentence describing them cannot be counted. Each is its own column, so <i>Find trees</i> filters on them, the bulk edit sets them on a whole selection, and they go out in the CSV, the shapefile and the Excel. A tick is stored as <i>Yes</i>; an unticked box is left <b>blank rather than "No"</b>, so a tree nobody has been through yet looks unanswered instead of looking like a considered no.<br><br><i>Menu → Deliverables &amp; downloads → Tree protection treatments</i> gives the table: how many trees carry each treatment, <b>how many carry more than one</b>, which combinations occur, and then the trees themselves with a tick under each column. The two totals are printed separately on purpose — a job with 42 treated trees can easily carry 58 treatments, and the second read as the first is a scope priced half again too high.</p>
 
     <p><b>Fences &amp; protection lines from a layer</b><br><i>Menu → Bring data in → Fences &amp; protection lines from a layer</i> reads a line shapefile (or GeoJSON) and turns each run into a protection-plan line on this project, so fencing laid out in a GIS does not have to be redrawn by thumb. Choose what the lines are — the type list includes <b>root-sensitive excavation</b>, which draws in a different colour and dashed on the plan so it still reads in black and white, and is counted separately from fencing in the legend. Lengths are re-measured from the geometry rather than taken from a column, so the length on the plan is the length of the line on the plan. A protection zone handed over as a polygon is accepted too — its boundary becomes the line.</p>
 
@@ -34989,9 +35206,9 @@ function showHelp(){
     <p><b>Seeing a photo on a device that did not take it</b><br>Tap a pin, open a tree, or view a photograph full size, and the app looks on this device first and then on <b>Drive</b> for anything it does not hold — so the machine you write the report on shows the same photographs as the phone that took them. Fetched images are shrunk to thumbnails and only the small copies are kept, so browsing does not fill up memory, and nothing is fetched until you actually open something. With no connection you see what is on the device and the viewer tells you the rest are on Drive.</p>
     <p><b>Where photos go</b><br>On the phone until they upload, then into <b>My Drive → Street Tree Photos</b> on the Google account that authorised the script. Archived projects move to <i>Street Tree Photos - Archive</i>, zipped export packages go to <i>Street Tree Exports</i>, and workbook backups to <i>Street Tree Backups</i>.</p>
     <p><b>Photos</b><br>Stored on the phone and backed up to Drive when there is signal, one at a time rather than all at once. Filenames are unique by construction, built from the tree ID, sequence, your name and a timestamp. A small thumbnail is kept alongside each photo, so opening a tree shows its photos without loading the full-size images.</p>
-    <p><b>Saving without a photo</b><br>If a tree is saved with no photograph the app asks once, because a missing photo is usually a forgotten one rather than a decision. Answering <i>save it anyway</i> goes straight through, and the whole reminder can be switched off in <i>Menu → Settings</i> for work that does not photograph every tree.</p>
+    <p><b>Saving without a photo</b><br>If a tree is saved with no photograph the app asks once, because a missing photo is usually a forgotten one rather than a decision. Answering <i>save it anyway</i> goes straight through, and the whole reminder can be switched off in <i>Menu → Settings &amp; help → Cruiser, project &amp; ID settings</i> for work that does not photograph every tree.</p>
     <p><b>If the app closes with a tree open</b><br>Every change you make to a tree form is written to the phone as you make it. If the app is killed — a flat battery, a dropped phone, the operating system reclaiming memory — the next launch offers the tree back exactly as you left it, photographs included, for you to check and save. Saving or cancelling clears it, so you are only ever offered a tree after an exit you did not choose. Declining throws it away rather than asking again next time.</p>
-    <p><b>Statistics</b><br>The chart button (or Menu → Statistics) breaks the trees down by health, recorder, species, DBH class, day, treatment, risk and position source. Pick a <b>project</b> and a <b>recorder</b> at the top, and a date range — comparing one recorder against another, or last year against this year, without changing what the map shows. It starts on whatever the map is showing, and the figures export to CSV with the scope recorded in them.</p>
+    <p><b>Statistics</b><br><b>🧰 Tools → Statistics</b> (or Menu → Review &amp; tidy → Statistics) breaks the trees down by health, recorder, species, DBH class, day, treatment, risk and position source. Pick a <b>project</b> and a <b>recorder</b> at the top, and a date range — comparing one recorder against another, or last year against this year, without changing what the map shows. It starts on whatever the map is showing, and the figures export to CSV with the scope recorded in them.</p>
     <div class="stath" style="margin:16px 0 8px">GETTING DATA OUT, AND STAYING SAFE</div>
     <p><b>Projects</b><br>The project you are working in is at the top of the screen. Tap it to <b>switch</b> to another — new trees then go to that project, the map shows it, and its trees load from the Sheet — or to start a <b>New project</b>: give it a name and tap Create. <i>Trees from every project</i> shows them all at once; <i>More filters</i> narrows by who recorded them and when.</p>
     <p><b>The three map buttons</b><br>Down the right of the map: <b>🗺 Map</b> — aerial, street or topographic base, which aerial photo (Esri, York Region, Simcoe…), roads and place names, a site plan, and saving an area for use without signal. <b>📚 Layers</b> — what the trees are coloured by, labels, protection zones, crowns, pruning and removal marks, the field-checked ring, the legend, and the reference layers. <b>🧰 Tools</b> — select a group of trees, measure, identify what is on the map, find trees by attribute, and statistics. Each opens a panel from the bottom; tap the map or ✕ to close it. While a tool is running the Tools button turns green and says which.</p>
@@ -35000,8 +35217,8 @@ function showHelp(){
     <p><b>Changing a whole group at once</b><br>With a group selected you can:</p>
     <p>• <b>Work ownership out from the parcels</b> — each tree takes the property it stands in, and a tree inside no parcel is in the road allowance, which has no polygon of its own. Trees with no position are left alone, and with no parcel layer loaded it says so rather than guessing.<br>• <b>Change any one field</b> — proposed action, condition, address, comments and the rest, from the same pick lists the form uses. DBH and species are deliberately not offered: both drive figures the app works out for you, and neither should ever be the same for fifty trees.<br>• <b>Assign them to a project</b> — the quickest way to sort a mixed import onto the right job.</p>
     <p>Every one of those is <b>undoable</b>. The ↩ button names the last change and how many trees it touched, and puts back exactly the values that were there — only the fields that actually changed, so anything you edited afterwards is left alone. The last ten changes are kept, and they survive the app being closed, because a mis-tap followed by the phone dying is when you need it most. Undone trees re-sync, so the Sheet is corrected too.</p>
-    <p><b>Map to PDF</b><br>Menu → Export map of this view opens a short options sheet: the title, coverage, how to label each tree, and whether to add photo pages. <b>Coverage</b> is this view on one sheet, <i>all trees in the project on one sheet</i> (fitted to every tree the project shows, whatever is on screen), or <i>all trees as a series of sheets</i> at a chosen scale — 1:500 to 1:4,000. The series starts with an <b>index sheet</b> showing <i>every</i> tree in the project, zoomed out far enough to hold them all, with each sheet's area boxed in red and numbered, then one sheet per cell at that exact scale, so species labels stay readable however large the job. Empty cells are skipped and the estimate tells you how many sheets before you commit. A 700-tree subdivision comes out as 14 sheets at 1:1,000.</p> Labels default to <b>tree number and species</b> — printed short, as <i>T1</i>, <i>T2</i>, matching the tag and Schedule A rather than the long record key. <b>Saved set-ups</b>: at the top of the screen, <i>💾 Save these settings…</i> keeps everything on it — with the map view it was made from and the tree colours — under a name, with the project. It goes to the Sheet with the project setup, so the desktop and the phone both have it; pick it from the list to load it, check the view behind the screen and press Create. Saving under an existing name replaces it. <b>Key map scale</b> sets the small corner map to 1:5,000, 1:10,000, 1:20,000 or 1:50,000 (the scale is printed beside KEY MAP), or <i>Fit</i> to size it to the area printed. <b>Key map background</b> picks the aerial, the Esri street map, topographic or OpenStreetMap; the street map carries its own road names, readable zoomed out — the aerial only gets main road names at 1:50,000. <b>Tree inventory table</b> adds a table of the trees on the map after it — the tree number, then the columns you tick from every attribute the record carries (the everyday ten first, the rest under <i>More attributes</i>), in the order you tick them; long notes wrap. If any risk column is in it (likelihood of failure, target, impact, consequences, risk rating), the <b>risk assessment note</b> from <i>TPP wording &amp; branding</i> prints as a footnote: by default, that the ratings apply for one year from the assessment, and an arborist's note on what a visual assessment covers. <b>Road names</b> can go on the map, the key map, both or neither, and <i>Print the names larger</i> draws them at about eight point so they read on paper. On screen the <b>legend</b> lists only the classes on the map, each with its count of trees; coloured by recommended action the classes are Remove tree, Pruning, Root-sensitive excavation, Pruning and root excavation (a tree needing both), Protection measures and No action required. Photo pages come after the map, six to a page, each captioned with the tree number and then the fields you tick under <i>Under each photograph</i> — species and condition unless you change them, the same choice as the Appendix A captions — so a photo can be matched back to a point without hunting. Photographs are taken from the phone first and fetched from <b>Drive</b> for anything the phone does not hold — so a report assembled in the office, on a machine that was never in the field, comes out with every photograph in it. With no signal the phone's own copies are still used and the rest show as a frame marked “needs a connection”, which is the truth rather than a missing photo. Every page of the PDF is numbered <b>Page n of N</b> in the bottom margin — written as text in the PDF rather than painted on the image, so it costs nothing and the total is exact. Captions carry the <b>tree number</b> (T1), which is what is on the tag, on the map label and in Schedule A; the long record key appears only on a tree that has no number. <b>Photographs per page</b> is yours to choose — 1, 2, 4, 6, 9 or 12 — and the note tells you how many pages that comes to before you commit; the captions scale with the frame. The photograph section of the assembled plan keeps its own six to a page. The scale bar on the drawing is a measured one — graduated, with the halfway figure labelled, so a distance can be stepped off it. Then it makes a letter-size landscape PDF of exactly what is on screen. Put a <b>|</b> bar in the title for a second line — <i>Centre Street | Sheet 2 of 4</i> — and the title also becomes the filename. Your last title is offered again next time, since a run of sheets usually differs by a word. The map contains: aerial background, your reference layers, trees coloured by health with their labels, a north arrow, a scale bar rounded to a sensible distance, and a title block with the project, tree count, recorder, date and a legend of the health classes present. It prints at 200 dpi, sharper than the screen, and needs a connection for the imagery. If a view needs more than 400 imagery tiles it asks you to zoom in.</p>
-    <p><b>Showing the zone distance with the number</b><br>A dashed circle tells a contractor where the fence goes; the figure beside it is what they measure to. The label list on the export offers <i>Tree number and protection zone</i> — <b>T1 / 2.4 m</b> — and <i>Number, species and protection zone</i>, and the same thing is available on screen as a field called <b>Protection zone, with units</b> in <i>Menu → Label settings</i>. Where no zone has been stored for a tree, the figure is worked out from its DBH, because the circle is drawn for those trees too and a circle with no dimension beside it is not a specification. A tree with neither gets no dimension rather than a nought.</p>
+    <p><b>Map to PDF</b><br>Menu → Deliverables &amp; downloads → Map of this view (PDF) opens a short options sheet: the title, coverage, how to label each tree, and whether to add photo pages. <b>Coverage</b> is this view on one sheet, <i>all trees in the project on one sheet</i> (fitted to every tree the project shows, whatever is on screen), or <i>all trees as a series of sheets</i> at a chosen scale — 1:500 to 1:4,000. The series starts with an <b>index sheet</b> showing <i>every</i> tree in the project, zoomed out far enough to hold them all, with each sheet's area boxed in red and numbered, then one sheet per cell at that exact scale, so species labels stay readable however large the job. Empty cells are skipped and the estimate tells you how many sheets before you commit. A 700-tree subdivision comes out as 14 sheets at 1:1,000.</p> Labels default to <b>tree number and species</b> — printed short, as <i>T1</i>, <i>T2</i>, matching the tag and Schedule A rather than the long record key. <b>Saved set-ups</b>: at the top of the screen, <i>💾 Save these settings…</i> keeps everything on it — with the map view it was made from and the tree colours — under a name, with the project. It goes to the Sheet with the project setup, so the desktop and the phone both have it; pick it from the list to load it, check the view behind the screen and press Create. Saving under an existing name replaces it. <b>Key map scale</b> sets the small corner map to 1:5,000, 1:10,000, 1:20,000 or 1:50,000 (the scale is printed beside KEY MAP), or <i>Fit</i> to size it to the area printed. <b>Key map background</b> picks the aerial, the Esri street map, topographic or OpenStreetMap; the street map carries its own road names, readable zoomed out — the aerial only gets main road names at 1:50,000. <b>Tree inventory table</b> adds a table of the trees on the map after it — the tree number, then the columns you tick from every attribute the record carries (the everyday ten first, the rest under <i>More attributes</i>), in the order you tick them; long notes wrap. If any risk column is in it (likelihood of failure, target, impact, consequences, risk rating), the <b>risk assessment note</b> from <i>TPP wording &amp; branding</i> prints as a footnote: by default, that the ratings apply for one year from the assessment, and an arborist's note on what a visual assessment covers. <b>Road names</b> can go on the map, the key map, both or neither, and <i>Print the names larger</i> draws them at about eight point so they read on paper. On screen the <b>legend</b> lists only the classes on the map, each with its count of trees; coloured by recommended action the classes are Remove tree, Pruning, Root-sensitive excavation, Pruning and root excavation (a tree needing both), Protection measures and No action required. Photo pages come after the map, six to a page, each captioned with the tree number and then the fields you tick under <i>Under each photograph</i> — species and condition unless you change them, the same choice as the Appendix A captions — so a photo can be matched back to a point without hunting. Photographs are taken from the phone first and fetched from <b>Drive</b> for anything the phone does not hold — so a report assembled in the office, on a machine that was never in the field, comes out with every photograph in it. With no signal the phone's own copies are still used and the rest show as a frame marked “needs a connection”, which is the truth rather than a missing photo. Every page of the PDF is numbered <b>Page n of N</b> in the bottom margin — written as text in the PDF rather than painted on the image, so it costs nothing and the total is exact. Captions carry the <b>tree number</b> (T1), which is what is on the tag, on the map label and in Schedule A; the long record key appears only on a tree that has no number. <b>Photographs per page</b> is yours to choose — 1, 2, 4, 6, 9 or 12 — and the note tells you how many pages that comes to before you commit; the captions scale with the frame. The photograph section of the assembled plan keeps its own six to a page. The scale bar on the drawing is a measured one — graduated, with the halfway figure labelled, so a distance can be stepped off it. Then it makes a letter-size landscape PDF of exactly what is on screen. Put a <b>|</b> bar in the title for a second line — <i>Centre Street | Sheet 2 of 4</i> — and the title also becomes the filename. Your last title is offered again next time, since a run of sheets usually differs by a word. The map contains: aerial background, your reference layers, trees coloured by health with their labels, a north arrow, a scale bar rounded to a sensible distance, and a title block with the project, tree count, recorder, date and a legend of the health classes present. It prints at 200 dpi, sharper than the screen, and needs a connection for the imagery. If a view needs more than 400 imagery tiles it asks you to zoom in.</p>
+    <p><b>Showing the zone distance with the number</b><br>A dashed circle tells a contractor where the fence goes; the figure beside it is what they measure to. The label list on the export offers <i>Tree number and protection zone</i> — <b>T1 / 2.4 m</b> — and <i>Number, species and protection zone</i>, and the same thing is available on screen as a field called <b>Protection zone, with units</b> in <i>Menu → Map &amp; layers → Label settings</i>. Where no zone has been stored for a tree, the figure is worked out from its DBH, because the circle is drawn for those trees too and a circle with no dimension beside it is not a specification. A tree with neither gets no dimension rather than a nought.</p>
     <p><b>Protection zones on the sheet</b><br>With <i>TPZ</i> switched on, every tree's protection zone is drawn on the exported plan as well as on screen — a dashed amber circle at its true radius, scaled with the rest of the map, drawn underneath the pins so none is hidden. Each uses the tree's own <b>TPZ_M</b> where one is recorded and the calculated radius where it is not, so a large tree gets a large circle. On a plan drawn small enough that a zone would be a dot, it is left off rather than drawn misleadingly. The legend has always listed the protection zone; now the symbol is actually there.</p>
     <p><b>Crowded labels and leader lines</b><br>Where trees stand close together — a row along a frontage, a woodlot edge — the numbers no longer pile on top of one another. Each label is tried in sixteen directions and, failing that, further out ring by ring, until it finds clear space; one pushed away from its tree gets a <b>leader line</b> back to it, with a small dot at the tree end so there is no doubt which is which. Labels are kept clear of each other and of the sheet edge. If a label truly cannot be fitted the app says how many and suggests a larger scale, rather than dropping a tree number silently.</p>
     <p>The imagery is Esri World Imagery, credited on the map as their licence requires. Google's tiles are deliberately not used: their terms do not permit extracting tiles into a document, and they do not send the headers a browser needs to export a map image at all.</p>
@@ -35010,41 +35227,41 @@ function showHelp(){
     <p><b>A device holding copies it must not upload</b><br>Importing tree points stamps them with whatever project the device is set to, and queues them all to sync — so an import made under the wrong project leaves hundreds of <i>copies</i> on that device waiting to go up. <i>Menu → Settings & help → Clear a project from this device</i> handles it. If the records have not synced it warns you first, because unsent trees are usually field work nobody can repeat; but where they really are copies that should never reach the Sheet, it offers to discard them and asks you to type <b>DISCARD</b> to be sure. Nothing touches the Sheet either way.</p>
     <p><b>If the same tree ends up in the Sheet twice</b><br>This happens when a second install — a desktop, a reinstalled phone — creates trees before it has seen what is already there, so one tree ends up under two different IDs. On the Sheet: <i>Tree Tools → Find duplicate trees by position</i>. It asks for a distance (0.5 m is right almost always, since a duplicate sits at the <i>same</i> coordinates while real street trees stand metres apart), then writes a <b>Duplicates</b> tab and stops — nothing changes until you have read it. Every row says KEEP, DROP or IGNORE and you can change any of them. Then <i>Merge the duplicates listed</i> takes a backup, fills the kept tree's blanks from the others, joins their photographs, and moves the dropped rows to the Deleted tab where <i>Restore deleted trees</i> can fetch them back. It will not merge across projects, or where the species disagree, or more than three trees in one place — that is a row of trees, not a duplicate. <b>Afterwards every phone needs <i>Load trees from Sheet</i></b>, or one still holding a deleted tree will put it back on its next sync.</p>
     <p><b>Give every phone its own device letter</b><br>The letter is the only thing keeping tree IDs unique between two people recording at the same time — two crew on A give two different trees the same ID, and the Sheet cannot tell them apart. Settings now says so if you pick a letter a colleague is already using. A new install also asks the Sheet what numbers are already used before it creates its first tree, so it cannot start again at 1 alongside seven hundred trees it has not seen.</p>
-    <p><b>Tree numbers</b><br>Every tree gets a plain sequential number within its project — 1, 2, 3 — assigned when you save it, and shown at the top of the form. That is the number for a tag, a map label and a report table. The long <b>TREE_ID</b> stays as the unique record key across every project in the Sheet, which is what it is good for and quite the wrong thing to write on a tree. <i>Menu → Settings & help → Renumber this project</i> closes gaps and puts them in order north to south before a report.</p>
+    <p><b>Tree numbers</b><br>Every tree gets a plain sequential number within its project — 1, 2, 3 — assigned when you save it, and shown at the top of the form. That is the number for a tag, a map label and a report table. The long <b>TREE_ID</b> stays as the unique record key across every project in the Sheet, which is what it is good for and quite the wrong thing to write on a tree. <i>Menu → Settings &amp; help → Renumber what is showing 1, 2, 3…</i> closes gaps and puts them in order north to south before a report.</p>
     <p><b>Tree protection plans</b><br>The first time you record a tree in a project, the app asks whether it is a tree protection plan. Say no and the form stays short. Say yes and a collapsible <b>🛡 Tree protection plan</b> section appears, holding the tree number on the plan (numbered automatically), tag number, location/ownership, proposed action and potential long-term impact — all with the wording used in the Schedule A tables. The section stays folded until you open it, and opens itself on any tree that already has something in it. The answer is remembered per project and can be changed in settings.</p>
     <p><b>Two values, and the document picks one</b><br>Every tree carries two money figures, because they answer different questions. <b>Tree value</b> is what the tree is worth, by the trunk formula: the replacement cost of a nursery tree spread over its trunk area gives a rate per cm², and that rate is applied to this tree's trunk area and adjusted for condition, species and location. It grows smoothly with diameter. <b>Offsetting value</b> is what it costs to offset removing it — replacement plantings from the Region's table × one cost, so it steps: a 29 cm and a 34 cm tree are both size class C and both come out the same. On a real job the appraisal ran several times the offsetting on big trees and lower on small ones, so they are kept separate rather than reconciled. Which one the report prints is chosen in <i>Assemble the document → Value column</i> — offsetting, appraisal, both, or none — and remembered per project. The appraisal rate and its condition factors are in <i>Settings</i>; a condition left blank produces <b>no</b> value rather than a guessed one, because a plausible figure in a submitted report is worse than an obvious gap.</p>
     <p><b>York Region tree removal offsetting</b><br>Follows the Region's <b>May 2025</b> table, which replaced the older calculation the app used before. It is a lookup rather than a formula: a <b>size class</b> from the DBH (A to E), a <b>species classification</b> (desirable, less desirable, or exempt — ash, Tree-of-Heaven, European alder, Russian olive and buckthorn are exempt outright), and a <b>condition class</b> (Good and Satisfactory are healthy; potential trouble and declining are poor; death imminent and dead are exempt). Those three read the number of replacement trees straight off the Region's table, and the offsetting value is that number times one replacement cost — <b>$1,290</b> as at May 2025, with no deciduous or coniferous split any more. The rate and its year are in <i>Settings</i>, because the Region reviews the figure. The tree form shows all three classes beside the answer so you can check it against the Region's own workbook without doing any arithmetic, and <i>Menu → Deliverables &amp; downloads → York Region compensation table</i> produces the CSV in their column order.</p>
     <p><b>Schedule A and Appendix A</b><br><i>Menu → Deliverables &amp; downloads</i> (Schedule A) and <i>Tree protection plan</i> (Appendix A) produce them: <b>Schedule A</b> as a CSV — either the thirteen columns in report order, or those thirteen plus every other attribute appended after Notes, so the report table still pastes straight in. Sorted by tree number, ready to drop into the table; and <b>Appendix A — Tree Photographs</b> (called Schedule B until v210, to match the arborist report) as a PDF of one photograph per page on a 10 × 7.5 inch sheet, captioned <i>T1-Silver_maple-Satisfactory</i>, after a title page. Photographs come from the phone where it has them and from <b>Drive</b> where it does not, so it builds on an office machine that never held a single one. Both follow the Showing filter, date range included.</p>
-    <p><b>Finding trees by attribute</b><br><i>Menu → Find trees by attribute</i> searches on any field, with as many conditions as you like — <i>Recorded by is Kathleen Conners</i> <b>and</b> <i>Condition rating is Dead</i> — and hands the result to the same selection sheet the lasso uses, so the bulk edit, <b>Assign project</b> and the undo all work on it. Conditions are ANDed: every one has to be true, because an OR would quietly return the whole job the first time a row was left half filled in. The operators are <i>is</i>, <i>is not</i>, <i>contains</i>, <i>is blank</i>, <i>is not blank</i>, and <i>at least</i> / <i>at most</i> on a number — two of those make a range. Each field offers <b>the values actually present on the trees in view</b>, in the pick list's own order, with anything the crew typed that is not on the list appended so those trees can still be found. The search covers what the <i>Showing</i> filter is set to and nothing beyond it, so another project cannot be edited by accident, and the selection sheet prints the search that found the trees beside the count.</p>
+    <p><b>Finding trees by attribute</b><br><i>Menu → Review &amp; tidy → Find trees</i> searches on any field, with as many conditions as you like — <i>Recorded by is Sam Field</i> <b>and</b> <i>Condition rating is Dead</i> — and hands the result to the same selection sheet the lasso uses, so the bulk edit, <b>Assign project</b> and the undo all work on it. Conditions are ANDed: every one has to be true, because an OR would quietly return the whole job the first time a row was left half filled in. The operators are <i>is</i>, <i>is not</i>, <i>contains</i>, <i>is blank</i>, <i>is not blank</i>, and <i>at least</i> / <i>at most</i> on a number — two of those make a range. Each field offers <b>the values actually present on the trees in view</b>, in the pick list's own order, with anything the crew typed that is not on the list appended so those trees can still be found. The search covers what the <i>Showing</i> filter is set to and nothing beyond it, so another project cannot be edited by accident, and the selection sheet prints the search that found the trees beside the count.</p>
     <p><b>Measuring</b><br>The <b>📏</b> button on the map rail measures a <i>distance</i> or an <i>area</i>. Tap along the line, or round the shape; <b>✛ Centre</b> drops a point exactly at the middle of the map, which is the only way to hit a lot corner accurately with a thumb. Every leg is labelled on the map as you go, and the reading shows metric first with feet, miles or acres beside it — a distance gives the legs and the straight line end to end, an area gives its perimeter. Switching between <i>Distance</i> and <i>Area</i> <b>keeps the points</b>, so the same shape can be read both ways, and <b>Copy</b> puts the figure on the clipboard for a report or an email. Nothing is saved: it is a tape measure, not a record.<br><br>The arithmetic is not the usual web-map kind. Every point is projected into a Transverse Mercator centred on the shape itself before the area or the length is worked out, which agrees with a proper geodesic calculation to less than a part per million. The spherical formula most mapping tools use is about two parts in a thousand out at this latitude — 364 m² on an 18.5 ha block — and that is the difference between two acreages on a plan.</p>
 
     <p><b>Updating from an edited layer or table</b><br><i>Menu → Bring data in → Update trees from an edited layer or table</i> takes a <b>zipped shapefile</b> or an <b>.xlsx</b> and corrects the trees that are already here from it. <b>It is not an import.</b> Nothing is ever created and nothing is ever deleted: a row that matches no tree is counted, named on screen, and applied to nothing; a tree the file says nothing about is left exactly as it stands.<br><br>Rows are matched on the <b>Tree ID</b> wherever the file carries it — the exported <i>.dbf</i> always does — and on the <b>tree number</b> otherwise, and then only within what is <i>Showing</i>, so a number cannot reach into another job. <i>T2</i>, <i>2</i>, <i>002</i> and <i>2.0</i> are one tree. A key held by <b>two</b> trees in view, or appearing twice in the file, is ambiguous: it is reported and written to neither, because this job genuinely has duplicate tree numbers in it and guessing is how tags end up on the wrong stems.<br><br>Columns are matched to fields by name, by the label the field is shown under, and by the headings the <b>emailed report table</b> uses — <i>Canopy Radius (m)</i>, <i>Condition Rating</i>, <i>Notes</i>, <i>TPP Page</i> — so that table can be edited in Excel and handed straight back. Each field is ticked on or off with a count of how many trees it would change. <b>A blank cell leaves the tree's value alone; it never clears a field</b> — clearing is what the bulk edit is for, where you have to say so. The Tree ID, the project and the photo columns are never written, and the botanical name, i-Tree code and condition code follow the species and the rating rather than being copied.<br><br><b>Positions</b> are a separate tick. From an edited layer they come from where the points now sit — <b>not</b> from the X and Y in its attribute table, which still hold the positions it was exported with. From a table they come from an <i>X</i> / <i>Y</i> pair, read back through the project's own coordinate system so a round trip lands where it started, or from a latitude and longitude pair; a pair that is plainly degrees is read as degrees whatever the column is called. The preview gives the number moved with the mean and the largest distance, in metres, before anything is written.<br><br>The whole thing goes through the same path the bulk edit uses, so it lands on the <b>undo</b> stack, marks only the trees that actually changed, and syncs those rows to the Sheet — changed, not duplicated.</p>
     <p><b>Deleting a selection</b><br>The selection sheet can also <b>delete</b> what is on it. This is the one action there that is not on the undo stack, and it says so: the way back is the <b>Deleted</b> tab of the Sheet, where every row is copied before it is removed — <i>Tree Tools → Restore deleted</i> puts them back. Trees that never reached the Sheet have no copy and are gone for good, so the confirmation counts those separately. Past ten trees it asks for the word DELETE to be typed, because a confirmation is one tap and forty trees is a job.</p>
-    <p><b>Renumbering a section so it starts at 1</b><br><i>Menu → Renumber what is showing</i> follows the Showing filter like everything else, so a section — one recorder, a date range — can be numbered 1 to N on its own. <b>Only the tree number changes.</b> The record id (TREE_ID) is never touched, which is why a renumber reaches the Sheet as an edit to the rows that are already there and never as a second copy. <b>Nothing else recomputes a number</b> either: moving a tree out of a project frees its number and leaves every other tree where it was, because the number is what goes on a tag and changing it is always deliberate. It also <b>refuses to create a clash</b> — if a tree that is not showing already holds a number in the new range, nothing is written and it says how many are in the way, since numbering a subset over numbers already in use is exactly how this data once ended up with 127 numbers used twice. Across all projects it declines, a number only meaning anything inside one.</p>
+    <p><b>Renumbering a section so it starts at 1</b><br><i>Menu → Settings &amp; help → Renumber what is showing</i> follows the Showing filter like everything else, so a section — one recorder, a date range — can be numbered 1 to N on its own. <b>Only the tree number changes.</b> The record id (TREE_ID) is never touched, which is why a renumber reaches the Sheet as an edit to the rows that are already there and never as a second copy. <b>Nothing else recomputes a number</b> either: moving a tree out of a project frees its number and leaves every other tree where it was, because the number is what goes on a tag and changing it is always deliberate. It also <b>refuses to create a clash</b> — if a tree that is not showing already holds a number in the new range, nothing is written and it says how many are in the way, since numbering a subset over numbers already in use is exactly how this data once ended up with 127 numbers used twice. Across all projects it declines, a number only meaning anything inside one.</p>
     <p><b>The order is geographic, along the run of the site</b><br>Numbering follows where the trees <i>stand</i>, never the order they were recorded in — a crew does not always walk a site in order, and a table numbered by collection sequence reads as scrambled on the ground. <b>North to south alone is not enough</b>: a street tree job runs along a street, and ordering by latitude zigzags back and forth across the road. So the app works out the site's own axis from the trees and numbers along it — <i>west to east</i> where the run is mostly east-west, <i>north to south</i> where it is mostly north-south — with two trees facing each other across a road getting consecutive numbers. A site with no clear run, a park or a single block, falls back to plain north to south, which is at least predictable. The confirmation names the direction before anything is changed, and a tree with no position is numbered last rather than placed somewhere it is not.</p>
     <p><b>Every file says what its coordinates are</b><br>Two numbers headed <b>X</b> and <b>Y</b> look identical whether they are metres or degrees, so every table now names its frame. A caption sits over the two columns giving the coordinate system and its EPSG code — green when it is already NAD83 UTM zone 17N and nothing needs doing, orange when it is not — the headings carry the full instructions as a hover note, and the same text prints as a grey block two rows under the last tree, because a note is easy to miss and does not print. The wording changes with what the file actually holds: “reproject to 26917” is right for a file in degrees and wrong for one already in 26917. On the Sheet, a <b>Read me — coordinates</b> tab lists every project, what its exports come out in and what to do with them, and carries the <i>.prj</i> text to paste in for NAD83 UTM 17N. It is rebuilt each time a package is built, and from <i>Tree Tools</i> on demand.</p>
-    <p><b>Splitting a job into a plan for one section</b><br>A large job is often reported a section at a time, and a section is usually "the trees this person recorded in these weeks" rather than a shape on a map. <i>Menu → Showing</i> narrows to exactly that — project, recorder and date range — and then <i>Menu → Select everything showing</i> hands that set to the bulk sheet, which names the count and the filter it came from so nothing moves on the strength of a filter nobody could see. From there <b>Assign them to this project</b> stamps them with a new project, existing or typed in on the spot, and everything follows: the map, the statistics, Schedule A, the compensation tables, the map sheets and the assembled document all report on the new project alone. The move goes through the same undo as every other bulk change, so a wrong tap on two hundred trees is one tap to put back.</p>
+    <p><b>Splitting a job into a plan for one section</b><br>A large job is often reported a section at a time, and a section is usually "the trees this person recorded in these weeks" rather than a shape on a map. <i>Project → More filters</i> narrows to exactly that — project, recorder and date range — and then <i>Menu → Review &amp; tidy → Select everything showing</i> hands that set to the bulk sheet, which names the count and the filter it came from so nothing moves on the strength of a filter nobody could see. From there <b>Assign them to this project</b> stamps them with a new project, existing or typed in on the spot, and everything follows: the map, the statistics, Schedule A, the compensation tables, the map sheets and the assembled document all report on the new project alone. The move goes through the same undo as every other bulk change, so a wrong tap on two hundred trees is one tap to put back.</p>
     <p><b>What a new project inherits</b><br>Several things are kept <i>per project</i> — the coordinate system the data arrived in, whether the project is a tree protection plan, and which value column the report prints — and a project invented thirty seconds ago has none of them. Moving trees in carries them over from the project they came from, and the confirmation says which; anything the new project has already been given is left alone. Without that a section plan would export in longitude and latitude while the job it came out of exported in UTM, and the two would not overlay. <b>Tree numbers are per project too</b>, which is a real benefit here: trees whose numbers clashed with another set in the big job become unambiguous the moment they are their own project, and a new tree recorded in the section carries on from the section's own highest number.</p>
     <p><b>Two Excel files, and they are not versions of each other</b><br>The package built on the Sheet sends both, named apart in the email so there is nothing to work out. <b>REPORT TABLE</b> is the Arborist Report's own inventory table: seventeen columns in report order, under their report names — <i>Canopy Radius</i>, <i>Tree Protection Zone</i>, <i>Potential Construction Impact</i> — sorted by tree number, on a black banner with 16 pt headings, the value as whole dollars, the zone to one decimal, and <b>TPP Page</b> (the plan sheet each tree is on) once the plan is built. That is the one that goes in the document. <b>ALL DATA</b> is the database behind it: around sixty columns in Sheet order under the field names (DBH, TPZ_M, CROWN_RAD), unformatted, because it is meant for a GIS or a spreadsheet to work on rather than to be read. The CSV beside it is the same thing again for anything that will not open .xlsx, and <i>Attachments</i> is a four-column match table for the ArcGIS Add Attachments tool, not an inventory at all. A shrub prints a dash in the protection zone column and a value of nothing, which is the report's own convention.</p>
-    <p><b>Protection zones and canopy as polygons</b><br>The package built on the Sheet — <i>Tree Tools → Email me the data</i>, and <i>Menu → Download / email the deliverable package</i> — now carries two more shapefiles beside the tree points: the <b>tree protection zones</b>, each a circle at that tree's own <b>TPZ_M</b> radius, and the <b>canopy</b>, each a circle at its <b>crown radius</b>. Both radii were already in the point layer, but only as numbers somebody had to buffer by hand once per job; and a protection zone that exists only as a radius cannot be intersected with a grading limit or a building envelope, which is most of what a zone is for. Each polygon carries its radius, its area in square metres, the tree number, species, DBH and condition — and, on the zones, the <b>recommended treatment</b>, so a zone drawn round a tree that is coming down can be filtered out in your GIS rather than left out here: which trees are actually being protected is the arborist's call. The canopy carries the <b>crown basis</b>, so a cover figure taken off it cannot be mistaken for measurement. A tree with no protection zone — a shrub, or anything with no DBH to derive one from — is simply not in that layer, and a tree with no coordinates is in neither, though it stays in the table. Both go out in the project's own frame with its <i>.prj</i>, so they sit exactly on the points and on your air photo.</p>
-    <p><b>X, Y and the tree value in the Sheet's own exports</b><br><i>Tree Tools → Email me the data</i> and <i>Menu → Download / email the deliverable package</i> both build their files on the <b>Sheet</b>, from every tree in the project rather than the ones this phone happens to hold — which is what a client handover wants. Those files now carry <b>X</b>, <b>Y</b> and <b>TREE_VAL</b> alongside everything else, in the Excel, the CSV, the shapefile and the GeoJSON. They could not before, because the two things they need were kept on whichever device did the import: the <b>.prj</b> the project's data arrived in, and the <b>replacement costs</b>. Both now live on the Sheet — the coordinate system in a column on the <b>Projects</b> tab, the trunk-formula figures on a <b>Settings</b> tab — and the app sends its own up whenever you change them. Both are plain cells you can read and edit, so a rate the Region has reviewed can be corrected in the Sheet, and a project set up on a device that never saw the client's file can have its <i>.prj</i> pasted in by hand. <b>X and Y are not stored on a tree</b>, deliberately: they are its latitude and longitude expressed in the project's frame, so they are worked out when the file is written and change if the frame does. The same goes for the value, which moves whenever the replacement cost is reviewed.</p>
+    <p><b>Protection zones and canopy as polygons</b><br>The package built on the Sheet — <i>Tree Tools → Email me the data</i>, and <i>Menu → Deliverables &amp; downloads → Download / email the deliverable package</i> — now carries two more shapefiles beside the tree points: the <b>tree protection zones</b>, each a circle at that tree's own <b>TPZ_M</b> radius, and the <b>canopy</b>, each a circle at its <b>crown radius</b>. Both radii were already in the point layer, but only as numbers somebody had to buffer by hand once per job; and a protection zone that exists only as a radius cannot be intersected with a grading limit or a building envelope, which is most of what a zone is for. Each polygon carries its radius, its area in square metres, the tree number, species, DBH and condition — and, on the zones, the <b>recommended treatment</b>, so a zone drawn round a tree that is coming down can be filtered out in your GIS rather than left out here: which trees are actually being protected is the arborist's call. The canopy carries the <b>crown basis</b>, so a cover figure taken off it cannot be mistaken for measurement. A tree with no protection zone — a shrub, or anything with no DBH to derive one from — is simply not in that layer, and a tree with no coordinates is in neither, though it stays in the table. Both go out in the project's own frame with its <i>.prj</i>, so they sit exactly on the points and on your air photo.</p>
+    <p><b>X, Y and the tree value in the Sheet's own exports</b><br><i>Tree Tools → Email me the data</i> and <i>Menu → Deliverables &amp; downloads → Download / email the deliverable package</i> both build their files on the <b>Sheet</b>, from every tree in the project rather than the ones this phone happens to hold — which is what a client handover wants. Those files now carry <b>X</b>, <b>Y</b> and <b>TREE_VAL</b> alongside everything else, in the Excel, the CSV, the shapefile and the GeoJSON. They could not before, because the two things they need were kept on whichever device did the import: the <b>.prj</b> the project's data arrived in, and the <b>replacement costs</b>. Both now live on the Sheet — the coordinate system in a column on the <b>Projects</b> tab, the trunk-formula figures on a <b>Settings</b> tab — and the app sends its own up whenever you change them. Both are plain cells you can read and edit, so a rate the Region has reviewed can be corrected in the Sheet, and a project set up on a device that never saw the client's file can have its <i>.prj</i> pasted in by hand. <b>X and Y are not stored on a tree</b>, deliberately: they are its latitude and longitude expressed in the project's frame, so they are worked out when the file is written and change if the frame does. The same goes for the value, which moves whenever the replacement cost is reviewed.</p>
     <p><b>The handover shapefile lands on your air photo</b><br>It used to be written as longitude and latitude with a <i>.prj</i> claiming WGS84 whatever had been imported. Beside a NAD83 base your GIS then applies a transformation, which at Richmond Hill is 0.51 m west and 1.01 m north — nothing computed wrongly, the two frames genuinely differ by 1.13 m, but a plan a metre off the survey is a plan nobody can use. The export you make on the phone was put right earlier; the one the Sheet builds now matches it. Where a project has no <i>.prj</i> recorded, the file stays in longitude and latitude, which is correct for data that arrived that way. Where trees from <b>two projects in different frames</b> are exported together, it falls back to longitude and latitude rather than picking one — a single file carries a single projection, and quietly writing one job into the other's zone would put it kilometres out with nothing on the face of the file to say so.</p>
     <p><b>Nothing derived is left blank</b><br>Protection zone, crown radius, crown diameter and height are worked out from the DBH when the tree carries no recorded figure. They used to appear only once a tree had been <i>opened and saved in the form</i>, so a job built by importing a client's shapefile came out with the protection zone column two-thirds empty — the diameters were all there, the rule for turning one into a zone is the City's, and the number was simply never asked for. Schedule A, the CSV, the shapefile, the GeoJSON, the assembled document and the Excel that comes back from the Sheet now all fill it the same way, so they cannot disagree about a tree. <b>A figure you recorded always wins</b> — this only ever fills an empty cell, and a filled crown or height says which equation it came from in its basis column, so an estimate is never mistaken for a measurement. A shrub prints a dash rather than a blank, because a blank reads as “not done yet”. Nothing is written back to the tree: an export never edits the data it is exporting.</p>
     <p><b>Finding your way round the menu</b><br>Each group has its own colour — light blue for Map &amp; layers, teal for Bring data in, green for Tree protection plan, amber for Deliverables &amp; downloads, blue for Sync, violet for Review, slate for Settings. The colour runs down the whole of an expanded section, so one open group reads as a single block instead of a run of identical bars.</p>
     <p><b>The menu follows the job</b><br>At the top of the menu a line reads <b>This project: tree inventory</b> or <b>tree protection plan</b> — tap it to change. On a tree protection plan the form gains potential impact, prognosis and recommended action, and a <b>🛡 Tree protection plan</b> group appears with everything for that work in the order you do it: on site, then the report tables, then the document. On a plain inventory all of that stays hidden, so a crew recording street trees is not scrolling past schedules to reach Sync. It follows the project, so the same phone can do both, and nothing already recorded is lost by switching.</p>
-    <p><b>Assembling the final document</b><br><i>Menu → Assemble the final document</i> collates everything into one submission PDF in the <b>tree protection plan format</b>: every sheet is 11×17 with the title block down its right edge — key map, legend, base data credits, prepared by with your logo, prepared for, title, scale and sheet number — and the content laid out to its left. An 8.5×11 arborist report goes <b>two pages up</b> on each sheet, at its own proportions.</p>
+    <p><b>Assembling the final document</b><br><i>Menu → Tree protection plan → Assemble the final document</i> collates everything into one submission PDF in the <b>tree protection plan format</b>: every sheet is 11×17 with the title block down its right edge — key map, legend, base data credits, prepared by with your logo, prepared for, title, scale and sheet number — and the content laid out to its left. An 8.5×11 arborist report goes <b>two pages up</b> on each sheet, at its own proportions.</p>
     <p>Tick the sections and order them with the arrows. <b>Add PDFs</b> asks what each one is as it goes in, because that wording is what the contents page prints — the ✎ button renames a section later. The <b>first sheet is the report’s title page on the left and the contents on the right</b>; the contents lists itself as TPP1, names every standard detail separately, and ends with your note. It is written last, from where the sheets actually landed, so it cannot disagree with the document.</p>
     <p>Fill in <i>TPP wording &amp; branding</i> first — prepared for, the title block, the base data credits, the landscaping wording and your logo. It is kept on the phone and carried to the next plan, so only the top two boxes normally change between jobs. The <b>landscaping sheet</b> prints your wording above the plant list, banded caliper-outside-the-woodlot then saplings-in-the-woodlot, each split deciduous and coniferous; leave the wording blank and the whole section is left out. Schedule A wraps its cells rather than cutting them, so the condition notes print in full.</p>
     <p><b>Fences and plantings</b><br>Both live under <i>🛡 Tree protection plan → On the plan</i>, which appears once the project is set to a tree protection plan. <i>Draw the tree protection fence</i> lets you tap along the line with the running length shown; <i>Place proposed plantings</i> puts a tree at each tap. Both then open a form: a planting takes <b>species</b> (the same picker the inventory uses), <b>stock size</b>, <b>address</b> and <b>notes</b>; a fence takes its <b>type</b>, with the length measured for you, plus address and notes. The address fills itself in from the parcel layer or the geocoder, exactly as a tree's does. Tap either on the map to edit or delete it. Both export as GeoJSON and reach their own tabs on the Sheet. <i>Deliverables &amp; downloads</i> then produces <b>Table 1 — species by location</b> and the <b>Landscaping plant list</b>, grouped by species and stock size with the botanical two-letter key.</p>
     <p><b>Sheet size</b><br>Plan sets are drawn at <b>17 × 11 in</b> — letter is too small to read a site plan on — so that is the default, matching the Arborist Report format. <b>11 × 8.5 in</b> is offered where a letter document is wanted. The choice drives the map sheets, the tables and the assembled document together, so one document never mixes sizes. Appendix A — the photographs — on its own keeps the 10 × 7.5 in page your existing appendices use, since 4:3 lets a photograph fill it; inside the assembled document the photographs are rendered at the document size instead.</p>
-    <p><b>Export for ArcGIS (GeoPackage → geodatabase)</b><br><i>Menu → Deliverables → 🗺 Export for ArcGIS</i> lists every layer with a tick box: the trees (every field), tree protection zones, canopy, each kind of protection work, the work area, plantings, and every layer on the map — engineering drawings, Ontario layers, anything imported. Tick the ones you want; the ticks are remembered for the project. You get one zip: a GeoPackage of those layers (WGS 84), the tree photos, and a small ArcGIS Pro tool. In Pro, <b>Add Folder Connection</b> to the unzipped folder, expand <b>Tree_to_Geodatabase.pyt</b> and double-click <b>Make geodatabase (with photos)</b>: it makes a file geodatabase in NAD 1983 UTM with the photos attached to the trees. QGIS opens the .gpkg directly. The writer is downloaded the first time (needs a connection), then works offline.</p>
+    <p><b>Export for ArcGIS (GeoPackage → geodatabase)</b><br><i>Menu → Deliverables &amp; downloads → 🗺 Export for ArcGIS</i> lists every layer with a tick box: the trees (every field), tree protection zones, canopy, each kind of protection work, the work area, plantings, and every layer on the map — engineering drawings, Ontario layers, anything imported. Tick the ones you want; the ticks are remembered for the project. You get one zip: a GeoPackage of those layers (WGS 84), the tree photos, and a small ArcGIS Pro tool. In Pro, <b>Add Folder Connection</b> to the unzipped folder, expand <b>Tree_to_Geodatabase.pyt</b> and double-click <b>Make geodatabase (with photos)</b>: it makes a file geodatabase in NAD 1983 UTM with the photos attached to the trees. QGIS opens the .gpkg directly. The writer is downloaded the first time (needs a connection), then works offline.</p>
     <p><b>Official road names on the plan</b><br>On the map export screen, under <i>Road names</i>, <b>Names from → Official street names</b> prints each street's name in capitals along the road — "CENTRE STREET EAST" — from Statistics Canada's Road Network File, or the Ontario Road Network when StatCan does not answer, instead of Esri's label tiles. <b>✎ Road names…</b> lists the names round this project's trees: untick one to leave it off the plan, or edit its wording. If no name can be looked up, the plan uses Esri's labels as before and says so. The credits line names the source. To fade the aerial photo so trees and layers stand out, use <i>Map → Fade the aerial</i>; the plan prints it faded the same way.</p>
     <p><b>Ontario layers</b><br><i>Menu → Bring data in → 🍁 Ontario layers</i> fetches provincial reference layers from Land Information Ontario — roads (Ontario Road Network), lots &amp; concessions, watercourses, water bodies, wetlands, woodland, contours and buildings — for this project's trees and 200 m round them, or for the map as shown. Each comes in as an ordinary layer under <b>Ontario layers</b> in <i>Layers</i>: rename it, recolour it, switch it off, put it in the legend, and it is drawn on the plan with the province's licence line in the credits. Fetching again replaces it and keeps its look. It needs a connection.</p>
-    <p><b>Shared layers on Drive</b><br><i>Menu → Bring data in → ☁ Layers on Drive</i> lists everything in the <b>Street Tree Layers</b> folder in Drive — site plans, boundaries, reference files — so the whole crew sees the same set. <b>Nobody needs access to Drive</b>: the Sheet fetches on their behalf, the same way they write trees without access to the Sheet. A file is fetched only when you tap it and is not kept on the phone, which matters when a job has many large plans: the folder is the library, the phone holds what is open.</p>
+    <p><b>Shared layers on Drive</b><br><i>Menu → Map &amp; layers → ☁ Layers on Drive</i> lists everything in the <b>Street Tree Layers</b> folder in Drive — site plans, boundaries, reference files — so the whole crew sees the same set. <b>Nobody needs access to Drive</b>: the Sheet fetches on their behalf, the same way they write trees without access to the Sheet. A file is fetched only when you tap it and is not kept on the phone, which matters when a job has many large plans: the folder is the library, the phone holds what is open.</p>
     <p><b>Adding a layer</b><br>Two ways. From the phone, <b>Add a layer to Drive</b> in that same sheet sends it up in parts — the file is written only when the last part arrives, so a dropped connection leaves nothing half-written. Or <b>email it</b> to the account that owns the Sheet with <b>TREE LAYER</b> in the subject and the file attached, then tap <b>📧 Check email</b> in the same sheet — the crew can pull it themselves, without anyone opening the Sheet. Only senders listed on the <i>Layer senders</i> tab are accepted.</p>
-    <p><b>Aerial imagery</b><br><i>Menu → Bring data in → Aerial imagery source</i> switches the aerial between Esri and municipal orthophotography — York Region 2025 and 2022, Simcoe County 2022 and 2018 — or any other ArcGIS cached tile service you paste in. If one shows blank, pan to your site and tap <b>Test these over this view</b> — the app asks each service for a real tile there and keeps whatever settings work. All are cached tile services, so they draw quickly and save for offline use like any other. Municipal imagery is sharper and more current over its own ground; outside its coverage it has nothing to show, so the map falls back to Esri on its own and tells you. An area saved offline is saved from whichever imagery you were using, kept separately per source so one vintage never overwrites another.</p>
+    <p><b>Aerial imagery</b><br><i>Menu → Map &amp; layers → Aerial imagery source</i> switches the aerial between Esri and municipal orthophotography — York Region 2025 and 2022, Simcoe County 2022 and 2018 — or any other ArcGIS cached tile service you paste in. If one shows blank, pan to your site and tap <b>Test these over this view</b> — the app asks each service for a real tile there and keeps whatever settings work. All are cached tile services, so they draw quickly and save for offline use like any other. Municipal imagery is sharper and more current over its own ground; outside its coverage it has nothing to show, so the map falls back to Esri on its own and tells you. An area saved offline is saved from whichever imagery you were using, kept separately per source so one vintage never overwrites another.</p>
     <p><b>Site plans</b><br><i>Menu → Sync &amp; the Sheet → Site plan</i> loads a <b>georeferenced PDF</b>. The app reads the corner positions embedded in the file, renders the page, crops it to the georeferenced frame and pins it to those four corners — so a rotated or skewed plan lands true rather than being squashed north-up. A slider sets how see-through it is, and it is kept on the device between sessions. Zipped shapefiles and GeoJSON still load through <i>Layers &amp; reference files</i>.</p>
-    <p><b>Working through construction impacts</b><br>In a tree protection project the form carries <b>Potential impact</b>, <b>Future prognosis</b> and <b>Recommended action</b>. Impact and action are tick lists — a tree can lose roots <i>and</i> need limbs removed — and choosing “None” or “No action required” clears the rest, since those cannot be true alongside anything else. <b>Layers → Colour trees by</b> colours the trees by <b>health</b>, <b>recommended action</b> or <b>potential impact</b>; the last two show dark grey for a tree not yet assessed, so you can see what is left to do while working against a site plan. Its fourth choice, <b>Tree locations</b>, draws every tree as one symbol for a plan that shows where the trees are rather than their condition. The legend follows whichever you pick. <b>Menu → Legend</b> sets the same thing by name, the colour of the tree-locations symbol, and the heading printed above the key — automatic, plain “LEGEND”, or your own words.</p>
+    <p><b>Working through construction impacts</b><br>In a tree protection project the form carries <b>Potential impact</b>, <b>Future prognosis</b> and <b>Recommended action</b>. Impact and action are tick lists — a tree can lose roots <i>and</i> need limbs removed — and choosing “None” or “No action required” clears the rest, since those cannot be true alongside anything else. <b>Layers → Colour trees by</b> colours the trees by <b>health</b>, <b>recommended action</b> or <b>potential impact</b>; the last two show dark grey for a tree not yet assessed, so you can see what is left to do while working against a site plan. Its fourth choice, <b>Tree locations</b>, draws every tree as one symbol for a plan that shows where the trees are rather than their condition. The legend follows whichever you pick. <b>📚 Layers → Legend settings</b> sets the same thing by name, the colour of the tree-locations symbol, and the heading printed above the key — automatic, plain “LEGEND”, or your own words.</p>
     <p><b>The red ring on a tree</b><br>A tree turns red the moment somebody opens it and saves it — that is the <b>field-checked</b> halo, and on an imported street it shows at a glance how much is left to do. It is drawn on the exported plan as well, with a <i>Field checked</i> row in the legend. The <b>✔</b> button on the map rail turns it off, on screen and on the plan together, and the app remembers which way you left it. Nothing about the tree changes — the halo is only being shown or hidden.</p>
     <p><b>TPP page number</b><br>Assembling the document stamps each tree with the <b>sheet it falls on</b>, and stamps it with the number that is actually printed on that sheet — so a tree shown on <i>TPP12</i> reads 12, not "cell 2". The column is called <b>TPP page</b> and appears in Schedule A, in the Schedule A CSV and in the emailed workbook. Where sheets overlap, a tree caught on two of them is indexed to the one it sits most centrally on, which is the sheet that shows it best. The numbers are written the moment the document is assembled, before the table is drawn, so the table and the sheets always agree; the standalone map export deliberately leaves the column alone, because its sheets are a different product numbered from one.</p>
     <p><b>User guide</b><br><i>Menu → Settings &amp; help → User guide (PDF)</i> opens the printable guide — starting a project, loading layers, editing trees, making a map, uploading drawings and finalising the plan. It is kept on the phone with the app, so it opens with no signal.</p>
@@ -35068,9 +35285,9 @@ function showHelp(){
     <p><b>Using the visit history</b><br><b>Tools → Follow-up list</b> shows the trees with a recommended treatment not yet done (pruning or removal recommended at the last inspection, with no pruning or removal recorded since) and the trees whose next inspection is overdue or due soon. Set the cycle at the top — every 3 years by default, every year for High or Extreme risk; it travels with the project. <b>Layers → Colour trees by → Follow-up</b> shows the same on the map. <b>Tools → Work completed report</b> picks a date range and gives the counts by activity and the list of trees, as a PDF or CSV. <b>Menu → Deliverables &amp; downloads → Visit history (CSV)</b> is every visit, one row each, joinable to the trees by TREE_ID; the tree exports carry VISITS, LAST_INSP, LAST_WORK and LAST_WK_DT. The emailed package carries the same, plus a VISITS tab.</p>
     <p><b>Every visit is kept</b><br>A new tree, an inspection and each piece of work done write a row to the <b>Inspections</b> tab; a correction made with Edit does not. The tree holds its current state for the map; the history holds every visit. On an inspection, <b>Activity this visit</b> starts as Inspection and can be changed — pruned, removed, planted — with a removal reason when it applies. At re-survey time, Tree Tools → Change report compares each tree's first and latest visit and reports what declined, improved or was lost.</p>
     <p><b>Emailing a package</b><br><i>Menu → Deliverables &amp; downloads → Download / email the deliverable package</i> sends whatever the <b>Showing</b> filter has selected — one project, one recorder, or both — so set the filter first. The prompt names the scope before you commit, so you can see what is about to go. Two things it is <i>not</i>: it is not limited to the map view, and it is built from the Sheet, so it includes every tree of that project even ones never downloaded to this phone. The email carries the workbook, the trees as CSV, a WGS84 shapefile, the same trees as GeoJSON, and the photo attachment table, with the photos zipped into Drive and linked. The Sheet menu has the same thing and asks for the project and recorder directly.</p>
-    <p><b>Getting the data out</b><br>Menu → Export shapefile or CSV downloads to the phone. <i>Download all photos</i> zips every photo held on the device, with a PHOTO_INDEX.csv linking each file to its tree. <i>Download / email the deliverable package</i> asks the Sheet to send the workbook and CSV, with the photos zipped into Drive and linked.</p>
+    <p><b>Getting the data out</b><br>Menu → Deliverables &amp; downloads → Shapefile or CSV downloads to the phone. <i>Download all photos</i> zips every photo held on the device, with a PHOTO_INDEX.csv linking each file to its tree. <i>Download / email the deliverable package</i> asks the Sheet to send the workbook and CSV, with the photos zipped into Drive and linked.</p>
     <p><b>Safety nets</b><br>Dropping a tree within 4 m of an existing one asks whether you meant to open that one instead. A GPS fix worse than ±10 m warns before recording. Deleting shows an Undo button for nine seconds. And because uploads cannot report success directly, the app asks the Sheet which tree IDs it actually holds after each sync and re-queues anything that never arrived — and it does the same check quietly a few seconds after every start. To see it for yourself, Menu → <b>Check this device against the Sheet</b>, which reports the trees, the fences and plantings, the notes and arrows, and the synced marks in one pass, with a button beside anything it can put right.</p>
-    <p><b>Working with no signal</b><br><i>Menu → Bring data in → Save imagery for offline use</i> stores the aerial for whatever is on screen, so the map still works on a site with no coverage. Pan to the area first, pick how much detail, and it tells you the size before you commit — a subdivision to zoom 19 is about 13 MB, a single block about 2 MB. Saved areas are listed with their size and can be jumped to or deleted. Do it on wifi the night before. The map, and the PDF export, both read from the saved tiles first and only go to the network for what is missing.</p>
+    <p><b>Working with no signal</b><br><i>Menu → Map &amp; layers → Save imagery for offline use</i> stores the aerial for whatever is on screen, so the map still works on a site with no coverage. Pan to the area first, pick how much detail, and it tells you the size before you commit — a subdivision to zoom 19 is about 13 MB, a single block about 2 MB. Saved areas are listed with their size and can be jumped to or deleted. Do it on wifi the night before. The map, and the PDF export, both read from the saved tiles first and only go to the network for what is missing.</p>
     <p><b>Offline</b><br>Everything works with no signal. Trees queue on the phone and go up on the next sync. Only the map imagery needs a connection.</p>
     `;
   $("infoSheet").classList.add("show");
@@ -35161,25 +35378,37 @@ async function forceUpdate(){
     if(!e.target || !e.target.closest || !e.target.closest("#fmap")) e.preventDefault();
   }, {passive:false}));
 // A double-tap outside the map zooms the page on iOS; suppress that too.
-let lastTouchEnd = 0;
+/* v308: ONLY a second tap on the SAME SPOT is a double-tap. This used to swallow any tap
+   within 0.3 s of the last one wherever it landed, so a PIN typed at a normal speed lost
+   digits and a quick tap on the next button did nothing. Keys that are meant to be
+   pressed twice in one place are let through. */
+const TAP_MS = 300, TAP_PX = 24;
+let lastTap = { t:0, x:-999, y:-999 };
+function isDoubleTap(now, x, y, el){
+  const same = now - lastTap.t <= TAP_MS && Math.hypot(x - lastTap.x, y - lastTap.y) <= TAP_PX;
+  lastTap = { t:now, x, y };
+  return same && !(el && el.closest && el.closest("#fmap, .keypad, .qbar, .repobar, input, textarea, select"));
+}
 document.addEventListener("touchend", e=>{
-  const now = Date.now();
-  if(now - lastTouchEnd <= 300 && (!e.target || !e.target.closest || !e.target.closest("#fmap"))) e.preventDefault();
-  lastTouchEnd = now;
+  const c = (e.changedTouches && e.changedTouches[0]) || { clientX:-999, clientY:-999 };
+  if(isDoubleTap(Date.now(), c.clientX, c.clientY, e.target)) e.preventDefault();
 }, {passive:false});
 
 window.addEventListener("online", ()=>{ runGeoQueue(); netDot(); authStart();
   /* One call now, rather than eight flushes and no trees. Coming back into signal is
      exactly when a crew member expects the queue to clear itself. */
   syncEverything({ loud:false }); });
-// Backgrounding the app mid-entry must not leave a half-made tree on the map.
-document.addEventListener("visibilitychange", ()=>{
-  if(document.visibilityState==="hidden" && editIndex!=null && trees[editIndex] && trees[editIndex]._new){
-    discardNewTree(editIndex); editIndex=null;
-    $("treeSheet").classList.remove("show");
-    renderPins();
-  }
-});
+/* v308: LEAVING THE APP KEEPS THE TREE. Opening the camera, answering a call or looking at
+   another app used to throw away the new tree on screen, and the photograph came back to
+   nothing. Now the form stays as it is and a copy is written at once, in case the phone
+   closes the app while it is out of sight. Nothing of an unsaved tree is ever sent
+   (every send leaves out _new). */
+function keepOpenTree(){
+  if(editIndex == null || !trees[editIndex]) return;
+  if(trees[editIndex]._new || treeDirty()){ clearTimeout(draftTimer); saveDraft(); }
+}
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "hidden") keepOpenTree(); });
+window.addEventListener("pagehide", keepOpenTree);
 window.addEventListener("offline", ()=>{ netDot(); applyLock(); });
 
 (function start(){
@@ -35194,6 +35423,7 @@ window.addEventListener("offline", ()=>{ netDot(); applyLock(); });
   syncBarHeight();
   watchBarHeight();
   installBackButtons();
+  installPhoneBack();
   window.addEventListener("resize", syncBarHeight);
   window.addEventListener("orientationchange", ()=>setTimeout(syncBarHeight,250));
   if(window.visualViewport) window.visualViewport.addEventListener("resize", syncBarHeight);
