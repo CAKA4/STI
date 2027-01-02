@@ -293,6 +293,13 @@
   #gtRes:not(:empty){ border:1px solid rgba(127,127,127,.35); border-radius:12px; padding:4px 12px 10px; margin:8px 0 } #gtRes .mini{ margin-top:5px }
   .gttab{ width:100%; border-collapse:collapse; font-size:15px } .gttab td{ padding:5px 2px; border-bottom:1px solid rgba(127,127,127,.25) } .gttab td:last-child{ text-align:right; font-weight:600 }
   .gtsw{ display:inline-block; width:13px; height:13px; border-radius:3px; margin-right:7px; vertical-align:-2px } .gtbusy{ padding:10px 0 }
+  .liost{ flex:0 0 auto; font-size:14px; font-weight:600; text-align:right; max-width:44%; color:#41564a } .liost.ok{ color:#1b6e3c } .liost.bad{ color:#b23b00 } .liost.go::before{ content:""; display:inline-block; width:11px; height:11px; margin-right:6px; vertical-align:-1px; border:2px solid #1b6e3c; border-right-color:transparent; border-radius:50%; animation:liospin .8s linear infinite }
+  @keyframes liospin{ to{ transform:rotate(360deg) } }
+  #lioSheet .sheet-inner{ padding-bottom:0 } #lioGo{ background:#1b6e3c; border-color:#1b6e3c; color:#fff } #lioGo.stop{ background:#8a2f12; border-color:#8a2f12 }
+  #lioStatus details{ margin-top:4px } #lioStatus summary{ cursor:pointer; padding:4px 0 }
+  .liofoot{ position:sticky; bottom:0; background:#fff; border-top:1px solid #c9d3cc; padding:8px 0 calc(10px + env(safe-area-inset-bottom)); margin-top:8px; z-index:2 } .liofoot .btnrow{ margin-top:6px }
+  #lioStatus{ max-height:32vh; overflow:auto; margin:0 } #lioStatus b.ok{ color:#1b6e3c } #lioStatus .bad{ color:#b23b00; font-weight:600 }
+  #lioBar{ height:8px; border-radius:4px; background:#dbe4de; overflow:hidden; margin:0 0 6px; display:none } #lioBar.show{ display:block } #lioBar i{ display:block; height:100%; width:0; background:#1b6e3c; transition:width .3s }
   .liogrp{ margin:6px 0 } .liogrp summary{ cursor:pointer; padding:8px 2px; font-weight:700 } .liogrp summary small{ font-weight:400; opacity:.75 }
   /* v274: tap a heading or a line of the arborist summary → those trees, highlighted on the map */
   #arbBody .arbh.go, #arbBody .arbrow.go, #arbBody .arbc.go{ cursor:pointer; border-radius:8px }
@@ -2270,9 +2277,8 @@
   <div class="sheet-inner">
     <div class="grab"></div>
     <h2>🍁 Ontario layers</h2>
-    <div class="hint">Reference layers from the province, the municipalities and the conservation authorities.
-      Each one is added to <b>Layers</b> under <b>Ontario layers</b>, where it can be renamed, recoloured, switched off,
-      shown in the legend and drawn on the plan like any other layer. Fetching again replaces it and keeps its look.</div>
+    <div class="hint">From the province, the municipalities and the conservation authorities. Once fetched, they can be
+      switched off or recoloured in <b>Layers</b>. Fetching again replaces them and keeps their look.</div>
     <div id="lioList"></div>
     <div class="map-field" style="margin:10px 0">
       <label>Area</label>
@@ -2281,11 +2287,14 @@
         <option value="view">The map as shown now</option>
       </select>
     </div>
-    <div class="mini" id="lioStatus" style="margin:8px 0">—</div>
-    <div class="btnrow">
-      <button class="prime" onclick="lioFetchNow()">⬇ Fetch</button>
-      <button onclick="lioRemoveAll()">✕ Remove Ontario layers</button>
-      <button onclick="closeLio()">Close</button>
+    <div class="btnrow"><button onclick="lioRemoveAll()">✕ Remove Ontario layers</button></div>
+    <div class="liofoot">
+      <div id="lioBar" role="progressbar" aria-label="Layers fetched" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <div class="mini" id="lioStatus" role="status">—</div>
+      <div class="btnrow" id="lioBtns">
+        <button class="prime" id="lioGo" onclick="lioFetchNow()">⬇ Fetch</button>
+        <button id="lioShut" onclick="closeLio()">Close</button>
+      </div>
     </div>
   </div>
 </div>
@@ -3718,7 +3727,7 @@
    Menu → Settings and kept on the device — so re-uploading this file after an
    update no longer wipes it. */
 const SCRIPT_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbzRy_ObDe76tb6DUKOb4gaa__Sd6kIwLSjs-WFGeHr9Zw3HiSOKgdlxFtPkaz29qMj1-A/exec";
-const APP_BUILD  = "2027-01-01 · v310";
+const APP_BUILD  = "2027-01-02 · v311";
 /* THE Code.gs THIS BUILD EXPECTS TO FIND ON THE SHEET — bumped only when Code.gs
    itself changes, which is not every build.
 
@@ -4795,7 +4804,7 @@ async function initMap(){
   /* v308: a pop-up is moved clear of the top bar and, on a wide screen, of the map buttons */
   L.Popup.mergeOptions({ autoPanPaddingTopLeft:[16, 76], autoPanPaddingBottomRight:[window.innerWidth > 700 ? 84 : 16, 24] });
   fmap.on("popupopen",  () => document.body.classList.add("popopen"));
-  fmap.on("popupclose", () => document.body.classList.remove("popopen"));
+  fmap.on("popupclose", () => { document.body.classList.remove("popopen"); setTimeout(redrawIfDue, 0); });
   L.control.zoom({position:"bottomright"}).addTo(fmap);
   watchRail();
   watchRailState();
@@ -5019,7 +5028,7 @@ function startGPS(){
     meSamples.push({lat:c.latitude,lon:c.longitude,acc:c.accuracy||30,t:Date.now()});
     const cut=Date.now()-8000; meSamples=meSamples.filter(s=>s.t>=cut); if(meSamples.length>12) meSamples=meSamples.slice(-12);
     drawMe();
-    if(followMe && fmap) fmap.setView([mePos.lat,mePos.lon], fmap.getZoom(), {animate:true});
+    if(followMe && fmap && !document.body.classList.contains("popopen")) fmap.setView([mePos.lat,mePos.lon], fmap.getZoom(), {animate:true});
     const b=$("btnGo"); if(b) b.classList.remove("nofix");
   }, ()=>{}, {enableHighAccuracy:true,maximumAge:2000,timeout:15000});
 }
@@ -5471,12 +5480,27 @@ function popAgain(id){
     const p = m.getPopup(), was = p.options.autoPan; p.options.autoPan = false; popQuiet = true; try{ m.openPopup(); } finally { popQuiet = false; p.options.autoPan = was; }
   }catch(e){}
 }
+/* v311 — A POP-UP IS NOT LOST WHEN WHAT IT CAME FROM IS DRAWN AGAIN. Chris: "When I click on
+   the map the popup appears briefly then closes." The map slides to fit a pop-up in, a slide
+   redraws the layers, and Leaflet closes the pop-up of anything taken off the map. Trees were
+   kept from it (v310); provincial layers, drawings, fences, plantings and planting sites were not.
+   Called just before a group is cleared: the open pop-up is let go of by its old shape, so
+   it stays exactly where it is, as long as still(shape) says the thing itself is still there. */
+function popHold(group, still){
+  const p = fmap && fmap._popup, src = p && p._source;
+  if(!group || !src || !fmap.hasLayer(p) || !group.hasLayer(src)) return;
+  let here = false; try{ here = !!still(src); }catch(e){}
+  if(here) src._popup = null;
+}
+let redrawDue = false;
+function redrawIfDue(){ if(redrawDue){ redrawDue = false; scheduleRedraw(); } }
 function scheduleRedraw(){
   clearTimeout(redrawTimer);
   redrawTimer = setTimeout(()=>{
     // Opening a popup auto-pans the map, which fires moveend. Redrawing then would
     // clear the very marker the popup belongs to, so it vanishes as you tap it.
-    if(popupOpen) return;
+    if(popupOpen){ redrawDue = true; return; }      // v311: done when it closes, or the map stays bare where it was moved to
+    redrawDue = false;
     renderPins();
     if(tpzOn) renderTPZ();
     if(heat.on) renderHeat();
@@ -5822,17 +5846,19 @@ function newTree(lat, lon, source, acc, sure){
  *  REFERENCE LAYERS
  * ================================================================== */
 const REF_DRAW_MAX = 1200;    // polygons drawn in one pass, across all layers
+let refMore = false;          // v311: some were left out at this zoom, and the map says so
 
 function drawRefLayers(){
   if(!refGroup || !fmap) return;
   if(worksOn && worksSig() !== worksSigDrawn) setTimeout(() => { try{ renderPins(); buildLegend(); }catch(e){} }, 0);   // v267: a layer switched on or off
+  popHold(refGroup, l => { const L2 = refLayerById(l._refId); return L2 && L2.visible && L2.features.indexOf(l._refF) >= 0; });
   refGroup.clearLayers();
   // A parcel fabric is far too big to draw whole: only features touching the current
   // view are drawn, with a ceiling. Lookups still search the entire layer — this is
   // about what is painted, not what is known.
   const view = fmap.getBounds().pad(0.25);
   const vb = { n:view.getNorth(), s:view.getSouth(), e:view.getEast(), w:view.getWest() };
-  let drawn = 0, skipped = 0;
+  let drawn = 0, skipped = 0; const wasMore = refMore;
   refLayers.forEach(L2=>{
     if(!L2.visible) return;
     if(L2.textOnly) return;          // v237: CAD text is its labels, not dots
@@ -5845,7 +5871,7 @@ function drawRefLayers(){
       const opts={maxWidth:280,autoPanPadding:[24,24]};
       // The tap position matters for lines and polygons: a tree goes where you touched,
       // not at the centroid of the parcel.
-      const wire = lyr => lyr.addTo(refGroup)
+      const wire = lyr => Object.assign(lyr, { _refId:L2.id, _refF:f }).addTo(refGroup)
         .on("click", e=>{ refPick = { layerId:L2.id, fi:fi,
               lat: (g.t==="pt") ? g.c[1] : e.latlng.lat,
               lon: (g.t==="pt") ? g.c[0] : e.latlng.lng }; gtTakes_(e); })
@@ -5871,6 +5897,7 @@ function drawRefLayers(){
   if(skipped) setStatus(`Showing ${drawn} of the layer features here — zoom in for the rest`);
   gtKey();
   renderLabels();
+  refMore = skipped > 0; if(refMore !== wasMore) gtKey();
 }
 /* v251 — A TAP ON A DRAWING'S LINE OPENS IT. Chris: "when i tap on a feature nothing
    happens, i want to be able to see what the layer is and feature." The trees are drawn
@@ -6118,7 +6145,34 @@ let lioPick = {}; LIO_ALL.forEach(L_ => { lioPick[L_.k] = !!L_.on; });
 try{ Object.assign(lioPick, JSON.parse((STORE && STORE.getItem("st_liopick")) || "null") || {}); }catch(e){}
 let lioArea = "trees";
 try{ lioArea = (STORE && STORE.getItem("st_lioarea")) === "view" ? "view" : "trees"; }catch(e){}
-let lioBusy = false;
+
+/* v311 — ASK AGAIN SOONER. One of the province's services (LIO_Open01: watercourses, water bodies,
+   wetlands, contours, buildings, drains) was measured on 2027-01-02: about 7 requests in 10 are never
+   answered at all, at random, and the rest are answered in under half a second. Waiting 20
+   seconds on the first one is waiting for nothing. So while a request has no answer, the same one is sent
+   again every 2.5 seconds; the first good answer wins and the others are dropped. An earlier
+   one is left open meanwhile, in case it is only slow.
+   It stands in front of fetch() for the province's open-data queries only, because ontario-tools.js
+   asks by itself and is never edited. */
+const LIO_AGAIN_MS = 2500, LIO_TRIES = 8;
+function lioAskAgain_(real){
+  return function(url, o){
+    if(typeof url !== "string" || url.indexOf("/rest/services/LIO_OPEN_DATA/") < 0 || (o && o.method && o.method !== "GET")) return real(url, o);
+    return new Promise((res, rej) => {
+      const asks = [], out = o && o.signal; let over = false, lost = 0, timer = 0;
+      const end = (f, v, keep) => { if(over) return; over = true; clearInterval(timer); asks.forEach(c => { if(c !== keep){ try{ c.abort(); }catch(e){} } }); f(v); };
+      const ask = () => {
+        if(over || asks.length >= LIO_TRIES) return;
+        const c = new AbortController(); asks.push(c);
+        const no = (e, r) => { if(over) return; lost++; if(lost >= LIO_TRIES || (lost >= 3 && lost === asks.length)) r ? end(res, r) : end(rej, e); };
+        real(url, Object.assign({}, o, { signal:c.signal, cache:"no-store" })).then(r => r && r.ok === false && !(r.status >= 400 && r.status < 500) ? no(null, r) : end(res, r, c), e => no(e));
+      };
+      if(out){ if(out.aborted) return rej(new Error("aborted")); out.addEventListener("abort", () => { asks.forEach(c => { try{ c.abort(); }catch(e){} }); end(rej, new Error("aborted")); }); }
+      ask(); timer = setInterval(ask, LIO_AGAIN_MS);
+    });
+  };
+}
+if(typeof window !== "undefined" && typeof window.fetch === "function" && typeof AbortController !== "undefined") window.fetch = lioAskAgain_(window.fetch.bind(window));
 
 function lioFetchJson_(url){
   const once = () => new Promise((res, rej) => {
@@ -6232,46 +6286,109 @@ function lioRender_(){
     return `<label class="menuitem" style="display:flex;align-items:center;gap:10px;text-align:left">
       <input type="checkbox" ${lioPick[L_.k] ? "checked" : ""} onchange="lioPickSet('${L_.k}',this.checked)" style="width:17px;height:17px;padding:0;flex:0 0 auto">
       <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${L_.color};flex:0 0 auto"></span>
-      <span style="flex:1">${esc(L_.label)}${have.length ? `<small class="msub"><span class="msep"> — </span>on the map, ${n} feature${n === 1 ? "" : "s"}${got ? ", fetched " + esc(got) : ""}</small>` : ""}</span></label>`;
+      <span style="flex:1">${esc(L_.label)}${have.length ? `<small class="msub"><span class="msep"> — </span>on the map, ${n} feature${n === 1 ? "" : "s"}${got ? ", fetched " + esc(got) : ""}</small>` : ""}</span>${lioBadge_(L_.k)}</label>`;
   };
   const groups = []; LIO_ALL.forEach(L_ => { const g = L_.g || "Base map"; let G = groups.find(x => x[0] === g); if(!G) groups.push(G = [g, []]); G[1].push(L_); });
   box.innerHTML = groups.map(([g, ls]) => { const t = ls.filter(L_ => lioPick[L_.k]).length;
     return `<details class="liogrp" ${lioOpen[g] ? "open" : ""} ontoggle="lioOpen['${esc(g)}']=this.open"><summary>${esc(g)} <small>${ls.length} layer${ls.length === 1 ? "" : "s"}${t ? `, ${t} ticked` : ""}</small></summary>${ls.map(row).join("")}</details>`; }).join("");
   const a = $("lioArea"); if(a) a.value = lioArea;
+  lioBtns_();
 }
-function lioPickSet(k, on){ lioPick[k] = !!on; try{ STORE && STORE.setItem("st_liopick", JSON.stringify(lioPick)); }catch(e){} }
+function lioPickSet(k, on){ lioPick[k] = !!on; if(!lioJob) lioFailed = []; lioBtns_(); try{ STORE && STORE.setItem("st_liopick", JSON.stringify(lioPick)); }catch(e){} }
 function lioAreaSet(v){ lioArea = v === "view" ? "view" : "trees"; try{ STORE && STORE.setItem("st_lioarea", lioArea); }catch(e){} }
-function openLio(){ closeMenu(); lioRender_(); lioSay_("Choose the layers, then <b>Fetch</b>. They are added to <i>Layers</i> under <b>Ontario layers</b>."); $("lioSheet").classList.add("show"); }
-function closeLio(){ $("lioSheet").classList.remove("show"); }
-async function lioFetchNow(){
-  if(lioBusy) return;
-  const want = LIO_ALL.filter(L_ => lioPick[L_.k]);
-  if(!want.length){ toast("Tick at least one layer", true); return; }
-  if(isOffline()){ toast("No signal — the provincial layers need a connection", true); return; }
-  const bbox = lioBox_(lioArea);
-  if(!bbox){ toast("Open the map first", true); return; }
-  lioBusy = true;
-  const done = [], failed = [], cut = [], none = [], cover = []; let kit = false;
+function openLio(){ closeMenu(); if(!lioJob){ lioState = {}; lioFailed = []; lioBar_(-1); }
+  lioRender_(); if(!lioJob) lioSay_("Tick the layers, then <b>Fetch</b>. They go on the map and into <i>Layers</i>, under <b>Ontario layers</b>."); $("lioSheet").classList.add("show"); }
+function closeLio(){ $("lioSheet").classList.remove("show"); if(lioJob) toast("Still fetching. The map says when it is done"); }
+
+/* v311 — WHAT FETCH IS DOING. Chris: "The fetch button, it's not clear if it is working." Each ticked
+   layer now carries its own word (waiting, loading, on the map, nothing here, no answer), with a
+   bar and a count beside the button, which becomes Stop. Three are asked for at a time, and each
+   goes on the map as it arrives. Ones with no answer get a button of their own. */
+let lioJob = null, lioState = {}, lioFailed = [];
+const LIO_AT_ONCE = 3, LIO_MAX_KM = 25;
+function lioBadge_(k){ const x = lioState[k]; return `<span class="liost ${x ? x[0] : ""}" id="liost_${k}">${x ? esc(x[1]) : ""}</span>`; }
+function lioMark_(k, cls, words){ lioState[k] = [cls, words]; const e = $("liost_" + k); if(e){ e.className = "liost " + cls; e.textContent = words; } }
+function lioBar_(f){ const e = $("lioBar"); if(!e) return; e.classList.toggle("show", f >= 0); e.firstElementChild.style.width = Math.round(Math.max(0, f) * 100) + "%"; e.setAttribute("aria-valuenow", Math.round(Math.max(0, f) * 100)); }
+function lioBtns_(){
+  const go = $("lioGo"), shut = $("lioShut"); if(!go || !shut) return;
+  const n = LIO_ALL.filter(L_ => lioPick[L_.k]).length;
+  go.textContent = lioJob ? "■ Stop" : lioFailed.length ? `↻ Try ${lioFailed.length === 1 ? "that one" : "those " + lioFailed.length} again` : n ? `⬇ Fetch ${n} layer${n === 1 ? "" : "s"}` : "⬇ Fetch";
+  go.classList.toggle("stop", !!lioJob);
+  go.onclick = lioJob ? lioStop : lioFailed.length ? () => lioFetchNow(lioFailed) : () => lioFetchNow();
+  shut.textContent = lioJob ? "Close, keep fetching" : Object.keys(lioState).length ? "Show the map" : "Close";
+  shut.onclick = !lioJob && Object.keys(lioState).length ? lioShowMap : closeLio;
+}
+function lioStop(){ if(lioJob){ lioJob.stop = true; lioJob.end(); } }
+/* to the map, moved to what was fetched when it is somewhere else */
+function lioShowMap(){ closeLio(); const b = lioLast; if(!b || !fmap) return; const box = L.latLngBounds([b[1], b[0]], [b[3], b[2]]); if(!fmap.getBounds().intersects(box)) fmap.fitBounds(box); }
+let lioLast = null;
+function lioKm_(b){ return Math.max((b[3] - b[1]) * 111.32, (b[2] - b[0]) * 111.32 * Math.cos((b[1] + b[3]) / 2 * Math.PI / 180)); }
+async function lioFetchNow(only){
+  if(lioJob) return;
+  const want = LIO_ALL.filter(L_ => only ? only.indexOf(L_.k) >= 0 : lioPick[L_.k]);
+  const no = m => { lioSay_(`<span class="bad">${esc(m)}</span>`); toast(m, true); };
+  if(!want.length){ no("Tick at least one layer"); return; }
+  if(isOffline()){ no("No signal — the provincial layers need a connection"); return; }
+  let bbox = lioBox_(lioArea), far = "";
+  if(!bbox){ no("Open the map first"); return; }
+  let km = lioKm_(bbox);
+  /* trees in several towns, or one with a wrong position: the map as shown does instead */
+  if(km > LIO_MAX_KM && lioArea !== "view"){ const v = lioBox_("view"), vk = v && lioKm_(v);
+    if(v && vk <= LIO_MAX_KM){ far = `The trees showing are spread over ${Math.round(km)} km, so this is for the map as shown now.`; bbox = v; km = vk; } }
+  if(km > LIO_MAX_KM){ no(lioArea === "view" ? `The map is showing ${Math.round(km)} km across, which is too much to fetch. Zoom in, then Fetch.`
+    : `The trees showing are spread over ${Math.round(km)} km, which is too much to fetch. Choose one project, or zoom in and Fetch again.`); return; }
+  let halt; const halted = new Promise(r => { halt = r; });
+  const job = lioJob = { stop:false, end:halt, done:0, all:want.length };
+  lioLast = bbox; lioFailed = [];
+  if(!only) lioState = {};
+  want.forEach(L_ => { lioOpen[L_.g || "Base map"] = true; lioState[L_.k] = ["", "waiting"]; });
+  lioRender_(); lioBar_(0);
+  const res = {}, asking = new Map(), had = refLayers.map(l => l.id);
+  const say = () => { if(lioJob !== job) return; const now = Date.now(), slow = [...asking.values()].some(t => now - t > 6000);
+    lioBar_(job.done / job.all);
+    lioSay_(`<b>Fetching: ${job.done} of ${job.all} done.</b>${asking.size ? " Loading " + esc([...asking.keys()].map(L_ => L_.label).join(", ")) + "…" : ""}${slow ? "<br>The map service is slow to answer. Still asking." : ""}`); gtKey(); };
+  const tick = setInterval(say, 1000);
+  const one = async L_ => {
+    asking.set(L_, Date.now()); lioMark_(L_.k, "go", "loading"); say();
+    const out = res[L_.k] = {};
+    try{ const fc = await lioFetch_(L_, bbox); if(job.stop) return;
+      out.cut = fc.cut;
+      /* an empty map is not the same as no map: say whose map covers the place, and where there is none */
+      if(fc.cover) out.cover = L_.label + ": " + fc.cover + ((fc.pics || []).length ? " " + fc.pics.join(" and ") + " gives only a picture of its lines, so they can't be added here." : "");
+      if(!(fc.features || []).length){ out.none = fc.mapped !== false; lioMark_(L_.k, "", out.none ? "nothing here" : "no map for here"); }      // nothing here: no empty row in Layers
+      else { out.n = lioPut_(L_, fc); lioMark_(L_.k, "ok", "✓ on the map, " + out.n); drawRefLayers(); } }
+    catch(e){ if(job.stop) return; out.failed = true; if(String(e && e.message) === "kit") out.kit = true; lioMark_(L_.k, "bad", "✕ no answer"); }
+    finally{ asking.delete(L_); if(!job.stop){ job.done++; say(); } }
+  };
   try{
-    for(const L_ of want){
-      lioSay_(`Fetching <b>${esc(L_.label)}</b>…${want.length > 1 ? ` (${want.indexOf(L_) + 1} of ${want.length})` : ""}`);
-      try{ const fc = await lioFetch_(L_, bbox);
-        /* an empty map is not the same as no map: say whose map covers the place, and where there is none */
-        if(fc.cover) cover.push(L_.label + ": " + fc.cover + ((fc.pics || []).length ? " " + fc.pics.join(" and ") + " gives only a picture of its lines, so they can't be added here." : ""));
-        if(!(fc.features || []).length){ if(fc.mapped !== false) none.push(L_.label); continue; }      // nothing here: no empty row in Layers
-        const n = lioPut_(L_, fc); done.push(L_.label + " (" + n + ")"); if(fc.cut) cut.push(L_.label); }
-      catch(e){ if(String(e && e.message) === "kit") kit = true; failed.push(L_.label); }
-    }
-    if(done.length){ persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend(); }
+    const q = want.slice(), lane = async () => { while(q.length && !job.stop) await one(q.shift()); };
+    await Promise.race([halted, Promise.all(Array.from({ length:LIO_AT_ONCE }, lane))]);
+  } finally {
+    clearInterval(tick); lioJob = null;
+    const of = f => want.filter(L_ => f(res[L_.k] || {}));
+    const done = of(x => x.n), none = of(x => x.none), failed = of(x => x.failed), cut = of(x => x.cut), names = ls => esc(ls.map(L_ => L_.label).join(", "));
+    if(done.length){
+      /* drawn in the list's order, whichever came back first */
+      const fresh = l => l.grp === "lio" && had.indexOf(l.id) < 0, at = l => LIO_ALL.findIndex(L_ => lioIsOf_(l, L_.k)), add = refLayers.filter(fresh).sort((a, b) => at(a) - at(b));
+      refLayers = refLayers.map(l => fresh(l) ? add.shift() : l);
+      persistRefLayers(); drawRefLayers(); renderLayerList(); buildLegend(); }
+    lioFailed = failed.map(L_ => L_.k);
+    if(job.stop) want.forEach(L_ => { const x = res[L_.k] || {}; if(!x.n && x.none == null && !x.failed) delete lioState[L_.k]; });
+    const kit = of(x => x.kit).length > 0;
+    const head = (job.stop ? "Stopped. " : failed.length ? "Finished, but not all answered. " : "Finished. ") + (done.length ? `${done.length} layer${done.length === 1 ? " is" : "s are"} on the map.` : "Nothing was added.");
+    lioBar_(job.stop || failed.length ? -1 : 1);
     lioRender_();
-    lioSay_((done.length ? "Added: " + esc(done.join(", ")) + "." : "Nothing came back.") +
-      (none.length ? `<br>Nothing mapped in this area: ${esc(none.join(", "))}.` : "") +
-      cover.map(c => `<br>${esc(c)}`).join("") +
-      (cut.length ? `<br>${esc(cut.join(", "))}: too much to read it all, so some is missing — use a smaller area (<i>The map as shown now</i>, zoomed in).` : "") +
-      (failed.length ? `<br><span style="color:#ffb74d">${kit ? "The layer tools did not load, so these could not be read:" : "The map service did not answer for"} ${esc(failed.join(", "))} — try again in a minute.</span>` : "") +
-      lioNotes_(want).map(x => `<br><small>${esc(x)}</small>`).join(""));
-    toast(done.length ? `Ontario layers: ${done.length} added` : (failed.length ? "The province did not answer — try again" : "Nothing was added — see what it says under the list"), !done.length && failed.length > 0);
-  } finally { lioBusy = false; }
+    lioSay_(`<b class="${done.length && !failed.length ? "ok" : ""}">${esc(head)}</b>` +
+      (failed.length ? `<br><span class="bad">${kit ? "The layer tools did not load, so these could not be read:" : "No answer from the map service for"} ${names(failed)}. ${kit ? "Check the signal." : "It was asked many times. Try again in a few minutes."}</span>` : "") +
+      (far ? `<br>${esc(far)}` : "") +
+      (none.length ? `<br>Nothing mapped in this area: ${names(none)}.` : "") +
+      (cut.length ? `<br>${names(cut)}: too much to read it all, so some is missing. Use a smaller area (<i>The map as shown now</i>, zoomed in).` : "") +
+      want.map(L_ => (res[L_.k] || {}).cover).filter(Boolean).map(c => `<br>${esc(c)}`).join("") +
+      `<details><summary>Limits and credits</summary>${lioNotes_(want).map(x => `<div><small>${esc(x)}</small></div>`).join("")}</details>`);
+    const st = $("lioStatus"); if(st) st.scrollTop = 0;
+    gtKey();
+    if(!$("lioSheet").classList.contains("show")) toast("Ontario layers: " + head, failed.length > 0);
+  }
 }
 function lioNotes_(want){ const out = []; refLayers.forEach(l => { if(l.info && want.some(L_ => lioIsOf_(l, L_.k))) [l.info.note].concat(l.info.credit || []).forEach(x => { if(x && out.indexOf(x) < 0) out.push(x); }); }); return out.length ? out : [LIO_ATTRIB]; }
 function lioRemoveAll(){
@@ -6349,6 +6466,8 @@ function gtKeyRows_(){
     if(k === "tht" && !far){ rows.push(OntarioTools.lidar.heightBands.map(b => `<span class="sw"><i style="background:${b.colour}"></i>${esc(b.label)}</span>`).join(""));
       if(z < 15) rows.push(`<i>Buildings are coloured too at this zoom — zoom in one step</i>`); } });
   if(rows.length) cr.push(OntarioTools.lidar.credit);
+  if(refMore) rows.push(`<b>Too many layer shapes to draw here</b> <i>zoom in to see them all</i>`);
+  if(lioJob) rows.push(`<b>Ontario layers</b> <i>fetching, ${lioJob.done} of ${lioJob.all} done…</i>`);
   if(gtCover){ rows.push(`<b>Land cover</b>`); gtCoverCr.forEach(c => cr.push(c)); }
   if(baseIdx === 0 && imageryId === "ontario") cr.push("Aerial: " + imagerySource().credit);
   lioCredits_().forEach(c => cr.push(c));
@@ -18795,7 +18914,7 @@ try{ lastStock = (STORE&&STORE.getItem("st_stock")) || "50-60mm WB"; }catch(e){}
 let featLayer = null, featRenderer = null;
 function renderFeats(){
   if(!fmap) return;
-  if(featLayer){ fmap.removeLayer(featLayer); featLayer=null; }
+  if(featLayer){ popHold(featLayer, l => featsIn().some(f => f.id === l._featId) && !(pedit && pedit.id === l._featId)); fmap.removeLayer(featLayer); featLayer=null; }
   const shapes = [];
   featsIn().forEach(f=>{
     if(pedit && pedit.id === f.id) return;          // v263: being edited — drawn by the editor instead
@@ -18806,13 +18925,15 @@ function renderFeats(){
         .bindPopup(`<b>${esc(fenceName(featKindOf(f)))}</b><br>${esc(f.type||"")}<br>${f.length_m} m` +
                    (f.address?`<br>${esc(f.address)}`:"") + (f.notes?`<br>${esc(f.notes)}`:"") +
                    `<br><button onclick="editFeatById('${f.id}')">Edit</button> <button onclick="peditStart('${f.id}')">Edit points</button>`));
+      shapes[shapes.length-1]._featId = f.id;
     } else if(f.kind==="planting"){
       shapes.push(L.circleMarker(f.pts[0],{radius:7,color:"#1B5E20",weight:2,
-        fillColor:"#66BB6A",fillOpacity:.95,pane:"pinPane"})
+        fillColor:"#66BB6A",fillOpacity:.95,pane:"pinPane", renderer: pinRenderer || undefined})      // v311: on the trees' own canvas; on one of its own it lay over them and took their taps
         .bindPopup(`<b>Proposed planting</b><br>${esc(f.species||"")}<br>${esc(f.stock||"")}` +
                    `<br>${(f.pclass||pclassFromStock(f.stock))==="sapling" ? "sapling, within the woodlot" : "caliper, outside the woodlot"}` +
                    (f.address?`<br>${esc(f.address)}`:"") + (f.notes?`<br>${esc(f.notes)}`:"") +
                    `<br><button onclick="editFeatById('${f.id}')">Edit</button>`));
+      shapes[shapes.length-1]._featId = f.id;
     }
   });
   if(shapes.length) featLayer = L.layerGroup(shapes).addTo(fmap);
@@ -24137,7 +24258,7 @@ function sitePopupHtml(f){
 }
 function renderSites(){
   if(typeof fmap === "undefined" || !fmap) return;
-  if(siteLayer){ fmap.removeLayer(siteLayer); siteLayer = null; }
+  if(siteLayer){ popHold(siteLayer, l => sitesOn && sitesIn().some(f => f.id === l._featId)); fmap.removeLayer(siteLayer); siteLayer = null; }
   if(!sitesOn) return;
   const b = fmap.getBounds().pad(0.3), ms = [];
   sitesIn().forEach(f => {
@@ -24146,6 +24267,7 @@ function renderSites(){
     ms.push(L.marker(p, { pane:"sitePane", icon: L.divIcon({ className:"", iconSize:[15, 15], iconAnchor:[7, 7],
       html:`<div class="psite ${st[3]}">${f.status === "Planted" ? "✓" : f.status === "Not plantable" ? "–" : "+"}</div>` }) })
       .bindPopup(() => sitePopupHtml(f), { offset:[0, -4], maxWidth:240 }));
+    ms[ms.length-1]._featId = f.id;
   });
   if(ms.length) siteLayer = L.layerGroup(ms).addTo(fmap);
 }
